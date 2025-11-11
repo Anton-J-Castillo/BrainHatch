@@ -391,11 +391,6 @@ export async function deleteChapter({
         });
 
         await prisma.$transaction([
-            prisma.lesson.deleteMany({ //Deletes all lessons within the chapter (manual addition)
-                where: {
-                    chapterId: chapterId,
-                },
-            }),
             ...updates,
             prisma.chapter.delete({
                 where: {
