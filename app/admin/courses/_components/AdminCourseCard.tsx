@@ -3,7 +3,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useConstructUrl } from "@/hooks/use-construct-url";
-import { ArrowRight, Eye, MoreVertical, Pencil, School, TimerIcon, Trash2 } from "lucide-react";
+import { ArrowRight, DollarSign, Eye, MoreVertical, Pencil, School, TimerIcon, Trash2 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -66,6 +66,12 @@ export function AdminCourseCard({data}: iAppProps) {
                     <div className="flex items-center gap-x-2">
                         <School className="size-6 p-1 rounded-md text-primary bg-primary/10" />
                         <p className="text-sm text-muted-foreground">{data.level}</p>
+                    </div>
+                    <div className="flex items-center gap-x-2">
+                        <DollarSign className="size-6 p-1 rounded-md text-primary bg-primary/10" />
+                        <p className="text-sm text-green-500">
+                            {data.price === 0 ? 'Free' : `$${data.price.toFixed(2)}`}
+                        </p>
                     </div>
                 </div>
 
