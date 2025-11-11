@@ -1,9 +1,9 @@
 "use client";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { DndContext, DraggableSyntheticListeners, KeyboardSensor, PointerSensor, rectIntersection, useSensor, useSensors } from "@dnd-kit/core";
+import { DndContext, DragEndEvent, DraggableSyntheticListeners, KeyboardSensor, PointerSensor, rectIntersection, useSensor, useSensors } from "@dnd-kit/core";
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
-import { ReactNode, useState } from "react";
+import { ReactNode, useEffect, useState } from "react";
 import {CSS} from '@dnd-kit/utilities';
 import { AdminCourseSingularType } from "@/app/data/admin/admin-get-course";
 import { cn } from "@/lib/utils";
@@ -12,7 +12,7 @@ import { ChevronDown, ChevronRight, FileText, GripVertical, Trash2 } from "lucid
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { toast } from "sonner";
-import { reorderLessons } from "../actions";
+import { reorderChapters, reorderLessons } from "../actions";
 
 interface iAppProps {
     data: AdminCourseSingularType,
@@ -43,6 +43,24 @@ export function CourseStructure({data}: iAppProps) {
 
     const [items, setItems] = useState(initialItems);
 
+    useEffect(() => {
+        setItems((prevItems) => {
+            const updatedItems = data.chapter.map((chapter) => ({
+                id: chapter.id,
+                title: chapter.title,
+                order: chapter.position,
+                isOpen: prevItems.find((item) => item.id === chapter.id)?.isOpen ?? true, //default chapters to open
+                lessons: chapter.lessons.map((lesson) => ({
+                    id: lesson.id,
+                    title: lesson.title,
+                    order: lesson.position,
+                })),
+            })) || [];
+
+            return updatedItems;
+        });
+    }, [data]);
+
     function SortableItem({ children, id, className, data }: SortableItemProps) {
         const {
           attributes,
@@ -65,7 +83,7 @@ export function CourseStructure({data}: iAppProps) {
         );
     }
 
-    function handleDragEnd(event) {
+    function handleDragEnd(event: DragEndEvent) {
         const {active, over} = event;
         
         if(!over || active.id === over.id) {
@@ -101,7 +119,7 @@ export function CourseStructure({data}: iAppProps) {
             }
 
             const reorderedLocalChapters = arrayMove(items, oldIndex, newIndex)
-            const updatedChapterForState = reorderedLocalChapters.map((chapter, index) => ({
+            const updatedChaptersForState = reorderedLocalChapters.map((chapter, index) => ({
                 ...chapter,
                 order: index + 1,
                 })
@@ -109,7 +127,29 @@ export function CourseStructure({data}: iAppProps) {
 
             const previousItems = [...items];
 
-            setItems(updatedChapterForState);
+            setItems(updatedChaptersForState);
+
+            if(courseId) {
+                const chaptersToUpdate = updatedChaptersForState.map((chapter) => ({
+                    id: chapter.id,
+                    position: chapter.order,
+                }));
+
+                const reorderPromise = () => reorderChapters(courseId, chaptersToUpdate);
+                toast.promise(reorderPromise(), {
+                    loading: 'Reordering chapters...',
+                    success: (result) => {
+                        if(result.status === 'success') return result.message;
+
+                        throw new Error(result.message);
+                    },
+                    error: () => {
+                        setItems(previousItems);
+                        return 'Failed to reorder chapters';
+                    }
+                })
+            }
+            return;
         }
 
         if(activeType === 'lesson' && overType === 'lesson') {
