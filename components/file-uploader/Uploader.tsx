@@ -24,9 +24,10 @@ interface UploaderState {
 interface iAppProps {
     value?: string;
     onChange?: (value: string) => void;
+    fileTypeAccepted: 'image' | 'video';
 }
 
-export function Uploader({onChange, value}: iAppProps){
+export function Uploader({onChange, value, fileTypeAccepted}: iAppProps){
     const fileUrl = useConstructUrl(value || '')
     const [fileState, setFileState] = useState<UploaderState>({
         error: false,
@@ -35,21 +36,22 @@ export function Uploader({onChange, value}: iAppProps){
         uploading: false,
         progress: 0,
         isDeleting: false,
-        fileType: "image",
+        fileType: fileTypeAccepted,
         key: value,
         objectUrl: value ? fileUrl : undefined,
     });
-    
+
+    // Fix memoization warning by including fileTypeAccepted in deps, and ensure correct update of fileType during upload
     const uploadFile = useCallback(async (file: File) => {
         setFileState((prev) => ({
             ...prev,
             uploading: true,
             progress: 0,
+            //fileType: fileTypeAccepted,
         }));
 
         try {
-            //1. Get presigned URL
-
+            // 1. Get presigned URL
             const presignedResponse = await fetch('/api/s3/upload', {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
@@ -57,11 +59,11 @@ export function Uploader({onChange, value}: iAppProps){
                     fileName: file.name,
                     contentType: file.type,
                     size: file.size,
-                    isImage: true,
+                    isImage: fileTypeAccepted === "image" ? true: false,
                 })
             });
 
-            if(!presignedResponse.ok) {
+            if (!presignedResponse.ok) {
                 toast.error('Failed to get presigned URL');
                 setFileState((prev) => ({
                     ...prev,
@@ -69,7 +71,6 @@ export function Uploader({onChange, value}: iAppProps){
                     progress: 0,
                     error: true,
                 }));
-
                 return;
             }
 
@@ -79,37 +80,35 @@ export function Uploader({onChange, value}: iAppProps){
                 const xhr = new XMLHttpRequest();
 
                 xhr.upload.onprogress = (event) => {
-                    if(event.lengthComputable) {
+                    if (event.lengthComputable) {
                         const percentageCompleted = (event.loaded / event.total) * 100;
-
                         setFileState((prev) => ({
                             ...prev,
                             progress: Math.round(percentageCompleted),
                         }));
                     }
-
-                }
+                };
 
                 xhr.onload = () => {
-                    if(xhr.status === 200 || xhr.status === 204) {
+                    if (xhr.status === 200 || xhr.status === 204) {
                         setFileState((prev) => ({
                             ...prev,
                             progress: 100,
                             uploading: false,
                             key: key,
+                            //fileType: fileTypeAccepted,
                         }));
 
                         onChange?.(key);
 
-                        toast.success('File uploader successfully');
+                        toast.success('File uploaded successfully');
 
                         resolve();
                     } else {
                         reject(new Error('Upload failed...'));
                     }
-
                 };
-                
+
                 xhr.onerror = () => {
                     reject(new Error('Upload failed'));
                 };
@@ -120,7 +119,6 @@ export function Uploader({onChange, value}: iAppProps){
             });
         } catch {
             toast.error('Something went wrong');
-
             setFileState((prev) => ({
                 ...prev,
                 progress: 0,
@@ -128,10 +126,10 @@ export function Uploader({onChange, value}: iAppProps){
                 uploading: false,
             }));
         }
-    }, [onChange]);
+    }, [onChange, fileTypeAccepted]);
 
     const onDrop = useCallback((acceptedFiles: File[]) => {
-        if(acceptedFiles.length > 0){
+        if (acceptedFiles.length > 0) {
             const file = acceptedFiles[0];
 
             if(fileState.objectUrl && !fileState.objectUrl.startsWith("http")){
@@ -146,12 +144,12 @@ export function Uploader({onChange, value}: iAppProps){
                 error: false,
                 id: uuidv4(),
                 isDeleting: false, 
-                fileType: "image",
+                fileType: fileTypeAccepted,
             });
 
             uploadFile(file);
         }
-    }, [fileState.objectUrl, uploadFile]);
+    }, [fileState.objectUrl, uploadFile, fileTypeAccepted]);
 
     function handleRetry() {
         if(fileState.objectUrl && !fileState.objectUrl.startsWith("http")){
@@ -211,7 +209,7 @@ export function Uploader({onChange, value}: iAppProps){
                 progress: 0,
                 objectUrl: undefined,
                 error: false,
-                fileType: "image",
+                fileType: fileTypeAccepted,
                 id: null,
                 isDeleting: false,
             }));
@@ -252,7 +250,7 @@ export function Uploader({onChange, value}: iAppProps){
         }
 
         if(fileState.objectUrl) {
-            return <RenderUploadedState previewUrl={fileState.objectUrl} handleRemoveFile={handleRemoveFile} isDeleting={fileState.isDeleting} />;
+            return <RenderUploadedState fileType={fileState.fileType} previewUrl={fileState.objectUrl} handleRemoveFile={handleRemoveFile} isDeleting={fileState.isDeleting} />;
         }
 
         return <RenderEmptyState isDragActive={isDragActive} />;
@@ -268,10 +266,10 @@ export function Uploader({onChange, value}: iAppProps){
 
     const {getRootProps, getInputProps, isDragActive} = useDropzone( {
         onDrop, 
-        accept: { "image/*": [] },
+        accept: fileTypeAccepted === 'video' ? {'video/*': []}: {'image/*': []},
         maxFiles: 1,
         multiple: false,
-        maxSize: 5*1024*1024, // 5mb calculation
+        maxSize: fileTypeAccepted === 'image' ? 5*1024*1024: 5*1024*1024*1024, // 5mb calculation
         onDropRejected: rejectedFiles,
         disabled: fileState.uploading || !!fileState.objectUrl,
     });

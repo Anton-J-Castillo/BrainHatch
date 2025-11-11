@@ -1,3 +1,5 @@
+"use client" //manual addition
+
 import { AppSidebar } from "@/components/sidebar/app-sidebar"
 import { SiteHeader } from "@/components/sidebar/site-header"
 import {
