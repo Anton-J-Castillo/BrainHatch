@@ -37,7 +37,7 @@ export function Uploader({onChange, value}: iAppProps){
         isDeleting: false,
         fileType: "image",
         key: value,
-        objectUrl: fileUrl,
+        objectUrl: value ? fileUrl : undefined,
     });
     
     const uploadFile = useCallback(async (file: File) => {
