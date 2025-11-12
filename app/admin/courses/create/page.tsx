@@ -116,7 +116,11 @@ export default function CourseCreationPage() {
                                     <Button type="button" className="w-fit" onClick={() => {
                                         const titleValue = form.getValues("title");
 
-                                        const slug = slugify(titleValue);
+                                        const slug = slugify(titleValue, { 
+                                            lower: true, 
+                                            strict: true, // Remove special chars
+                                            replacement: '-' 
+                                        });
 
                                         form.setValue('slug', slug, {shouldValidate: true});
                                     }}>

@@ -50,7 +50,7 @@ export function AdminCourseCard({data}: iAppProps) {
                 </DropdownMenu>
             </div>
 
-            <Image src={thumbnailUrl} alt="Thumbnail Url" width={600} height={400} className="w-full rounded-t-lg aspect-video h-full object-cover" />
+            <Image src={thumbnailUrl} alt="Thumbnail Url" width={600} height={400} className="w-full rounded-t-lg aspect-video h-full object-contain" />
 
             <CardContent className="p-4">
                 <Link href={`/admin/courses/${data.id}/edit`} className="font-medium text-lg line-clamp-2 hover:underline group-hover:text-primary transition-colors">
@@ -94,7 +94,7 @@ export function AdminCourseCardSkeleton() {
                 <Skeleton className="size-8 rounded-md" />
             </div>
             <div className="w-full relative h-fit">
-                <Skeleton className="w-full rounded-t-lg aspect-video h-[250px] object-cover" />
+                <Skeleton className="w-full rounded-t-lg aspect-video h-[250px] object-contain" />
             </div>
             <CardContent className="p-4">
                 <Skeleton className="h-6 w-3/4 mb-2 rounded" />
