@@ -6,9 +6,11 @@ import { useTransition } from "react";
 import { enrollInCourseAction } from "../actions";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
+import { useRouter } from "next/navigation";
 
 export function EnrollmentButton({courseId}: {courseId: string}) {
     const [pending, startTransition] = useTransition();
+    const router = useRouter();
 
     function onSubmit() {
         startTransition(async () => {
@@ -21,13 +23,17 @@ export function EnrollmentButton({courseId}: {courseId: string}) {
 
             if(result.status === 'success') {
                 toast.success(result.message);
+                
+                // Handle redirect if present
+                if(result.redirectUrl) {
+                    router.push(result.redirectUrl);
+                }
 
             } else if (result.status === 'error') {
                 toast.error(result.message);
             }
         });
     }
-
 
     return (
         <Button onClick={onSubmit} disabled={pending} className="w-full">

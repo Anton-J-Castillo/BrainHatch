@@ -7,7 +7,6 @@ import { env } from "@/lib/env";
 import { stripe } from "@/lib/stripe";
 import { ApiResponse } from "@/lib/types";
 import { request } from "@arcjet/next";
-import { redirect } from "next/navigation";
 import Stripe from "stripe";
 
 const aj = arcjet.withRule(
@@ -18,45 +17,43 @@ const aj = arcjet.withRule(
     })
 );
 
-export async function enrollInCourseAction(courseId: string): Promise<ApiResponse | never> {
+export async function enrollInCourseAction(courseId: string): Promise<ApiResponse & { redirectUrl?: string }> {
     const user = await requireUser();
-    let checkoutUrl: string;
 
-    try {
-        const req = await request();
-        const decision = await aj.protect(req, {
-            fingerprint: user.id,
-        });
+    const req = await request();
+    const decision = await aj.protect(req, {
+        fingerprint: user.id,
+    });
 
-        if(decision.isDenied()) {
-            return {
-                status: 'error',
-                message: 'You have been blocked',
-            };
-        }
+    if(decision.isDenied()) {
+        return {
+            status: 'error',
+            message: 'You have been blocked',
+        };
+    }
 
-        const course = await prisma.course.findUnique({
-            where: {
-                id: courseId,
-            },
-            select: {
-                id: true,
-                title: true,
-                price: true,
-                slug: true,
-            },
-        });
+    const course = await prisma.course.findUnique({
+        where: {
+            id: courseId,
+        },
+        select: {
+            id: true,
+            title: true,
+            price: true,
+            slug: true,
+        },
+    });
 
-        if(!course) {
-            return {
-                status: 'error',
-                message: 'Course not found',
-            };
-        }
+    if(!course) {
+        return {
+            status: 'error',
+            message: 'Course not found',
+        };
+    }
 
-        /*
-        if(course.price === 0) {
-            // Handle free course enrollment
+    // Handle FREE courses
+    if(course.price === 0) {
+        try {
             await prisma.$transaction(async (tx) => {
                 const existingEnrollment = await tx.enrollment.findUnique({
                     where: {
@@ -72,10 +69,7 @@ export async function enrollInCourseAction(courseId: string): Promise<ApiRespons
                 });
 
                 if(existingEnrollment?.status === 'Active') {
-                    return {
-                        status: 'success',
-                        message: 'You are already enrolled in this course',
-                    };
+                    return; // Already enrolled
                 }
 
                 if(existingEnrollment) {
@@ -99,19 +93,25 @@ export async function enrollInCourseAction(courseId: string): Promise<ApiRespons
                         },
                     });
                 }
-
-                return {
-                    status: 'success',
-                    message: 'Successfully enrolled in course',
-                };
             });
 
-            // Redirect to course page for free courses
-            redirect(`/courses/${course.slug}`);
+            // Return success with redirect URL for client-side redirect
+            return {
+                status: 'success',
+                message: 'Successfully enrolled in course',
+                redirectUrl: `/courses/${course.slug}`,
+            };
+        } catch (error) {
+            console.error('Free enrollment error:', error);
+            return {
+                status: 'error',
+                message: 'Failed to enroll in course',
+            };
         }
-        */
+    }
 
-        //Handle Paid customers
+    // Handle PAID courses
+    try {
         let stripeCustomerId: string;
         const userWithStripeCustomerId = await prisma.user.findUnique({
             where: {
@@ -161,8 +161,7 @@ export async function enrollInCourseAction(courseId: string): Promise<ApiRespons
 
             if(existingEnrollment?.status === 'Active') {
                 return {
-                    status: 'success',
-                    message: 'You are alread enrolled in this Course',
+                    checkoutUrl: `/courses/${course.slug}`,
                 };
             }
 
@@ -209,12 +208,18 @@ export async function enrollInCourseAction(courseId: string): Promise<ApiRespons
             });
 
             return {
-                enrollment: enrollment, 
                 checkoutUrl: checkoutSession.url,
             };
         });
 
-        checkoutUrl = result.checkoutUrl as string;
+        const checkoutUrl = result.checkoutUrl as string;
+        
+        // Return success with redirect URL for paid courses
+        return {
+            status: 'success',
+            message: 'Redirecting to checkout...',
+            redirectUrl: checkoutUrl,
+        };
     } catch (error) {
         if(error instanceof Stripe.errors.StripeError) {
             return {
@@ -228,6 +233,4 @@ export async function enrollInCourseAction(courseId: string): Promise<ApiRespons
             message: 'Failed to enroll in course',
         };
     }
-
-    redirect(checkoutUrl)
 }
