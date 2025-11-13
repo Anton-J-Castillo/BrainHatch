@@ -99,7 +99,7 @@ export async function enrollInCourseAction(courseId: string): Promise<ApiRespons
             return {
                 status: 'success',
                 message: 'Successfully enrolled in course',
-                redirectUrl: `/courses/${course.slug}`,
+                redirectUrl: `${env.BETTER_AUTH_URL}/payment/success`,
             };
         } catch (error) {
             console.error('Free enrollment error:', error);
