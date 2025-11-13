@@ -3,6 +3,7 @@
 import { requireAdmin } from "@/app/data/admin/require-admin";
 import arcjet, { fixedWindow } from "@/lib/arcjet";
 import { prisma } from "@/lib/db";
+import { stripe } from "@/lib/stripe";
 import { ApiResponse } from "@/lib/types";
 import { courseSchema, CourseSchemaType } from "@/lib/zodSchemas";
 import { request } from "@arcjet/next";
@@ -47,10 +48,27 @@ export async function CreateCourse(values: CourseSchemaType): Promise<ApiRespons
             };
         }
 
+        // Only create Stripe product for paid courses
+        let stripePriceId: string | null = null;
+
+        if(validation.data.price > 0) {
+            const stripeProduct = await stripe.products.create({
+                name: validation.data.title,
+                description: validation.data.smallDescription,
+                default_price_data: {
+                    currency: 'usd',
+                    unit_amount: validation.data.price * 100,
+                },
+            });
+
+            stripePriceId = stripeProduct.default_price as string;
+        }
+
         await prisma.course.create({
             data: {
                 ...validation.data,
                 userId: session?.user.id as string,
+                stripePriceId: stripePriceId,
             },
         });
 
@@ -58,7 +76,8 @@ export async function CreateCourse(values: CourseSchemaType): Promise<ApiRespons
             status: 'success',
             message: 'Course created successfully',
         };
-    } catch {
+    } catch (error) {
+        console.error('Create course error:', error);
         return {
             status: 'error',
             message: 'Failed to create course',
