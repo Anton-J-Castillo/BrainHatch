@@ -21,6 +21,8 @@ const nextConfig: NextConfig = {
 
     return config
   },
+
+  turbopack: {}, // Add this line
 };
 
 export default nextConfig;
