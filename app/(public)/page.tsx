@@ -1,6 +1,8 @@
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { auth } from "@/lib/auth";
+import { headers } from "next/headers";
 import Link from "next/link";
 
 interface featureProps {
@@ -32,7 +34,10 @@ const features: featureProps[] = [
     },
 ]
 
-export default function Home() {
+export default async function Home() {
+    const session = await auth.api.getSession({
+        headers: await headers(),
+    });
 
   return (
     <>
@@ -55,14 +60,26 @@ export default function Home() {
                         Explore Courses
                     </Link>
 
-                    <Link className={buttonVariants({
-                        size: "lg",
-                        variant: 'outline',
-                    })} 
-                    href="/login"
-                    >
-                        Sign In
-                    </Link>
+                    {session && (
+                        <Link className={buttonVariants({
+                            size: "lg",
+                        })} 
+                        href="/dashboard"
+                        >
+                            Go to Dashboard
+                        </Link>
+                    )}
+
+                    {!session && (
+                        <Link className={buttonVariants({
+                            size: "lg",
+                            variant: 'outline',
+                        })} 
+                        href="/login"
+                        >
+                            Sign In
+                        </Link>
+                    )}
                 </div>
             </div>
         </section>
