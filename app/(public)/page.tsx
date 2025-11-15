@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
 import Link from "next/link";
+import { SignOutButton } from "./_components/SignoutButton";
 
 interface featureProps {
     title: string;
@@ -60,17 +61,18 @@ export default async function Home() {
                         Explore Courses
                     </Link>
 
-                    {session && (
-                        <Link className={buttonVariants({
-                            size: "lg",
-                        })} 
-                        href="/dashboard"
-                        >
-                            Go to Dashboard
-                        </Link>
-                    )}
-
-                    {!session && (
+                    {session ? (
+                        <>
+                            <Link className={buttonVariants({
+                                size: "lg",
+                            })} 
+                            href="/dashboard"
+                            >
+                                Go to Dashboard
+                            </Link>
+                            <SignOutButton />
+                        </>
+                    ) : (
                         <Link className={buttonVariants({
                             size: "lg",
                             variant: 'outline',
