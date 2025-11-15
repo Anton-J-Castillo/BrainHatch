@@ -18,11 +18,11 @@ export function MobileSidebarSheet({ course }: iAppProps) {
     return (
         <div className="lg:hidden">
             <Sheet open={open} onOpenChange={setOpen}>
-            <SheetTrigger asChild>
+                <SheetTrigger asChild>
                     <Button 
                         variant="outline" 
                         size="icon"
-                        className="fixed top-4 left-4 z-50 shadow-lg"
+                        className="fixed top-20 left-4 z-40 shadow-lg"
                     >
                         <Menu className="h-5 w-5" />
                     </Button>
