@@ -1,6 +1,6 @@
 "use client";
 
-import { CourseSidebarDataType } from "@/app/data/course/get-course-sidebar-data";
+import type { CourseSidebarDataType } from "@/app/data/course/types"; // Change this line
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Menu } from "lucide-react";
