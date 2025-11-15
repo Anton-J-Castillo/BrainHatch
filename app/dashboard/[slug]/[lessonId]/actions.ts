@@ -85,6 +85,7 @@ export async function createComment(lessonId: string, content: string, parentId?
             id: true,
             name: true,
             image: true,
+            email: true, // Add this line
           },
         },
         replies: {
@@ -94,6 +95,7 @@ export async function createComment(lessonId: string, content: string, parentId?
                 id: true,
                 name: true,
                 image: true,
+                email: true, // Add this line
               },
             },
           },

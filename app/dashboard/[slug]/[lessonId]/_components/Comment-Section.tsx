@@ -28,6 +28,7 @@ interface Comment {
     id: string;
     name: string | null;
     image: string | null;
+    email: string | null; // Add this line
   };
   replies?: Comment[];
 }
@@ -163,10 +164,12 @@ function CommentItem({
 
         <div className="flex-1 space-y-2">
           <div className="flex items-center gap-2">
-            <span className="font-semibold">{comment.user.name || 'Anonymous'}</span>
-            <span className="text-sm text-muted-foreground">
-              {formatDistanceToNow(new Date(comment.createdAt), { addSuffix: true })}
-            </span>
+          <span className="font-semibold">
+            {comment.user.name || comment.user.email?.split('@')[0] || "Anonymous"}
+          </span>
+          <span className="text-sm text-muted-foreground">
+            {formatDistanceToNow(new Date(comment.createdAt), { addSuffix: true })}
+          </span>
           </div>
 
           <p className="text-sm">{comment.content}</p>
