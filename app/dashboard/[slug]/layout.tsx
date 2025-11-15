@@ -1,6 +1,7 @@
 import { ReactNode } from "react";
 import { CourseSidebar } from "../_components/CourseSidebar";
 import { getCourseSidebarData } from "@/app/data/course/get-course-sidebar-data";
+import { MobileSidebarSheet } from "../_components/MobileSidebarSheet";
 
 interface iAppProps {
     params: Promise<{ slug: string }>;
@@ -14,14 +15,19 @@ export default async function CourseLayout({ children, params }: iAppProps) {
     const course = await getCourseSidebarData(slug);
 
     return (
-        <div className="flex flex-1">
-            {/* sidebar -30% */}
-            <div className="w-80 border-r border-border shrink-0">
-                <CourseSidebar course={course.course} />
-            </div>
+        <div className="flex h-screen overflow-hidden">
+            {/* Mobile Sidebar Sheet */}
+            <MobileSidebarSheet course={course.course} />
 
-            {/*Main Content - 70% */}
-            <div className="flex-1 overflow-hidden">{children}</div>
+            {/* Desktop Sidebar - hidden on mobile, shown on lg+ screens */}
+            <aside className="hidden lg:block w-80 border-r border-border shrink-0 overflow-y-auto p-6">
+                <CourseSidebar course={course.course} />
+            </aside>
+
+            {/* Main Content - full width on mobile, 70% on desktop */}
+            <main className="flex-1 overflow-y-auto">
+                {children}
+            </main>
         </div>
     )
 }

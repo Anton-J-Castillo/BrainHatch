@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
 import Link from "next/link";
+import { Star, Mail, Phone, MapPin } from "lucide-react";
 import { SignOutButton } from "./_components/SignoutButton";
 
 interface featureProps {
@@ -35,6 +36,36 @@ const features: featureProps[] = [
     },
 ]
 
+interface ReviewProps {
+    name: string;
+    role: string;
+    content: string;
+    rating: number;
+    avatar?: string;
+}
+
+// Edit these reviews as needed
+const reviews: ReviewProps[] = [
+    {
+        name: "Sarah Johnson",
+        role: "Software Developer",
+        content: "BrainHatch transformed my career! The Python course was incredibly well-structured and the interactive lessons made complex concepts easy to understand.",
+        rating: 5,
+    },
+    {
+        name: "Michael Chen",
+        role: "Data Analyst",
+        content: "The progress tracking feature kept me motivated throughout my learning journey. I've completed 5 courses and landed my dream job!",
+        rating: 5,
+    },
+    {
+        name: "Emily Rodriguez",
+        role: "Student",
+        content: "As a complete beginner, I was nervous about learning to code. BrainHatch's supportive community and excellent instructors made all the difference.",
+        rating: 5,
+    },
+];
+
 export default async function Home() {
     const session = await auth.api.getSession({
         headers: await headers(),
@@ -48,7 +79,7 @@ export default async function Home() {
                 <h1 className="text-4xl md:text-6xl font-bold tracking-tight">
                     Improve your Learning Experience
                 </h1>
-                <p className="max-w-[700px] text-muted-foreground md: text-xl">
+                <p className="max-w-[700px] text-muted-foreground md:text-xl">
                     Discover new ways to learn with our innovative, interactive learning model. Access High-quality courses anytime, anywhere.
                 </p>
 
@@ -98,6 +129,111 @@ export default async function Home() {
                     </CardContent>
                 </Card>
             ))}
+        </section>
+
+        {/* Testimonials Section */}
+        <section className="py-20 mb-20">
+            <div className="text-center mb-12">
+                <h2 className="text-3xl md:text-4xl font-bold mb-4">What Our Students Say</h2>
+                <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
+                    Join thousands of satisfied learners who have transformed their careers with BrainHatch
+                </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {reviews.map((review, index) => (
+                    <Card key={index} className="hover:shadow-lg transition-shadow">
+                        <CardHeader>
+                            <div className="flex items-center gap-3 mb-2">
+                                <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center text-xl font-bold text-primary">
+                                    {review.name.charAt(0)}
+                                </div>
+                                <div>
+                                    <CardTitle className="text-lg">{review.name}</CardTitle>
+                                    <p className="text-sm text-muted-foreground">{review.role}</p>
+                                </div>
+                            </div>
+                            <div className="flex gap-1">
+                                {Array.from({ length: review.rating }).map((_, i) => (
+                                    <Star key={i} className="w-4 h-4 fill-yellow-400 text-yellow-400" />
+                                ))}
+                            </div>
+                        </CardHeader>
+                        <CardContent>
+                            <p className="text-muted-foreground italic">{review.content}</p>
+                        </CardContent>
+                    </Card>
+                ))}
+            </div>
+        </section>
+
+        {/* About Me Section */}
+        <section className="py-20 mb-20">
+            <div className="max-w-4xl mx-auto">
+                <div className="text-center mb-12">
+                    <h2 className="text-3xl md:text-4xl font-bold mb-4">About Me</h2>
+                    <div className="w-20 h-1 bg-primary mx-auto mb-6"></div>
+                </div>
+
+                <div className="grid md:grid-cols-2 gap-8">
+                    <Card className="hover:shadow-lg transition-shadow">
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2">
+                                <span className="text-2xl">👋</span>
+                                Mission Statement
+                            </CardTitle>
+                        </CardHeader>
+                        <CardContent className="space-y-4">
+                            <p className="text-muted-foreground leading-relaxed">
+                                At BrainHatch, my mission is to democratize education and make high-quality learning accessible to everyone, regardless of their background or location.
+                            </p>
+                            <p className="text-muted-foreground leading-relaxed">
+                                I believe that education is the key to unlocking human potential, and through innovative technology and thoughtful curriculum design, I strive to create transformative learning experiences that empower students to achieve their goals.
+                            </p>
+                        </CardContent>
+                    </Card>
+
+                    <Card className="hover:shadow-lg transition-shadow">
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2">
+                                <span className="text-2xl">📞</span>
+                                Get In Touch
+                            </CardTitle>
+                        </CardHeader>
+                        <CardContent className="space-y-4">
+                            <div className="flex items-start gap-3">
+                                <Mail className="w-5 h-5 text-primary mt-1 shrink-0" />
+                                <div>
+                                    <p className="font-medium">Email</p>
+                                    <a href="mailto:contact@brainhatch.com" className="text-muted-foreground hover:text-primary transition-colors">
+                                        contact@brainhatch.com
+                                    </a>
+                                </div>
+                            </div>
+
+                            <div className="flex items-start gap-3">
+                                <Phone className="w-5 h-5 text-primary mt-1 shrink-0" />
+                                <div>
+                                    <p className="font-medium">Phone</p>
+                                    <a href="tel:+1234567890" className="text-muted-foreground hover:text-primary transition-colors">
+                                        +1 (234) 567-890
+                                    </a>
+                                </div>
+                            </div>
+
+                            <div className="flex items-start gap-3">
+                                <MapPin className="w-5 h-5 text-primary mt-1 shrink-0" />
+                                <div>
+                                    <p className="font-medium">Location</p>
+                                    <p className="text-muted-foreground">
+                                        Temecula, California, US
+                                    </p>
+                                </div>
+                            </div>
+                        </CardContent>
+                    </Card>
+                </div>
+            </div>
         </section>
     </>
   );

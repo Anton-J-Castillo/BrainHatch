@@ -21,7 +21,7 @@ export function CourseSidebar({course}: iAppProps) {
 
     return (
         <div className="flex flex-col h-full">
-            <div className="pb-4 pr-4 border-b border-border">
+            <div className="pb-4 border-b border-border">
                 <div className="flex items-center gap-3 mb-3">
                     <div className="size-10 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
                         <Play className="size-5 text-primary" />
@@ -43,7 +43,7 @@ export function CourseSidebar({course}: iAppProps) {
                 </div>
             </div>
 
-            <div className="py-4 pr-4 space-y-3">
+            <div className="py-4 space-y-3">
                 {course.chapter.map((chapter, index) => (
                     <Collapsible key={chapter.id} defaultOpen={index === 0}>
                         <CollapsibleTrigger asChild>
@@ -56,7 +56,7 @@ export function CourseSidebar({course}: iAppProps) {
                                         {chapter.position}: {chapter.title}
                                     </p>
 
-                                    <p className="text-[11px] text-muted-foreground font-medium truncrate">{chapter.lessons.length} lessons</p>
+                                    <p className="text-[11px] text-muted-foreground font-medium truncate">{chapter.lessons.length} lessons</p>
                                 </div>
                             </Button>
                         </CollapsibleTrigger>
