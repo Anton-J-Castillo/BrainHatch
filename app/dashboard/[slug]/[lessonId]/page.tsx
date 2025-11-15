@@ -1,4 +1,3 @@
-// app/dashboard/[slug]/[lessonId]/page.tsx
 import { getLessonContent } from "@/app/data/course/get-lesson-content"
 import { CourseContent } from "./_components/CourseContent";
 import { getComments } from "./actions";
@@ -24,7 +23,7 @@ export default async function LessonContentPage({params}: { params: Params}) {
                 <LessonContentLoader lessonId={lessonId} />
             </Suspense>
 
-            {/* Comments Section - Add below lesson content */}
+            {/* Comments Section */}
             {session && (
                 <div className="pl-6 pr-6 pb-6">
                     <div className="border-t pt-8 mt-8">
@@ -44,12 +43,19 @@ async function LessonContentLoader({lessonId}: {lessonId: string}) {
 }
 
 async function CommentsLoader({lessonId, userId}: {lessonId: string; userId: string}) {
+    const session = await auth.api.getSession({
+        headers: await headers(),
+    });
+    
     const comments = await getComments(lessonId);
+    const isAdmin = session?.user.role === "admin";
+    
     return (
         <CommentSection
             lessonId={lessonId}
             comments={comments}
             currentUserId={userId}
+            isAdmin={isAdmin}
         />
     );
 }

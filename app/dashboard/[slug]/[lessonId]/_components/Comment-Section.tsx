@@ -1,4 +1,3 @@
-// app/dashboard/[slug]/[lessonId]/comment-section.tsx
 "use client";
 
 import { useState } from "react";
@@ -18,8 +17,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import { formatDistanceToNow } from "date-fns";
 import { MessageSquare, Reply, Trash2 } from "lucide-react";
-import { toast } from "sonner";
 import { createComment, deleteComment } from "../actions";
+import { toast } from "sonner";
 
 interface Comment {
   id: string;
@@ -37,9 +36,10 @@ interface CommentSectionProps {
   lessonId: string;
   comments: Comment[];
   currentUserId: string;
+  isAdmin: boolean;
 }
 
-export function CommentSection({ lessonId, comments, currentUserId }: CommentSectionProps) {
+export function CommentSection({ lessonId, comments, currentUserId, isAdmin }: CommentSectionProps) {
   const [newComment, setNewComment] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -93,6 +93,7 @@ export function CommentSection({ lessonId, comments, currentUserId }: CommentSec
               comment={comment}
               lessonId={lessonId}
               currentUserId={currentUserId}
+              isAdmin={isAdmin}
             />
           ))
         )}
@@ -105,17 +106,21 @@ function CommentItem({
   comment,
   lessonId,
   currentUserId,
+  isAdmin,
   isReply = false,
 }: {
   comment: Comment;
   lessonId: string;
   currentUserId: string;
+  isAdmin: boolean;
   isReply?: boolean;
 }) {
   const [showReplyForm, setShowReplyForm] = useState(false);
   const [replyContent, setReplyContent] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+
+  const canDelete = isAdmin || comment.user.id === currentUserId;
 
   async function handleReply(e: React.FormEvent) {
     e.preventDefault();
@@ -178,7 +183,7 @@ function CommentItem({
               </Button>
             )}
 
-            {comment.user.id === currentUserId && (
+            {canDelete && (
               <AlertDialog>
                 <AlertDialogTrigger asChild>
                   <Button variant="ghost" size="sm" disabled={isDeleting}>
@@ -248,6 +253,7 @@ function CommentItem({
               comment={reply}
               lessonId={lessonId}
               currentUserId={currentUserId}
+              isAdmin={isAdmin}
               isReply
             />
           ))}

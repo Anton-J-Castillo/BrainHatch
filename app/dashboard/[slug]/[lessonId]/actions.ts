@@ -77,7 +77,7 @@ export async function createComment(lessonId: string, content: string, parentId?
     const comments = await prisma.comment.findMany({
       where: {
         lessonId,
-        parentId: null, // Only get top-level comments
+        parentId: null,
       },
       include: {
         user: {
@@ -123,7 +123,15 @@ export async function createComment(lessonId: string, content: string, parentId?
       where: { id: commentId },
     });
   
-    if (!comment || comment.userId !== session.user.id) {
+    if (!comment) {
+      throw new Error("Comment not found");
+    }
+  
+    // Allow deletion if user is admin OR comment owner
+    const isAdmin = session.user.role === "admin";
+    const isOwner = comment.userId === session.user.id;
+  
+    if (!isAdmin && !isOwner) {
       throw new Error("Unauthorized");
     }
   
