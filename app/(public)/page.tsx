@@ -185,7 +185,7 @@ export default async function Home() {
                         </CardHeader>
                         <CardContent className="space-y-4">
                             <p className="text-muted-foreground leading-relaxed">
-                                At BrainHatch, my mission is to democratize education and make high-quality learning accessible to everyone, regardless of their background or location.
+                                <strong>About The Author:</strong> My name is Anton and I am currently a high school junior aspiring to use my coding skills to provide free 
                             </p>
                             <p className="text-muted-foreground leading-relaxed">
                                 I believe that education is the key to unlocking human potential, and through innovative technology and thoughtful curriculum design, I strive to create transformative learning experiences that empower students to achieve their goals.
@@ -205,8 +205,8 @@ export default async function Home() {
                                 <Mail className="w-5 h-5 text-primary mt-1 shrink-0" />
                                 <div>
                                     <p className="font-medium">Email</p>
-                                    <a href="mailto:contact@brainhatch.com" className="text-muted-foreground hover:text-primary transition-colors">
-                                        contact@brainhatch.com
+                                    <a href="mailto:brainhatchofficial@gmail.com" className="text-muted-foreground hover:text-primary transition-colors">
+                                        brainhatchofficial@gmail.com
                                     </a>
                                 </div>
                             </div>
@@ -215,8 +215,8 @@ export default async function Home() {
                                 <Phone className="w-5 h-5 text-primary mt-1 shrink-0" />
                                 <div>
                                     <p className="font-medium">Phone</p>
-                                    <a href="tel:+1234567890" className="text-muted-foreground hover:text-primary transition-colors">
-                                        +1 (234) 567-890
+                                    <a href="tel:+19514265717" className="text-muted-foreground hover:text-primary transition-colors">
+                                        +1 (951) 426-5717
                                     </a>
                                 </div>
                             </div>
