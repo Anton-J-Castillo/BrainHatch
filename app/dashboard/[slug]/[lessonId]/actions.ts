@@ -1,9 +1,11 @@
 "use server";
 
 import { requireUser } from "@/app/data/user/require-user";
+import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { ApiResponse } from "@/lib/types";
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 
 export async function markLessonComplete(lessonId: string, slug: string): Promise<ApiResponse> {
     const session = await requireUser();
@@ -39,3 +41,95 @@ export async function markLessonComplete(lessonId: string, slug: string): Promis
         };
     }
 }
+
+export async function createComment(lessonId: string, content: string, parentId?: string) {
+    const session = await auth.api.getSession({
+      headers: await headers(),
+    });
+  
+    if (!session) {
+      throw new Error("Unauthorized");
+    }
+  
+    const comment = await prisma.comment.create({
+      data: {
+        content,
+        lessonId,
+        userId: session.user.id,
+        parentId: parentId || null,
+      },
+      include: {
+        user: {
+          select: {
+            id: true,
+            name: true,
+            image: true,
+          },
+        },
+      },
+    });
+  
+    revalidatePath(`/dashboard/[slug]/[lessonId]`);
+    return comment;
+  }
+  
+  export async function getComments(lessonId: string) {
+    const comments = await prisma.comment.findMany({
+      where: {
+        lessonId,
+        parentId: null, // Only get top-level comments
+      },
+      include: {
+        user: {
+          select: {
+            id: true,
+            name: true,
+            image: true,
+          },
+        },
+        replies: {
+          include: {
+            user: {
+              select: {
+                id: true,
+                name: true,
+                image: true,
+              },
+            },
+          },
+          orderBy: {
+            createdAt: "asc",
+          },
+        },
+      },
+      orderBy: {
+        createdAt: "desc",
+      },
+    });
+  
+    return comments;
+  }
+  
+  export async function deleteComment(commentId: string) {
+    const session = await auth.api.getSession({
+      headers: await headers(),
+    });
+  
+    if (!session) {
+      throw new Error("Unauthorized");
+    }
+  
+    const comment = await prisma.comment.findUnique({
+      where: { id: commentId },
+    });
+  
+    if (!comment || comment.userId !== session.user.id) {
+      throw new Error("Unauthorized");
+    }
+  
+    await prisma.comment.delete({
+      where: { id: commentId },
+    });
+  
+    revalidatePath(`/dashboard/[slug]/[lessonId]`);
+  }
