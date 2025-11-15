@@ -4,3 +4,28 @@ import { twMerge } from "tailwind-merge"
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
+
+export function sortLessonsByNumber(lessons: Array<{
+  position: number;
+  lessonNumber: string | null;
+}>) {
+  return lessons.sort((a, b) => {
+    // If both have lessonNumber, sort by that
+    if (a.lessonNumber && b.lessonNumber) {
+      const [aMajor, aMinor] = a.lessonNumber.split('.').map(Number);
+      const [bMajor, bMinor] = b.lessonNumber.split('.').map(Number);
+      
+      if (aMajor !== bMajor) {
+        return aMajor - bMajor;
+      }
+      return aMinor - bMinor;
+    }
+    
+    // If only one has lessonNumber, prioritize it
+    if (a.lessonNumber) return -1;
+    if (b.lessonNumber) return 1;
+    
+    // Otherwise, sort by position
+    return a.position - b.position;
+  });
+}

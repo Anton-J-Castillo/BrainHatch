@@ -68,6 +68,7 @@ export const lessonSchema = z.object({
     courseId: z.string().uuid({message: 'Invalid course id'}),
     chapterId: z.string().uuid({message: 'Invalid chapter id'}),
     description: z.string().min(3, {message: 'Description must be at least 3 characters long'}).optional(),
+    lessonNumber: z.string().regex(/^\d+\.\d+$/, 'Format must be X.X (e.g., 1.1)').optional(), // Add this line
     
     thumbnailKey: z.string().optional(),
     videoKey: z.string().optional(),

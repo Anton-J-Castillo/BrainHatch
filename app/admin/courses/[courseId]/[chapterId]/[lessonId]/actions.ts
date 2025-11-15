@@ -27,17 +27,18 @@ export async function updateLesson(values: LessonSchemaType, lessonId: string): 
                 description: result.data.description,
                 thumbnailKey: result.data.thumbnailKey,
                 videoKey: result.data.videoKey,
+                lessonNumber: result.data.lessonNumber || null,
             },
         });
 
         return {
             status: 'success',
-            message: 'Course updated successfully',
+            message: 'Lesson updated successfully',
         }
     } catch {
         return {
             status: 'error',
-            message: 'failed to update course',
+            message: 'Failed to update lesson',
         }
     }
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { CourseSidebarDataType } from "@/app/data/course/get-course-sidebar-data";
+import type { CourseSidebarDataType } from "@/app/data/course/types"; // Changed path
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Progress } from "@/components/ui/progress";
@@ -65,7 +65,8 @@ export function CourseSidebar({course}: iAppProps) {
                                 <LessonItem 
                                     key={lesson.id} 
                                     lesson={lesson} 
-                                    slug={course.slug} 
+                                    slug={course.slug}
+                                    lessonNumber={lesson.lessonNumber}
                                     isActive={currentLessonId === lesson.id} 
                                     completed={lesson.lessonProgress.find(
                                         (progress) => progress.lessonId === lesson.id

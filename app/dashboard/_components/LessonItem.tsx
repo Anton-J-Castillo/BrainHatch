@@ -8,14 +8,19 @@ interface iAppProps {
         id: string;
         title: string;
         position: number;
+        lessonNumber: string | null; // Add this
         description: string | null;
     };
     slug: string;
+    lessonNumber: string | null; // Add this prop
     isActive?: boolean;
     completed: boolean;
 }
 
-export function LessonItem({ lesson, slug, isActive, completed }: iAppProps) {
+export function LessonItem({ lesson, slug, lessonNumber, isActive, completed }: iAppProps) {
+    // Use lessonNumber if available, otherwise fall back to position
+    const displayNumber = lessonNumber || lesson.position;
+
     return (
         <Link 
             href={`/dashboard/${slug}/${lesson.id}`}
@@ -51,7 +56,7 @@ export function LessonItem({ lesson, slug, isActive, completed }: iAppProps) {
                     <p className={cn(
                         'text-xs font-medium truncate',
                         completed ? 'text-green-800 dark:text-green-300' : isActive ? 'text-primary font-semibold' : 'text-foreground'
-                    )}>{lesson.position}. {lesson.title}</p>
+                    )}>{displayNumber}. {lesson.title}</p>
                     {completed && (
                         <p className="text-[10px] text-green-700 dark:text-green-300 font-medium">Completed</p>
                     )}

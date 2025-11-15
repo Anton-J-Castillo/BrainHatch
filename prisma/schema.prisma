@@ -141,6 +141,7 @@ model Lesson {
   thumbnailKey String?
   videoKey     String?
   position     Int
+  lessonNumber String?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

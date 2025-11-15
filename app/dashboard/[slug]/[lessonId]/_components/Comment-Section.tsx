@@ -163,7 +163,7 @@ function CommentItem({
 
         <div className="flex-1 space-y-2">
           <div className="flex items-center gap-2">
-            <span className="font-semibold">{comment.user.name || "Anonymous"}</span>
+            <span className="font-semibold">{comment.user.name || 'Anonymous'}</span>
             <span className="text-sm text-muted-foreground">
               {formatDistanceToNow(new Date(comment.createdAt), { addSuffix: true })}
             </span>

@@ -16,7 +16,8 @@ export async function adminGetLesson(id: string) {
             thumbnailKey: true,
             description: true,
             id: true,
-            position: true
+            position: true,
+            lessonNumber: true,
         },
     });
 

@@ -32,7 +32,7 @@ export function LessonForm({ chapterId, data, courseId }: iAppProps) {
             name: data.title,
             chapterId: chapterId,
             courseId: courseId,
-            //Original was description: data.description
+            lessonNumber: data.lessonNumber ?? "", // Change from undefined to empty string
             description: data.description 
             ? (typeof data.description === 'string' && !data.description.startsWith('{')
                 ? JSON.stringify({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: data.description }] }] })
@@ -86,6 +86,30 @@ export function LessonForm({ chapterId, data, courseId }: iAppProps) {
                                 </FormItem>
                                 )} 
                             />
+
+                            <FormField control={form.control} name="lessonNumber" render={({field}) => (
+                                <FormItem>
+                                    <FormLabel>
+                                        Lesson Number (Optional)
+                                        <span className="text-muted-foreground text-sm ml-2 font-normal">
+                                            e.g., 1.1, 1.5, 2.3
+                                        </span>
+                                    </FormLabel>
+                                    <FormControl>
+                                        <Input 
+                                            placeholder="1.1" 
+                                            {...field} 
+                                            pattern="^\d+\.\d+$"
+                                        />
+                                    </FormControl>
+                                    <p className="text-xs text-muted-foreground">
+                                        If provided, lessons will be ordered by this number instead of position
+                                    </p>
+                                    <FormMessage />
+                                </FormItem>
+                                )} 
+                            />
+
                             <FormField control={form.control} name="description" render={({field}) => (
                                 <FormItem>
                                     <FormLabel>Description</FormLabel>
