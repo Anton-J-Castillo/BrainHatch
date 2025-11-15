@@ -27,8 +27,8 @@ interface iAppProps {
 
 export function LessonForm({ chapterId, data, courseId }: iAppProps) {
     const [pending, startTransition] = useTransition();
-    const [lessonType, setLessonType] = useState<'VIDEO' | 'QUIZ'>(
-        (data.type as 'VIDEO' | 'QUIZ') || 'VIDEO' // Add this line - replaces your current useState
+    const [lessonType, setLessonType] = useState<'VIDEO' | 'QUIZ' | 'READING'>(
+        (data.type as 'VIDEO' | 'QUIZ' | 'READING') || 'VIDEO'
     );
 
     const form = useForm<LessonSchemaType>({
@@ -38,7 +38,7 @@ export function LessonForm({ chapterId, data, courseId }: iAppProps) {
             chapterId: chapterId,
             courseId: courseId,
             lessonNumber: data.lessonNumber ?? "",
-            type: (data.type as 'VIDEO' | 'QUIZ') ?? 'VIDEO', // And here too
+            type: (data.type as 'VIDEO' | 'QUIZ' | 'READING') ?? 'VIDEO',
             description: data.description 
             ? (typeof data.description === 'string' && !data.description.startsWith('{')
                 ? JSON.stringify({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: data.description }] }] })
@@ -121,7 +121,7 @@ export function LessonForm({ chapterId, data, courseId }: iAppProps) {
                                     <Select 
                                         onValueChange={(value) => {
                                             field.onChange(value);
-                                            setLessonType(value as 'VIDEO' | 'QUIZ');
+                                            setLessonType(value as 'VIDEO' | 'QUIZ' | 'READING');
                                         }} 
                                         defaultValue={field.value}
                                     >
@@ -133,6 +133,7 @@ export function LessonForm({ chapterId, data, courseId }: iAppProps) {
                                         <SelectContent>
                                             <SelectItem value="VIDEO">Video Lesson</SelectItem>
                                             <SelectItem value="QUIZ">Quiz</SelectItem>
+                                            <SelectItem value="READING">Reading</SelectItem>
                                         </SelectContent>
                                     </Select>
                                     <FormMessage />
@@ -175,8 +176,15 @@ export function LessonForm({ chapterId, data, courseId }: iAppProps) {
                                         )} 
                                     />
                                 </>
-                            ) : (
+                            ) : lessonType === 'QUIZ' ? (
                                 <QuizBuilder lessonId={data.id} />
+                            ) : (
+                                <div className="border rounded-lg p-6 bg-muted/50">
+                                    <p className="text-sm text-muted-foreground">
+                                        📖 <strong>Reading Lesson</strong> - Use the description field above as your main content.
+                                        Write your reading material using the rich text editor.
+                                    </p>
+                                </div>
                             )}
 
                             <Button disabled={pending} type="submit">

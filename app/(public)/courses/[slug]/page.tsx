@@ -7,7 +7,7 @@ import { Separator } from "@/components/ui/separator";
 import { RenderDescription } from "@/components/rich-text-editor/RenderDescription";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Card, CardContent } from "@/components/ui/card";
-import { CheckIcon } from "lucide-react";
+import { CheckIcon, BookOpen, FileQuestion } from "lucide-react"; // Add BookOpen, FileQuestion
 import { checkIfCourseBought } from "@/app/data/user/user-is-enrolled";
 import Link from "next/link";
 import { EnrollmentButton } from "./_components/EnrollmentButton";
@@ -19,6 +19,30 @@ export default async function SlugPage({params}: {params: Params}) {
     const { slug } = await params;
     const course = await getIndividualCourse(slug);
     const isEnrolled = await checkIfCourseBought(course.id);
+
+    // Helper function to get icon and color based on lesson type
+    function getLessonIcon(type: string | null) {
+        switch(type) {
+            case 'QUIZ':
+                return { Icon: FileQuestion, color: 'text-purple-600 border-purple-600/20 bg-purple-50 dark:bg-purple-900/20' };
+            case 'READING':
+                return { Icon: BookOpen, color: 'text-blue-600 border-blue-600/20 bg-blue-50 dark:bg-blue-900/20' };
+            default: // VIDEO
+                return { Icon: IconPlayerPlay, color: 'text-primary border-primary/20 bg-background' };
+        }
+    }
+
+    // Helper function to get type badge
+    function getTypeBadge(type: string | null) {
+        switch(type) {
+            case 'QUIZ':
+                return <Badge variant="outline" className="text-xs bg-purple-100 text-purple-700 border-purple-200 dark:bg-purple-900/30 dark:text-purple-300">Quiz</Badge>;
+            case 'READING':
+                return <Badge variant="outline" className="text-xs bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-900/30 dark:text-blue-300">Reading</Badge>;
+            default:
+                return null;
+        }
+    }
 
     return (
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-3 mt-5">
@@ -106,18 +130,30 @@ export default async function SlugPage({params}: {params: Params}) {
                                     <CollapsibleContent>
                                         <div className="border-top bg-muted/20">
                                             <div className="p-6 pt-4 space-y-3">
-                                                {chapter.lessons.map((lesson, lessonIndex) => (
-                                                    <div key={lesson.id} className="flex items-center gap-4 rounded-lg p-3 hover:bg-accent transition-colors group">
-                                                        <div className="flex size-8 items-center justify-center rounded-full bg-background border-2 border-primary/20">
-                                                            <IconPlayerPlay className="size-4 text-muted-foreground group-hover:text-primary transition-colors" />
-                                                        </div>
+                                                {chapter.lessons.map((lesson, lessonIndex) => {
+                                                    const { Icon, color } = getLessonIcon(lesson.type);
+                                                    const typeBadge = getTypeBadge(lesson.type);
+                                                    
+                                                    return (
+                                                        <div key={lesson.id} className="flex items-center gap-4 rounded-lg p-3 hover:bg-accent transition-colors group">
+                                                            <div className={`flex size-8 items-center justify-center rounded-full border-2 ${color}`}>
+                                                                <Icon className="size-4 group-hover:scale-110 transition-transform" />
+                                                            </div>
 
-                                                        <div className="flex-1">
-                                                            <p className="font-medium text-sm">{lesson.title}</p>
-                                                            <p className="text-xs text-muted-foreground mt-1">Lesson {lessonIndex + 1}</p>
+                                                            <div className="flex-1">
+                                                                <div className="flex items-center gap-2">
+                                                                    <p className="font-medium text-sm">{lesson.title}</p>
+                                                                    {typeBadge}
+                                                                </div>
+                                                                <p className="text-xs text-muted-foreground mt-1">
+                                                                    Lesson {lesson.lessonNumber || lessonIndex + 1}
+                                                                    {lesson.type === 'QUIZ' && ' • Interactive Quiz'}
+                                                                    {lesson.type === 'READING' && ' • Reading Material'}
+                                                                </p>
+                                                            </div>
                                                         </div>
-                                                    </div>
-                                                ))}
+                                                    );
+                                                })}
                                             </div>
                                         </div>
                                     </CollapsibleContent>

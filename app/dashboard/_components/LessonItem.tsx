@@ -2,7 +2,7 @@
 
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { Check, Play, FileQuestion } from "lucide-react"; // Add FileQuestion
+import { Check, Play, FileQuestion, BookOpen } from "lucide-react"; // Add FileQuestion
 import Link from "next/link";
 
 interface iAppProps {
@@ -23,6 +23,7 @@ interface iAppProps {
 export function LessonItem({ lesson, slug, lessonNumber, isActive, completed }: iAppProps) {
     const displayNumber = lessonNumber || lesson.position;
     const isQuiz = lesson.type === 'QUIZ';
+    const isReading = lesson.type === 'READING';
 
     return (
         <Link 
@@ -48,16 +49,21 @@ export function LessonItem({ lesson, slug, lessonNumber, isActive, completed }: 
                             isActive ? 'border-primary bg-primary/10 dark:bg-primary/20' : 'border-muted-foreground/60'
                         )}>
                             {isQuiz ? (
-                                <FileQuestion className={cn(
-                                    'size-2.5',
-                                    isActive ? 'text-primary' : 'text-muted-foreground'
-                                )} />
-                            ) : (
-                                <Play className={cn(
-                                    'size-2.5 fill-current',
-                                    isActive ? 'text-primary' : 'text-muted-foreground'
-                                )} />
-                            )}
+                        <FileQuestion className={cn(
+                                'size-2.5',
+                                isActive ? 'text-primary' : 'text-muted-foreground'
+                            )} />
+                        ) : isReading ? (
+                            <BookOpen className={cn(
+                                'size-2.5',
+                                isActive ? 'text-primary' : 'text-muted-foreground'
+                            )} />
+                        ) : (
+                            <Play className={cn(
+                                'size-2.5 fill-current',
+                                isActive ? 'text-primary' : 'text-muted-foreground'
+                            )} />
+                        )}
                         </div>
                     )}
                 </div>

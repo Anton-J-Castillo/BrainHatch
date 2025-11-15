@@ -219,6 +219,7 @@ model Comment {
 enum LessonType {
   VIDEO
   QUIZ
+  READING
 }
 
 // Add new Quiz model

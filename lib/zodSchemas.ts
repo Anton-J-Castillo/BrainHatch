@@ -70,7 +70,7 @@ export const lessonSchema = z.object({
     description: z.string().min(3, {message: 'Description must be at least 3 characters long'}).optional(),
     lessonNumber: z.string().regex(/^\d+\.\d+$/, 'Format must be X.X (e.g., 1.1)').optional(), // Add this line
     
-    type: z.enum(['VIDEO', 'QUIZ']).catch('VIDEO'), // Add this
+    type: z.enum(['VIDEO', 'QUIZ', 'READING']).catch('VIDEO'), // Add this
     thumbnailKey: z.string().optional(),
     videoKey: z.string().optional(),
 });

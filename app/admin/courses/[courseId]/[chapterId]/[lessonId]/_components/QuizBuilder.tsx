@@ -242,7 +242,7 @@ export function QuizBuilder({ lessonId }: QuizBuilderProps) {
                     </CardHeader>
                     <CardContent className="space-y-4">
                         <div>
-                            <Label>Question Text</Label>
+                            <Label className="mb-4">Question Text</Label>
                             <Input
                                 value={question.question}
                                 onChange={(e) => updateQuestion(question.id, e.target.value)}

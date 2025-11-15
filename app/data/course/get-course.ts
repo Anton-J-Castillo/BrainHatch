@@ -25,6 +25,8 @@ export async function getIndividualCourse(slug: string) {
                         select: {
                             id: true,
                             title: true,
+                            type: true,
+                            lessonNumber: true,
                         },
                         orderBy: {
                             position: 'asc',
