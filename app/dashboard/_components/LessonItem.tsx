@@ -1,6 +1,8 @@
+// app/dashboard/_components/LessonItem.tsx
+
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { Check, Play } from "lucide-react";
+import { Check, Play, FileQuestion } from "lucide-react"; // Add FileQuestion
 import Link from "next/link";
 
 interface iAppProps {
@@ -8,18 +10,19 @@ interface iAppProps {
         id: string;
         title: string;
         position: number;
-        lessonNumber: string | null; // Add this
+        lessonNumber: string | null;
         description: string | null;
+        type: string | null; // Add this
     };
     slug: string;
-    lessonNumber: string | null; // Add this prop
+    lessonNumber: string | null;
     isActive?: boolean;
     completed: boolean;
 }
 
 export function LessonItem({ lesson, slug, lessonNumber, isActive, completed }: iAppProps) {
-    // Use lessonNumber if available, otherwise fall back to position
     const displayNumber = lessonNumber || lesson.position;
+    const isQuiz = lesson.type === 'QUIZ';
 
     return (
         <Link 
@@ -41,13 +44,20 @@ export function LessonItem({ lesson, slug, lessonNumber, isActive, completed }: 
                         </div>
                     ): (
                         <div className={cn(
-                        'size-5 rounded-full border-2 bg-background flex justify-center items-center',
-                        isActive ? 'border-primary bg-primary/10 dark:bg-primary/20' : 'border-muted-foreground/60'
+                            'size-5 rounded-full border-2 bg-background flex justify-center items-center',
+                            isActive ? 'border-primary bg-primary/10 dark:bg-primary/20' : 'border-muted-foreground/60'
                         )}>
-                        <Play className={cn(
-                            'size-2.5 fill-current',
-                            isActive ? 'text-primary' : 'text-muted-foreground'
-                        )} />
+                            {isQuiz ? (
+                                <FileQuestion className={cn(
+                                    'size-2.5',
+                                    isActive ? 'text-primary' : 'text-muted-foreground'
+                                )} />
+                            ) : (
+                                <Play className={cn(
+                                    'size-2.5 fill-current',
+                                    isActive ? 'text-primary' : 'text-muted-foreground'
+                                )} />
+                            )}
                         </div>
                     )}
                 </div>
@@ -56,7 +66,10 @@ export function LessonItem({ lesson, slug, lessonNumber, isActive, completed }: 
                     <p className={cn(
                         'text-xs font-medium truncate',
                         completed ? 'text-green-800 dark:text-green-300' : isActive ? 'text-primary font-semibold' : 'text-foreground'
-                    )}>{displayNumber}. {lesson.title}</p>
+                    )}>
+                        {displayNumber}. {lesson.title}
+                        {isQuiz && <span className="ml-1 text-[10px] opacity-60">(Quiz)</span>}
+                    </p>
                     {completed && (
                         <p className="text-[10px] text-green-700 dark:text-green-300 font-medium">Completed</p>
                     )}

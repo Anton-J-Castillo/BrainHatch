@@ -10,6 +10,7 @@ import { useTransition } from "react";
 import { markLessonComplete } from "../actions";
 import { toast } from "sonner";
 import { useConfetti } from "@/hooks/use-confetti";
+import { QuizTaker } from "./QuizTaker";
 
 interface iAppProps {
     data: LessonContentType,
@@ -68,6 +69,52 @@ export function CourseContent({ data }: iAppProps) {
         });
     }
 
+    // Handle Quiz Type
+    if (data.type === 'QUIZ') {
+        return (
+            <div className="flex flex-col h-full bg-background pl-6">
+                <div className="py-4 border-b">
+                    {data.lessonProgress.length > 0 ? (
+                        <Button variant="outline" className="bg-green-500/10 text-green-500 hover:text-green-600">
+                            <CheckCircle className="size-4 mr-2 text-green-500" />
+                            Completed
+                        </Button>
+                    ): (
+                        <div className="text-sm text-muted-foreground">
+                            Complete the quiz to mark this lesson as done
+                        </div>
+                    )}
+                </div>
+
+                <div className="space-y-6 pt-3">
+                    <div>
+                        <h1 className="text-3xl font-bold tracking-tight text-foreground mb-2">{data.title}</h1>
+                        {data.description && (
+                            <RenderDescription json={JSON.parse(data.description)} />
+                        )}
+                    </div>
+
+                    {data.quiz && data.quiz.questions.length > 0 ? (
+                        <QuizTaker 
+                            questions={data.quiz.questions}
+                            onComplete={onSubmit}
+                        />
+                    ) : (
+                        <div className="aspect-video bg-muted rounded-lg flex flex-col items-center justify-center">
+                            <BookIcon className="size-16 text-primary mx-auto mb-4" />
+                            <p className="text-lg font-semibold">Quiz Not Ready</p>
+                            <p className="text-muted-foreground">The instructor hasnt added questions yet</p>
+                        </div>
+                    )}
+                </div>
+            </div>
+        );
+    }
+
+    console.log('Rendering VIDEO view');
+
+
+    // Original Video Lesson
     return (
         <div className="flex flex-col h-full bg-background pl-6">
             <VideoPlayer thumbnailKey={data.thumbnailKey ?? ""} videoKey={data.videoKey ?? ""} />

@@ -17,6 +17,7 @@ export type CourseSidebarDataType = {
           position: number;
           lessonNumber: string | null;
           description: string | null;
+          type: string | null; // Change from 'type: true' to 'type: string | null'
           lessonProgress: Array<{
             completed: boolean;
             lessonId: string;

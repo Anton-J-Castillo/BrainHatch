@@ -4,9 +4,6 @@ import { prisma } from '@/lib/db';
 import { notFound } from 'next/navigation';
 import type { CourseSidebarDataType } from './types';
 
-// Remove this line:
-// import type { CourseSidebarDataType } from './types';
-
 export async function getCourseSidebarData(slug: string): Promise<CourseSidebarDataType> {
     const session = await requireUser();
 
@@ -37,6 +34,7 @@ export async function getCourseSidebarData(slug: string): Promise<CourseSidebarD
                             position: true,
                             lessonNumber: true,
                             description: true,
+                            type: true, // Add this line
                             lessonProgress: {
                                 where: {
                                     userId: session.id,

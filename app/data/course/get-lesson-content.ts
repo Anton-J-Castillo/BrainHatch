@@ -14,6 +14,7 @@ export async function getLessonContent(lessonId: string) {
             id: true,
             title: true,
             description: true,
+            type: true, // Make sure this line exists
             thumbnailKey: true,
             videoKey: true,
             position: true,
@@ -32,6 +33,24 @@ export async function getLessonContent(lessonId: string) {
                     Course: {
                         select: {
                             slug: true,
+                        },
+                    },
+                },
+            },
+            quiz: { // Add this
+                include: {
+                    questions: {
+                        orderBy: { position: 'asc' },
+                        include: {
+                            options: {
+                                orderBy: { position: 'asc' },
+                                select: {
+                                    id: true,
+                                    text: true,
+                                    isCorrect: true,
+                                    position: true,
+                                },
+                            },
                         },
                     },
                 },

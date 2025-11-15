@@ -229,8 +229,10 @@ export async function createLesson(values: LessonSchemaType): Promise<ApiRespons
                 data: {
                     title: result.data.name, 
                     description: result.data.description,
+                    type: result.data.type || 'VIDEO', // Add this with default
                     videoKey: result.data.videoKey,
                     thumbnailKey: result.data.thumbnailKey,
+                    lessonNumber: result.data.lessonNumber || null, // Add this too
                     chapterId: result.data.chapterId,
                     position: (maxPos?.position ?? 0) + 1,
                 },
@@ -243,7 +245,8 @@ export async function createLesson(values: LessonSchemaType): Promise<ApiRespons
             status: 'success',
             message: 'Lesson created successfully',
         }
-    } catch {
+    } catch (error) {
+        console.error('Create lesson error:', error); // Add logging to see actual error
         return {
             status: 'error',
             message: 'Failed to create Lesson',

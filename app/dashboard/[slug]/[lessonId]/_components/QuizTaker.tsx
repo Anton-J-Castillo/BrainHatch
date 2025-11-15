@@ -1,0 +1,147 @@
+// app/dashboard/[slug]/[lessonId]/_components/QuizTaker.tsx
+"use client";
+
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Label } from "@/components/ui/label";
+import { CheckCircle, XCircle } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+interface QuizQuestion {
+    id: string;
+    question: string;
+    options: Array<{
+        id: string;
+        text: string;
+        isCorrect: boolean;
+    }>;
+}
+
+interface QuizTakerProps {
+    questions: QuizQuestion[];
+    onComplete: () => void;
+}
+
+export function QuizTaker({ questions, onComplete }: QuizTakerProps) {
+    const [currentQuestion, setCurrentQuestion] = useState(0);
+    const [selectedAnswer, setSelectedAnswer] = useState<string>("");
+    const [isAnswered, setIsAnswered] = useState(false);
+    const [score, setScore] = useState(0);
+    const [answers, setAnswers] = useState<Record<number, boolean>>({});
+
+    const question = questions[currentQuestion];
+    const isLastQuestion = currentQuestion === questions.length - 1;
+    const allAnswered = Object.keys(answers).length === questions.length;
+
+    function handleSubmitAnswer() {
+        const selectedOption = question.options.find(opt => opt.id === selectedAnswer);
+        const isCorrect = selectedOption?.isCorrect || false;
+
+        setAnswers({ ...answers, [currentQuestion]: isCorrect });
+        if (isCorrect) {
+            setScore(score + 1);
+        }
+        setIsAnswered(true);
+    }
+
+    function handleNext() {
+        if (isLastQuestion && allAnswered) {
+            // Quiz complete
+            onComplete();
+        } else {
+            setCurrentQuestion(currentQuestion + 1);
+            setSelectedAnswer("");
+            setIsAnswered(false);
+        }
+    }
+
+    if (allAnswered && isAnswered) {
+        const percentage = Math.round((score / questions.length) * 100);
+        const passed = percentage >= 70;
+
+        return (
+            <Card>
+                <CardHeader>
+                    <CardTitle>Quiz Complete!</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                    <div className={cn(
+                        "text-center p-8 rounded-lg",
+                        passed ? "bg-green-50 dark:bg-green-900/20" : "bg-red-50 dark:bg-red-900/20"
+                    )}>
+                        {passed ? (
+                            <CheckCircle className="size-16 text-green-600 mx-auto mb-4" />
+                        ) : (
+                            <XCircle className="size-16 text-red-600 mx-auto mb-4" />
+                        )}
+                        <h2 className="text-3xl font-bold mb-2">{percentage}%</h2>
+                        <p className="text-muted-foreground">
+                            You scored {score} out of {questions.length}
+                        </p>
+                        {passed ? (
+                            <p className="text-green-600 font-semibold mt-2">Great job! You passed!</p>
+                        ) : (
+                            <p className="text-red-600 font-semibold mt-2">Keep trying! You need 70% to pass.</p>
+                        )}
+                    </div>
+
+                    <Button onClick={onComplete} className="w-full" disabled={!passed}>
+                        {passed ? "Complete Lesson" : "Try Again"}
+                    </Button>
+                </CardContent>
+            </Card>
+        );
+    }
+
+    return (
+        <Card>
+            <CardHeader>
+                <div className="flex items-center justify-between">
+                    <CardTitle>Question {currentQuestion + 1} of {questions.length}</CardTitle>
+                    <span className="text-sm text-muted-foreground">
+                        Score: {score}/{questions.length}
+                    </span>
+                </div>
+            </CardHeader>
+            <CardContent className="space-y-6">
+                <p className="text-lg font-medium">{question.question}</p>
+
+                <RadioGroup value={selectedAnswer} onValueChange={setSelectedAnswer} disabled={isAnswered}>
+                    {question.options.map((option) => (
+                        <div
+                            key={option.id}
+                            className={cn(
+                                "flex items-center space-x-2 p-4 rounded-lg border-2 transition-colors",
+                                isAnswered && option.isCorrect && "border-green-500 bg-green-50 dark:bg-green-900/20",
+                                isAnswered && !option.isCorrect && selectedAnswer === option.id && "border-red-500 bg-red-50 dark:bg-red-900/20"
+                            )}
+                        >
+                            <RadioGroupItem value={option.id} id={option.id} />
+                            <Label htmlFor={option.id} className="flex-1 cursor-pointer">
+                                {option.text}
+                            </Label>
+                            {isAnswered && option.isCorrect && (
+                                <CheckCircle className="size-5 text-green-600" />
+                            )}
+                            {isAnswered && !option.isCorrect && selectedAnswer === option.id && (
+                                <XCircle className="size-5 text-red-600" />
+                            )}
+                        </div>
+                    ))}
+                </RadioGroup>
+
+                {!isAnswered ? (
+                    <Button onClick={handleSubmitAnswer} disabled={!selectedAnswer} className="w-full">
+                        Submit Answer
+                    </Button>
+                ) : (
+                    <Button onClick={handleNext} className="w-full">
+                        {isLastQuestion ? "Finish Quiz" : "Next Question"}
+                    </Button>
+                )}
+            </CardContent>
+        </Card>
+    );
+}

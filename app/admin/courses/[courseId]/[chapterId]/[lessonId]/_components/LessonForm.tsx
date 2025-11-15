@@ -7,15 +7,17 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { tryCatch } from "@/hooks/try-catch";
 import { lessonSchema, LessonSchemaType } from "@/lib/zodSchemas";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { updateLesson } from "../actions";
 import { toast } from "sonner";
+import { QuizBuilder } from "./QuizBuilder";
 
 interface iAppProps {
     data: AdminLessonType;
@@ -24,7 +26,10 @@ interface iAppProps {
 }
 
 export function LessonForm({ chapterId, data, courseId }: iAppProps) {
-    const [pending, startTransition] = useTransition(); 
+    const [pending, startTransition] = useTransition();
+    const [lessonType, setLessonType] = useState<'VIDEO' | 'QUIZ'>(
+        (data.type as 'VIDEO' | 'QUIZ') || 'VIDEO' // Add this line - replaces your current useState
+    );
 
     const form = useForm<LessonSchemaType>({
         resolver: zodResolver(lessonSchema),
@@ -32,7 +37,8 @@ export function LessonForm({ chapterId, data, courseId }: iAppProps) {
             name: data.title,
             chapterId: chapterId,
             courseId: courseId,
-            lessonNumber: data.lessonNumber ?? "", // Change from undefined to empty string
+            lessonNumber: data.lessonNumber ?? "",
+            type: (data.type as 'VIDEO' | 'QUIZ') ?? 'VIDEO', // And here too
             description: data.description 
             ? (typeof data.description === 'string' && !data.description.startsWith('{')
                 ? JSON.stringify({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: data.description }] }] })
@@ -54,7 +60,6 @@ export function LessonForm({ chapterId, data, courseId }: iAppProps) {
 
             if(result.status === 'success') {
                 toast.success(result.message);
-
             } else if (result.status === 'error') {
                 toast.error(result.message);
             }
@@ -71,7 +76,7 @@ export function LessonForm({ chapterId, data, courseId }: iAppProps) {
             <Card>
                 <CardHeader>
                     <CardTitle>Lesson Configuration</CardTitle>
-                    <CardDescription>Configure the video and description for this lesson</CardDescription>
+                    <CardDescription>Configure the content for this lesson</CardDescription>
                 </CardHeader>
                 <CardContent>
                     <Form {...form}>
@@ -110,6 +115,31 @@ export function LessonForm({ chapterId, data, courseId }: iAppProps) {
                                 )} 
                             />
 
+                            <FormField control={form.control} name="type" render={({field}) => (
+                                <FormItem>
+                                    <FormLabel>Lesson Type</FormLabel>
+                                    <Select 
+                                        onValueChange={(value) => {
+                                            field.onChange(value);
+                                            setLessonType(value as 'VIDEO' | 'QUIZ');
+                                        }} 
+                                        defaultValue={field.value}
+                                    >
+                                        <FormControl>
+                                            <SelectTrigger>
+                                                <SelectValue placeholder="Select lesson type" />
+                                            </SelectTrigger>
+                                        </FormControl>
+                                        <SelectContent>
+                                            <SelectItem value="VIDEO">Video Lesson</SelectItem>
+                                            <SelectItem value="QUIZ">Quiz</SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                    <FormMessage />
+                                </FormItem>
+                                )} 
+                            />
+
                             <FormField control={form.control} name="description" render={({field}) => (
                                 <FormItem>
                                     <FormLabel>Description</FormLabel>
@@ -120,27 +150,34 @@ export function LessonForm({ chapterId, data, courseId }: iAppProps) {
                                 </FormItem>
                                 )} 
                             />
-                            <FormField control={form.control} name="thumbnailKey" render={({field}) => (
-                                <FormItem>
-                                    <FormLabel>Thumbnail Image</FormLabel>
-                                    <FormControl>
-                                        <Uploader onChange={field.onChange} value={field.value} fileTypeAccepted="image" />
-                                    </FormControl>
-                                    <FormMessage />
-                                </FormItem>
-                                )} 
-                            />
 
-                            <FormField control={form.control} name="videoKey" render={({field}) => (
-                                <FormItem>
-                                    <FormLabel>Video File</FormLabel>
-                                    <FormControl>
-                                        <Uploader onChange={field.onChange} value={field.value} fileTypeAccepted="video" />
-                                    </FormControl>
-                                    <FormMessage />
-                                </FormItem>
-                                )} 
-                            />
+                            {lessonType === 'VIDEO' ? (
+                                <>
+                                    <FormField control={form.control} name="thumbnailKey" render={({field}) => (
+                                        <FormItem>
+                                            <FormLabel>Thumbnail Image</FormLabel>
+                                            <FormControl>
+                                                <Uploader onChange={field.onChange} value={field.value} fileTypeAccepted="image" />
+                                            </FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                        )} 
+                                    />
+
+                                    <FormField control={form.control} name="videoKey" render={({field}) => (
+                                        <FormItem>
+                                            <FormLabel>Video File</FormLabel>
+                                            <FormControl>
+                                                <Uploader onChange={field.onChange} value={field.value} fileTypeAccepted="video" />
+                                            </FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                        )} 
+                                    />
+                                </>
+                            ) : (
+                                <QuizBuilder lessonId={data.id} />
+                            )}
 
                             <Button disabled={pending} type="submit">
                                 {pending ? 'Saving...' : 'Save Lesson'}

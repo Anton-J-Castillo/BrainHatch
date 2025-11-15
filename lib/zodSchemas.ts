@@ -70,10 +70,27 @@ export const lessonSchema = z.object({
     description: z.string().min(3, {message: 'Description must be at least 3 characters long'}).optional(),
     lessonNumber: z.string().regex(/^\d+\.\d+$/, 'Format must be X.X (e.g., 1.1)').optional(), // Add this line
     
+    type: z.enum(['VIDEO', 'QUIZ']).catch('VIDEO'), // Add this
     thumbnailKey: z.string().optional(),
     videoKey: z.string().optional(),
 });
 
+export const quizQuestionSchema = z.object({
+    question: z.string().min(1, 'Question is required'),
+    options: z.array(z.object({
+      text: z.string().min(1, 'Option text is required'),
+      isCorrect: z.boolean(),
+    })).min(2, 'At least 2 options required').max(6, 'Maximum 6 options'),
+  });
+
+  export const quizSchema = z.object({
+    lessonId: z.string(),
+    questions: z.array(quizQuestionSchema).min(1, 'At least one question required'),
+  });
+
 export type CourseSchemaType = z.infer<typeof courseSchema>;
 export type ChapterSchemaType = z.infer<typeof chapterSchema>;
 export type LessonSchemaType = z.infer<typeof lessonSchema>;
+
+export type QuizQuestionSchemaType = z.infer<typeof quizQuestionSchema>;
+export type QuizSchemaType = z.infer<typeof quizSchema>;
