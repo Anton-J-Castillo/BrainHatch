@@ -1,6 +1,6 @@
 "use client";
 
-import { CourseSidebarDataType } from "@/app/data/course/get-course-sidebar-data";
+import type { CourseSidebarDataType } from "@/app/data/course/types"; // Change this line
 import { useMemo } from "react";
 
 interface iAppProps {
