@@ -9,6 +9,8 @@ import { notFound } from "next/navigation";
 import { PostCard } from "./_components/PostCard";
 import { ReplyForm } from "./_components/ReplyForm";
 
+export const dynamic = 'force-dynamic';
+
 type Params = Promise<{ category: string; slug: string }>;
 
 export default async function ThreadPage({ params }: { params: Params }) {

@@ -7,6 +7,8 @@ import { getForumCategories } from "../data/forum/actions";
 import { ArrowLeft } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 
+export const dynamic = 'force-dynamic';
+
 export default async function ForumsPage() {
   const categories = await getForumCategories();
 

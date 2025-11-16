@@ -9,6 +9,8 @@ import { NewThreadButton } from "./_components/NewThreadButton";
 import { DeleteThreadButton } from "./_components/DeleteThreadButton";
 import { requireUser } from "@/app/data/user/require-user";
 
+export const dynamic = 'force-dynamic';
+
 type Params = Promise<{ category: string }>;
 
 export default async function CategoryPage({ params }: { params: Params }) {
