@@ -28,7 +28,8 @@ interface Comment {
     id: string;
     name: string | null;
     image: string | null;
-    email: string | null; // Add this line
+    email: string | null; 
+    role?: string; 
   };
   replies?: Comment[];
 }
@@ -166,7 +167,8 @@ function CommentItem({
           <div className="flex items-center gap-2">
           <span className="font-semibold">
             {comment.user.name || comment.user.email?.split('@')[0] || "Anonymous"}
-            {isAdmin && (
+
+            {comment.user.role === "admin" && (
               <span className="ml-2 px-1.5 py-0.5 text-xs font-medium text-white bg-red-500 rounded">
                 Admin
               </span>
