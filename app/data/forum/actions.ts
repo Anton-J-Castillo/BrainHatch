@@ -282,6 +282,9 @@ export async function deleteThread(threadId: string) {
 
   // Revalidate forum category page
   revalidatePath(`/forums/${thread.category.slug}`);
+  revalidatePath("/forums");
+
+  redirect(`/forums/${thread.category.slug}`);
 }
 
 // Delete post (only author can delete)
