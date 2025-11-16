@@ -17,6 +17,9 @@ export function RenderDescription({json}: {json: JSONContent}) {
         ]);
     }, [json]);
 
-    return <div className="prose dark:prose-invert prose-li:marker:text-primary">{parse(output)}</div>
-    
+    return (
+        <div className="prose prose-sm sm:prose lg:prose-lg xl:prose-xl dark:prose-invert prose-li:marker:text-primary w-full! max-w-none! wrap-break-word">
+            {parse(output)}
+        </div>
+    );
 }

@@ -17,7 +17,7 @@ export default async function LessonContentPage({params}: { params: Params}) {
     });
 
     return (
-        <div className="flex flex-col h-full">
+        <div className="flex flex-col min-h-full">
             {/* Lesson Content */}
             <Suspense fallback={<LessonSkeleton />}>
                 <LessonContentLoader lessonId={lessonId} />
@@ -25,7 +25,7 @@ export default async function LessonContentPage({params}: { params: Params}) {
 
             {/* Comments Section */}
             {session && (
-                <div className="pl-6 pr-6 pb-6">
+                <div className="px-6 pb-6">
                     <div className="border-t pt-8 mt-8">
                         <Suspense fallback={<div className="text-muted-foreground">Loading comments...</div>}>
                             <CommentsLoader lessonId={lessonId} userId={session.user.id} />

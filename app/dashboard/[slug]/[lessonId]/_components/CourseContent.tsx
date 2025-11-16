@@ -72,13 +72,14 @@ export function CourseContent({ data }: iAppProps) {
      // Handle READING Type
      if (data.type === 'READING') {
         return (
-            <div className="flex flex-col h-full bg-background pl-6">
+            <div className="flex flex-col bg-background">
                 
-                <div className="space-y-6 pt-3 pb-6 pr-6">
+                
+                <div className="px-6 py-6 space-y-6">
                     <h1 className="text-3xl font-bold tracking-tight text-foreground">{data.title}</h1>
                     
                     {data.description ? (
-                        <div className="prose prose-lg dark:prose-invert max-w-none">
+                        <div className="prose prose-lg dark:prose-invert max-w-none w-full">
                             <RenderDescription json={JSON.parse(data.description)} />
                         </div>
                     ) : (
@@ -90,7 +91,7 @@ export function CourseContent({ data }: iAppProps) {
                     )}
                 </div>
 
-                <div className="py-4 border-b">
+                <div className="px-6 py-4 border-b">
                     {data.lessonProgress.length > 0 ? (
                         <Button variant="outline" className="bg-green-500/10 text-green-500 hover:text-green-600">
                             <CheckCircle className="size-4 mr-2 text-green-500" />
@@ -110,8 +111,8 @@ export function CourseContent({ data }: iAppProps) {
     // Handle Quiz Type
     if (data.type === 'QUIZ') {
         return (
-            <div className="flex flex-col h-full bg-background pl-6">
-                <div className="py-4 border-b">
+            <div className="flex flex-col bg-background">
+                <div className="px-6 py-4 border-b">
                     {data.lessonProgress.length > 0 ? (
                         <Button variant="outline" className="bg-green-500/10 text-green-500 hover:text-green-600">
                             <CheckCircle className="size-4 mr-2 text-green-500" />
@@ -124,7 +125,7 @@ export function CourseContent({ data }: iAppProps) {
                     )}
                 </div>
 
-                <div className="space-y-6 pt-3">
+                <div className="px-6 py-6 space-y-6">
                     <div>
                         <h1 className="text-3xl font-bold tracking-tight text-foreground mb-2">{data.title}</h1>
                         {data.description && (
@@ -151,13 +152,14 @@ export function CourseContent({ data }: iAppProps) {
 
     console.log('Rendering VIDEO view');
 
-
     // Original Video Lesson
     return (
-        <div className="flex flex-col h-full bg-background pl-6">
-            <VideoPlayer thumbnailKey={data.thumbnailKey ?? ""} videoKey={data.videoKey ?? ""} />
+        <div className="flex flex-col bg-background">
+            <div className="px-6 pt-6">
+                <VideoPlayer thumbnailKey={data.thumbnailKey ?? ""} videoKey={data.videoKey ?? ""} />
+            </div>
 
-            <div className="py-4 border-b">
+            <div className="px-6 py-4 border-b">
                 {data.lessonProgress.length > 0 ? (
                     <Button variant="outline" className="bg-green-500/10 text-green-500 hover:text-green-600">
                         <CheckCircle className="size-4 mr-2 text-green-500" />
@@ -171,7 +173,7 @@ export function CourseContent({ data }: iAppProps) {
                 )}
             </div>
 
-            <div className="space-y-3 pt-3">
+            <div className="px-6 py-6 space-y-3">
                 <h1 className="text-3xl font-bold tracking-tight text-foreground">{data.title}</h1>
                 
                 {data.description && (
