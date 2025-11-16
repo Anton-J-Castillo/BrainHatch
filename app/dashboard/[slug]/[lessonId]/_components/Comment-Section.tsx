@@ -166,6 +166,11 @@ function CommentItem({
           <div className="flex items-center gap-2">
           <span className="font-semibold">
             {comment.user.name || comment.user.email?.split('@')[0] || "Anonymous"}
+            {isAdmin && (
+              <span className="ml-2 px-1.5 py-0.5 text-xs font-medium text-white bg-red-500 rounded">
+                Admin
+              </span>
+            )}
           </span>
           <span className="text-sm text-muted-foreground">
             {formatDistanceToNow(new Date(comment.createdAt), { addSuffix: true })}
