@@ -73,20 +73,7 @@ export function CourseContent({ data }: iAppProps) {
      if (data.type === 'READING') {
         return (
             <div className="flex flex-col h-full bg-background pl-6">
-                <div className="py-4 border-b">
-                    {data.lessonProgress.length > 0 ? (
-                        <Button variant="outline" className="bg-green-500/10 text-green-500 hover:text-green-600">
-                            <CheckCircle className="size-4 mr-2 text-green-500" />
-                            Completed
-                        </Button>
-                    ): (
-                        <Button variant="outline" onClick={onSubmit} disabled={pending}>
-                            <CheckCircle className="size-4 mr-2 text-green-500" />
-                            Mark as Complete
-                        </Button>
-                    )}
-                </div>
-
+                
                 <div className="space-y-6 pt-3 pb-6 pr-6">
                     <h1 className="text-3xl font-bold tracking-tight text-foreground">{data.title}</h1>
                     
@@ -100,6 +87,20 @@ export function CourseContent({ data }: iAppProps) {
                             <p className="text-lg font-semibold">No Content Yet</p>
                             <p className="text-muted-foreground">The instructor hasn&apos;t added reading material yet</p>
                         </div>
+                    )}
+                </div>
+
+                <div className="py-4 border-b">
+                    {data.lessonProgress.length > 0 ? (
+                        <Button variant="outline" className="bg-green-500/10 text-green-500 hover:text-green-600">
+                            <CheckCircle className="size-4 mr-2 text-green-500" />
+                            Completed
+                        </Button>
+                    ): (
+                        <Button variant="outline" onClick={onSubmit} disabled={pending}>
+                            <CheckCircle className="size-4 mr-2 text-green-500" />
+                            Mark as Complete
+                        </Button>
                     )}
                 </div>
             </div>
