@@ -15,185 +15,221 @@ import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
-import { updateLesson } from "../actions";
+import { updateLesson, saveQuiz } from "../actions";
 import { toast } from "sonner";
-import { QuizBuilder } from "./QuizBuilder";
+import { QuizBuilder, QuizQuestion } from "./QuizBuilder";
 
 interface iAppProps {
-    data: AdminLessonType;
-    chapterId: string;
-    courseId: string;
+  data: AdminLessonType;
+  chapterId: string;
+  courseId: string;
 }
 
 export function LessonForm({ chapterId, data, courseId }: iAppProps) {
-    const [pending, startTransition] = useTransition();
-    const [lessonType, setLessonType] = useState<'VIDEO' | 'QUIZ' | 'READING'>(
-        (data.type as 'VIDEO' | 'QUIZ' | 'READING') || 'VIDEO'
-    );
+  const [pending, startTransition] = useTransition();
+  const [lessonType, setLessonType] = useState<'VIDEO' | 'QUIZ' | 'READING'>(
+    (data.type as 'VIDEO' | 'QUIZ' | 'READING') || 'VIDEO'
+  );
 
-    const form = useForm<LessonSchemaType>({
-        resolver: zodResolver(lessonSchema),
-        defaultValues: {
-            name: data.title,
-            chapterId: chapterId,
-            courseId: courseId,
-            lessonNumber: data.lessonNumber ?? "",
-            type: (data.type as 'VIDEO' | 'QUIZ' | 'READING') ?? 'VIDEO',
-            description: data.description 
-            ? (typeof data.description === 'string' && !data.description.startsWith('{')
-                ? JSON.stringify({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: data.description }] }] })
-                : data.description)
-            : undefined,
-            videoKey: data.videoKey ?? undefined,
-            thumbnailKey: data.thumbnailKey ?? undefined,
-        },
-    });
+  const [quizQuestions, setQuizQuestions] = useState<QuizQuestion[]>([]);
 
-    function onSubmit(values: LessonSchemaType) {
-        startTransition(async () => {
-            const { data: result, error } = await tryCatch(updateLesson(values, data.id));
+  const form = useForm<LessonSchemaType>({
+    resolver: zodResolver(lessonSchema),
+    defaultValues: {
+      name: data.title,
+      chapterId: chapterId,
+      courseId: courseId,
+      lessonNumber: data.lessonNumber ?? "",
+      type: (data.type as 'VIDEO' | 'QUIZ' | 'READING') ?? 'VIDEO',
+      description: data.description 
+        ? (typeof data.description === 'string' && !data.description.startsWith('{')
+          ? JSON.stringify({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: data.description }] }] })
+          : data.description)
+        : undefined,
+      videoKey: data.videoKey ?? undefined,
+      thumbnailKey: data.thumbnailKey ?? undefined,
+    },
+  });
 
-            if(error) {
-                toast.error('An unexpected error occured. Please try again.');
-                return;
-            }
-
-            if(result.status === 'success') {
-                toast.success(result.message);
-            } else if (result.status === 'error') {
-                toast.error(result.message);
-            }
-        });
+  function validateQuiz(): boolean {
+    for (const question of quizQuestions) {
+      if (!question.question.trim()) {
+        toast.error("All questions must have text");
+        return false;
+      }
+      if (question.options.length < 2) {
+        toast.error("Each question must have at least 2 options");
+        return false;
+      }
+      if (!question.options.some(opt => opt.isCorrect)) {
+        toast.error("Each question must have at least one correct answer");
+        return false;
+      }
+      if (!question.options.every(opt => opt.text.trim())) {
+        toast.error("All options must have text");
+        return false;
+      }
     }
+    return true;
+  }
 
-    return(
-        <div>
-            <Link className={buttonVariants({variant: 'outline', className: 'mb-6'})} href={`/admin/courses/${courseId}/edit`}>
-                <ArrowLeft className="size-4" />
-                <span>Go Back</span>
-            </Link>
+  async function onSubmit(values: LessonSchemaType) {
+    startTransition(async () => {
+      // Save lesson
+      const { data: result, error } = await tryCatch(updateLesson(values, data.id));
 
-            <Card>
-                <CardHeader>
-                    <CardTitle>Lesson Configuration</CardTitle>
-                    <CardDescription>Configure the content for this lesson</CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <Form {...form}>
-                        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-                            <FormField control={form.control} name="name" render={({field}) => (
-                                <FormItem>
-                                    <FormLabel>Lesson Name</FormLabel>
-                                    <FormControl>
-                                        <Input placeholder="Name..." {...field} />
-                                    </FormControl>
-                                    <FormMessage />
-                                </FormItem>
-                                )} 
-                            />
+      if (error || result?.status === 'error') {
+        toast.error(result?.message || "Failed to save lesson");
+        return;
+      }
 
-                            <FormField control={form.control} name="lessonNumber" render={({field}) => (
-                                <FormItem>
-                                    <FormLabel>
-                                        Lesson Number (Optional)
-                                        <span className="text-muted-foreground text-sm ml-2 font-normal">
-                                            e.g., 1.1, 1.5, 2.3
-                                        </span>
-                                    </FormLabel>
-                                    <FormControl>
-                                        <Input 
-                                            placeholder="1.1" 
-                                            {...field} 
-                                            pattern="^\d+\.\d+$"
-                                        />
-                                    </FormControl>
-                                    <p className="text-xs text-muted-foreground">
-                                        If provided, lessons will be ordered by this number instead of position
-                                    </p>
-                                    <FormMessage />
-                                </FormItem>
-                                )} 
-                            />
+      // Save quiz if applicable
+      if (lessonType === "QUIZ" && quizQuestions.length > 0) {
+        if (!validateQuiz()) return;
 
-                            <FormField control={form.control} name="type" render={({field}) => (
-                                <FormItem>
-                                    <FormLabel>Lesson Type</FormLabel>
-                                    <Select 
-                                        onValueChange={(value) => {
-                                            field.onChange(value);
-                                            setLessonType(value as 'VIDEO' | 'QUIZ' | 'READING');
-                                        }} 
-                                        defaultValue={field.value}
-                                    >
-                                        <FormControl>
-                                            <SelectTrigger>
-                                                <SelectValue placeholder="Select lesson type" />
-                                            </SelectTrigger>
-                                        </FormControl>
-                                        <SelectContent>
-                                            <SelectItem value="VIDEO">Video Lesson</SelectItem>
-                                            <SelectItem value="QUIZ">Quiz</SelectItem>
-                                            <SelectItem value="READING">Reading</SelectItem>
-                                        </SelectContent>
-                                    </Select>
-                                    <FormMessage />
-                                </FormItem>
-                                )} 
-                            />
+        const { data: quizResult, error: quizError } = await tryCatch(
+          saveQuiz(
+            data.id,
+            quizQuestions.map(q => ({
+              question: q.question,
+              options: q.options.map(o => ({
+                text: o.text,
+                isCorrect: o.isCorrect,
+              })),
+            }))
+          )
+        );
 
-                            <FormField control={form.control} name="description" render={({field}) => (
-                                <FormItem>
-                                    <FormLabel>Description</FormLabel>
-                                    <FormControl>
-                                        <RichTextEditor field={field} />
-                                    </FormControl>
-                                    <FormMessage />
-                                </FormItem>
-                                )} 
-                            />
+        if (quizError || quizResult?.status === 'error') {
+          toast.error(quizResult?.message || "Failed to save quiz");
+          return;
+        }
+      }
 
-                            {lessonType === 'VIDEO' ? (
-                                <>
-                                    <FormField control={form.control} name="thumbnailKey" render={({field}) => (
-                                        <FormItem>
-                                            <FormLabel>Thumbnail Image</FormLabel>
-                                            <FormControl>
-                                                <Uploader onChange={field.onChange} value={field.value} fileTypeAccepted="image" />
-                                            </FormControl>
-                                            <FormMessage />
-                                        </FormItem>
-                                        )} 
-                                    />
+      toast.success("Lesson saved successfully!");
+    });
+  }
 
-                                    <FormField control={form.control} name="videoKey" render={({field}) => (
-                                        <FormItem>
-                                            <FormLabel>Video File</FormLabel>
-                                            <FormControl>
-                                                <Uploader onChange={field.onChange} value={field.value} fileTypeAccepted="video" />
-                                            </FormControl>
-                                            <FormMessage />
-                                        </FormItem>
-                                        )} 
-                                    />
-                                </>
-                            ) : lessonType === 'QUIZ' ? (
-                                <QuizBuilder lessonId={data.id} />
-                            ) : (
-                                <div className="border rounded-lg p-6 bg-muted/50">
-                                    <p className="text-sm text-muted-foreground">
-                                        📖 <strong>Reading Lesson</strong> - Use the description field above as your main content.
-                                        Write your reading material using the rich text editor.
-                                    </p>
-                                </div>
-                            )}
+  return (
+    <div>
+      <Link className={buttonVariants({variant: 'outline', className: 'mb-6'})} href={`/admin/courses/${courseId}/edit`}>
+        <ArrowLeft className="size-4" />
+        <span>Go Back</span>
+      </Link>
 
-                            <Button disabled={pending} type="submit">
-                                {pending ? 'Saving...' : 'Save Lesson'}
-                            </Button>
-                        </form>
-                    </Form>
-                </CardContent>
-            </Card>
-        </div>
-    )
+      <Card>
+        <CardHeader>
+          <CardTitle>Lesson Configuration</CardTitle>
+          <CardDescription>Configure the content for this lesson</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+
+              <FormField control={form.control} name="name" render={({field}) => (
+                <FormItem>
+                  <FormLabel>Lesson Name</FormLabel>
+                  <FormControl>
+                    <Input placeholder="Name..." {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )} />
+
+              <FormField control={form.control} name="lessonNumber" render={({field}) => (
+                <FormItem>
+                  <FormLabel>
+                    Lesson Number (Optional)
+                    <span className="text-muted-foreground text-sm ml-2 font-normal">
+                      e.g., 1.1, 1.5, 2.3
+                    </span>
+                  </FormLabel>
+                  <FormControl>
+                    <Input placeholder="1.1" {...field} pattern="^\d+\.\d+$" />
+                  </FormControl>
+                  <p className="text-xs text-muted-foreground">
+                    If provided, lessons will be ordered by this number instead of position
+                  </p>
+                  <FormMessage />
+                </FormItem>
+              )} />
+
+              <FormField control={form.control} name="type" render={({field}) => (
+                <FormItem>
+                  <FormLabel>Lesson Type</FormLabel>
+                  <Select
+                    onValueChange={(value) => {
+                      field.onChange(value);
+                      setLessonType(value as 'VIDEO' | 'QUIZ' | 'READING');
+                    }}
+                    defaultValue={field.value}
+                  >
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select lesson type" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="VIDEO">Video Lesson</SelectItem>
+                      <SelectItem value="QUIZ">Quiz</SelectItem>
+                      <SelectItem value="READING">Reading</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )} />
+
+              <FormField control={form.control} name="description" render={({field}) => (
+                <FormItem>
+                  <FormLabel>Description</FormLabel>
+                  <FormControl>
+                    <RichTextEditor field={field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )} />
+
+              {lessonType === 'VIDEO' ? (
+                <>
+                  <FormField control={form.control} name="thumbnailKey" render={({field}) => (
+                    <FormItem>
+                      <FormLabel>Thumbnail Image</FormLabel>
+                      <FormControl>
+                        <Uploader onChange={field.onChange} value={field.value} fileTypeAccepted="image" />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+
+                  <FormField control={form.control} name="videoKey" render={({field}) => (
+                    <FormItem>
+                      <FormLabel>Video File</FormLabel>
+                      <FormControl>
+                        <Uploader onChange={field.onChange} value={field.value} fileTypeAccepted="video" />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+                </>
+              ) : lessonType === 'QUIZ' ? (
+                <QuizBuilder lessonId={data.id} onChange={setQuizQuestions} />
+              ) : (
+                <div className="border rounded-lg p-6 bg-muted/50">
+                  <p className="text-sm text-muted-foreground">
+                    📖 <strong>Reading Lesson</strong> - Use the description field above as your main content.
+                    Write your reading material using the rich text editor.
+                  </p>
+                </div>
+              )}
+
+              <Button disabled={pending} type="submit">
+                {pending ? 'Saving...' : 'Save Lesson'}
+              </Button>
+
+            </form>
+          </Form>
+        </CardContent>
+      </Card>
+    </div>
+  );
 }

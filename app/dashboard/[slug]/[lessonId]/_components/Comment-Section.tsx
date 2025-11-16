@@ -29,7 +29,7 @@ interface Comment {
     name: string | null;
     image: string | null;
     email: string | null; 
-    role?: string; 
+    role?: string | null; // allow null now
   };
   replies?: Comment[];
 }
