@@ -44,7 +44,7 @@ export default async function CategoryPage({ params }: { params: Params }) {
       <div className="space-y-3">
         {category.threads.map((thread) => {
           const latestPost = thread.posts[0];
-          const replyCount = (thread._count?.posts || 0) - 1; // Subtract original post
+          const replyCount = Math.max((thread._count?.posts || 0) - 1, 0);
 
           return (
             <Link key={thread.id} href={`/forums/${categorySlug}/${thread.slug}`}>

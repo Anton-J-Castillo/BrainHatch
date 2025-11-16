@@ -244,6 +244,46 @@ export async function togglePostLike(postId: string) {
   revalidatePath(`/forums/${post?.thread.category.slug}/${post?.thread.slug}`);
 }
 
+export async function deleteThread(threadId: string) {
+  const session = await auth.api.getSession({
+    headers: await headers()
+  });
+
+  const userId = session?.user?.id;
+  const userRole = session?.user?.role; // or session?.user?.isAdmin
+
+  if (!userId) {
+    throw new Error("You must be logged in");
+  }
+
+  const thread = await prisma.forumThread.findUnique({
+    where: { id: threadId },
+    include: { category: true }
+  });
+
+  if (!thread) {
+    throw new Error("Thread not found");
+  }
+
+  // Only allow thread deletion if user is author OR admin
+  if (thread.authorId !== userId && userRole !== "ADMIN") {
+    throw new Error("You can only delete your own thread unless you're an admin");
+  }
+
+  // Delete all posts in the thread first (optional if you have cascade in DB)
+  await prisma.forumPost.deleteMany({
+    where: { threadId }
+  });
+
+  // Delete the thread
+  await prisma.forumThread.delete({
+    where: { id: threadId }
+  });
+
+  // Revalidate forum category page
+  revalidatePath(`/forums/${thread.category.slug}`);
+}
+
 // Delete post (only author can delete)
 export async function deletePost(postId: string) {
   const session = await auth.api.getSession({
@@ -251,6 +291,7 @@ export async function deletePost(postId: string) {
   });
   
   const userId = session?.user?.id;
+  const userRole = session?.user?.role;
   
   if (!userId) {
     throw new Error("You must be logged in");
@@ -271,7 +312,7 @@ export async function deletePost(postId: string) {
     throw new Error("Post not found");
   }
 
-  if (post.authorId !== userId) {
+  if (post.authorId !== userId && userRole !== "admin") {
     throw new Error("You can only delete your own posts");
   }
 
