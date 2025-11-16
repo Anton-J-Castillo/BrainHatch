@@ -11,7 +11,7 @@ import { useForm } from "react-hook-form";
 import { createLesson } from "../actions";
 import { toast } from "sonner";
 
-export function NewLessonModal({ courseId, chapterId }: {courseId: string, chapterId: string}) {
+export function NewLessonModal({ courseId, chapterId }: { courseId: string, chapterId: string }) {
     const [isOpen, setIsOpen] = useState(false);
     const [pending, startTransition] = useTransition();
 
@@ -19,8 +19,9 @@ export function NewLessonModal({ courseId, chapterId }: {courseId: string, chapt
         resolver: zodResolver(lessonSchema),
         defaultValues: {
             name: "",
+            lessonNumber: "", // <<< added field
             courseId: courseId,
-            chapterId: chapterId,       
+            chapterId: chapterId,
         },
     });
 
@@ -28,12 +29,12 @@ export function NewLessonModal({ courseId, chapterId }: {courseId: string, chapt
         startTransition(async () => {
             const { data: result, error } = await tryCatch(createLesson(values));
 
-            if(error) {
+            if (error) {
                 toast.error('An unexpected error occured. Please try again.');
                 return;
             }
 
-            if(result.status === 'success') {
+            if (result.status === 'success') {
                 toast.success(result.message);
                 form.reset();
                 setIsOpen(false);
@@ -44,11 +45,7 @@ export function NewLessonModal({ courseId, chapterId }: {courseId: string, chapt
     }
 
     function handleOpenChange(open: boolean) {
-
-        if(!open) {
-            form.reset();
-        }
-
+        if (!open) form.reset();
         setIsOpen(open);
     }
 
@@ -62,15 +59,27 @@ export function NewLessonModal({ courseId, chapterId }: {courseId: string, chapt
             <DialogContent className="sm:max-w-[425px]">
                 <DialogHeader>
                     <DialogTitle>Create new Lesson</DialogTitle>
-                    <DialogDescription>What would you like to name your lesson</DialogDescription>
+                    <DialogDescription>Enter lesson number and name</DialogDescription>
                 </DialogHeader>
                 <Form {...form}>
                     <form className="space-y-8" onSubmit={form.handleSubmit(onSubmit)}>
-                        <FormField control={form.control} name="name" render={({field}) => (
+                        {/* Lesson Name */}
+                        <FormField control={form.control} name="name" render={({ field }) => (
                             <FormItem>
-                                <FormLabel>Name</FormLabel>
+                                <FormLabel>Lesson Name</FormLabel>
                                 <FormControl>
                                     <Input placeholder="Lesson Name" {...field} />
+                                </FormControl>
+                                <FormMessage />
+                            </FormItem>
+                        )} />
+
+                        {/* Lesson Number */}
+                        <FormField control={form.control} name="lessonNumber" render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Lesson Number</FormLabel>
+                                <FormControl>
+                                    <Input placeholder="e.g. 1.1" {...field} />
                                 </FormControl>
                                 <FormMessage />
                             </FormItem>
@@ -85,5 +94,5 @@ export function NewLessonModal({ courseId, chapterId }: {courseId: string, chapt
                 </Form>
             </DialogContent>
         </Dialog>
-    )
+    );
 }

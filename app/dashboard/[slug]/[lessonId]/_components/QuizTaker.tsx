@@ -87,7 +87,21 @@ export function QuizTaker({ questions, onComplete }: QuizTakerProps) {
                         )}
                     </div>
 
-                    <Button onClick={onComplete} className="w-full" disabled={!passed}>
+                    <Button
+                        onClick={() => {
+                            if (passed) {
+                                onComplete(); // mark lesson complete
+                            } else {
+                                // reset quiz to retry
+                                setCurrentQuestion(0);
+                                setSelectedAnswer("");
+                                setIsAnswered(false);
+                                setScore(0);
+                                setAnswers({});
+                            }
+                        }}
+                        className="w-full"
+                    >
                         {passed ? "Complete Lesson" : "Try Again"}
                     </Button>
                 </CardContent>

@@ -139,7 +139,7 @@ export function LessonForm({ chapterId, data, courseId }: iAppProps) {
               <FormField control={form.control} name="lessonNumber" render={({field}) => (
                 <FormItem>
                   <FormLabel>
-                    Lesson Number (Optional)
+                    Lesson Number
                     <span className="text-muted-foreground text-sm ml-2 font-normal">
                       e.g., 1.1, 1.5, 2.3
                     </span>
