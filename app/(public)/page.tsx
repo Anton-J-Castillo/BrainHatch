@@ -47,20 +47,20 @@ interface ReviewProps {
 // Edit these reviews as needed
 const reviews: ReviewProps[] = [
     {
-        name: "Sarah Johnson",
-        role: "Software Developer",
+        name: "Spongebob Squarepants",
+        role: "Fast Food Employee",
         content: "BrainHatch transformed my career! The Python course was incredibly well-structured and the interactive lessons made complex concepts easy to understand.",
         rating: 5,
     },
     {
-        name: "Michael Chen",
-        role: "Data Analyst",
+        name: "Marlon",
+        role: "Mogger",
         content: "The progress tracking feature kept me motivated throughout my learning journey. I've completed 5 courses and landed my dream job!",
         rating: 5,
     },
     {
-        name: "Emily Rodriguez",
-        role: "Student",
+        name: "IShowSpeed",
+        role: "Streamer",
         content: "As a complete beginner, I was nervous about learning to code. BrainHatch's supportive community and excellent instructors made all the difference.",
         rating: 5,
     },
@@ -101,6 +101,15 @@ export default async function Home() {
                             >
                                 Go to Dashboard
                             </Link>
+
+                            <Link className={buttonVariants({
+                                size: "lg",
+                            })} 
+                            href="/forums"
+                            >
+                                Forums
+                            </Link>
+
                             <SignOutButton />
                         </>
                     ) : (
@@ -185,10 +194,10 @@ export default async function Home() {
                         </CardHeader>
                         <CardContent className="space-y-4">
                             <p className="text-muted-foreground leading-relaxed">
-                                <strong>About The Author:</strong> My name is Anton and I am currently a high school junior aspiring to use my coding skills to provide free 
+                                <strong>About The Author:</strong> My name is Anton and I am currently a high school junior aspiring to use my coding skills to provide free education for everybody.
                             </p>
                             <p className="text-muted-foreground leading-relaxed">
-                                I believe that education is the key to unlocking human potential, and through innovative technology and thoughtful curriculum design, I strive to create transformative learning experiences that empower students to achieve their goals.
+                                I believe that education should be available to everyone, no matter where they are from. This is why I created BrainHatch as a way for students to learn about topics they want for free.
                             </p>
                         </CardContent>
                     </Card>
