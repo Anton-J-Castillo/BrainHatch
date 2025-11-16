@@ -28,7 +28,7 @@
     "**/*.tsx",
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts",
-    "**/*.mts"
-, "app/data/user/user-is-enrolled.ts'"  ],
+    "**/*.mts", 
+    "app/data/user/user-is-enrolled.ts",  ],
   "exclude": ["node_modules"]
 }

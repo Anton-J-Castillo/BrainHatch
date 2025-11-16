@@ -25,6 +25,10 @@ model User {
 
   stripeCustomerId String? @unique
 
+  threads   ForumThread[]   @relation("ThreadAuthor")
+  posts     ForumPost[]     @relation("PostAuthor")
+  postLikes ForumPostLike[]
+
   role       String?
   banned     Boolean?  @default(false)
   banReason  String?
@@ -257,4 +261,79 @@ model QuizOption {
   position  Int
 
   @@index([questionId])
+}
+
+model ForumCategory {
+  id          String        @id @default(cuid())
+  name        String
+  description String?
+  slug        String        @unique
+  icon        String? // Tabler icon name like "IconMessage", "IconHelp"
+  order       Int           @default(0)
+  threads     ForumThread[]
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+}
+
+model ForumThread {
+  id       String  @id @default(cuid())
+  title    String
+  slug     String  @unique
+  isPinned Boolean @default(false)
+  isLocked Boolean @default(false)
+  views    Int     @default(0)
+
+  categoryId String
+  category   ForumCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  authorId String
+  author   User   @relation("ThreadAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+
+  posts ForumPost[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([categoryId])
+  @@index([authorId])
+  @@index([createdAt])
+}
+
+model ForumPost {
+  id       String  @id @default(cuid())
+  content  String  @db.Text
+  isEdited Boolean @default(false)
+
+  threadId String
+  thread   ForumThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+
+  authorId String
+  author   User   @relation("PostAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+
+  parentId String?
+  parent   ForumPost?  @relation("PostReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies  ForumPost[] @relation("PostReplies")
+
+  likes ForumPostLike[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([threadId])
+  @@index([authorId])
+  @@index([parentId])
+  @@index([createdAt])
+}
+
+model ForumPostLike {
+  id        String    @id @default(cuid())
+  postId    String
+  post      ForumPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime  @default(now())
+
+  @@unique([postId, userId])
+  @@index([postId])
+  @@index([userId])
 }
