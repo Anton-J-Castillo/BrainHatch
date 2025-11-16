@@ -56,6 +56,7 @@ export function PostCard({ post, isFirstPost, threadId, isLocked, isReply }: Pos
   const isLiked = post.likes?.some(like => like.userId === user?.id) || false;
   const likeCount = post._count?.likes || 0;
   const isAuthor = user?.id === post.author.id;
+  const isAdmin = user?.role === 'admin';
 
   async function handleLike() {
     if (!user) {
@@ -146,7 +147,7 @@ export function PostCard({ post, isFirstPost, threadId, isLocked, isReply }: Pos
               </Button>
             )}
 
-            {isAuthor && (
+            {(isAuthor || isAdmin) && (
               <>
                 <Button
                   variant="ghost"

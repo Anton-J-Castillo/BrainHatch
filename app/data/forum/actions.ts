@@ -266,7 +266,7 @@ export async function deleteThread(threadId: string) {
   }
 
   // Only allow thread deletion if user is author OR admin
-  if (thread.authorId !== userId && userRole !== "ADMIN") {
+  if (thread.authorId !== userId && userRole !== "admin") {
     throw new Error("You can only delete your own thread unless you're an admin");
   }
 
