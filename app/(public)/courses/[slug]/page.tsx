@@ -57,6 +57,15 @@ export default async function SlugPage({ params }: { params: Params }) {
   // Helper function to get type badge
   function getTypeBadge(type: string | null) {
     switch (type) {
+      case "VIDEO":
+        return (
+          <Badge
+            variant="outline"
+            className="text-xs bg-red-100 text-red-700 border-red-200 dark:bg-red-900/30 dark:text-red-300"
+          >
+            VIDEO
+          </Badge>
+        );
       case "QUIZ":
         return (
           <Badge
