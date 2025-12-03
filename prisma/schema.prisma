@@ -245,6 +245,7 @@ model QuizQuestion {
 
   question String
   position Int
+  imageKey     String?
 
   options QuizOption[]
 

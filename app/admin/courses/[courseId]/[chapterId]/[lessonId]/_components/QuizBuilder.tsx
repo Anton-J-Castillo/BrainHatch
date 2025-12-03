@@ -6,9 +6,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2, X } from "lucide-react";
 import { tryCatch } from "@/hooks/try-catch";
 import { getQuiz } from "../actions";
+import { Uploader } from "@/components/file-uploader/Uploader";
+import { useConstructUrl } from "@/hooks/use-construct-url";
+import Image from "next/image";
 
 export interface QuizOption {
   id: string;
@@ -19,12 +22,14 @@ export interface QuizOption {
 export interface QuizQuestion {
   id: string;
   question: string;
+  imageKey?: string; // Add image support
   options: QuizOption[];
 }
 
 interface ExistingQuizQuestion {
   id: string;
   question: string;
+  imageKey?: string | null; // Allow null from database
   position: number;
   options: Array<{
     id: string;
@@ -36,7 +41,7 @@ interface ExistingQuizQuestion {
 
 interface QuizBuilderProps {
   lessonId: string;
-  onChange?: (questions: QuizQuestion[]) => void; // Pass updated quiz questions
+  onChange?: (questions: QuizQuestion[]) => void;
 }
 
 export function QuizBuilder({ lessonId, onChange }: QuizBuilderProps) {
@@ -61,6 +66,7 @@ export function QuizBuilder({ lessonId, onChange }: QuizBuilderProps) {
           existingQuiz.questions.map((q: ExistingQuizQuestion) => ({
             id: q.id,
             question: q.question,
+            imageKey: q.imageKey ?? undefined, // Convert null to undefined
             options: q.options.map((opt) => ({
               id: opt.id,
               text: opt.text,
@@ -99,6 +105,18 @@ export function QuizBuilder({ lessonId, onChange }: QuizBuilderProps) {
   const updateQuestion = (questionId: string, text: string) =>
     setQuestions(
       questions.map((q) => (q.id === questionId ? { ...q, question: text } : q))
+    );
+
+  const updateQuestionImage = (questionId: string, imageKey?: string) =>
+    setQuestions(
+      questions.map((q) => (q.id === questionId ? { ...q, imageKey } : q))
+    );
+
+  const removeQuestionImage = (questionId: string) =>
+    setQuestions(
+      questions.map((q) =>
+        q.id === questionId ? { ...q, imageKey: undefined } : q
+      )
     );
 
   const addOption = (questionId: string) =>
@@ -190,6 +208,26 @@ export function QuizBuilder({ lessonId, onChange }: QuizBuilderProps) {
               />
             </div>
 
+            {/* Image Upload Section */}
+            <div>
+              <Label className="mb-2 block">Question Image (Optional)</Label>
+              {question.imageKey ? (
+                <QuestionImagePreview
+                  imageKey={question.imageKey}
+                  onRemove={() => removeQuestionImage(question.id)}
+                />
+              ) : (
+                <Uploader
+                  onChange={(key) => updateQuestionImage(question.id, key)}
+                  value={question.imageKey}
+                  fileTypeAccepted="image"
+                />
+              )}
+              <p className="text-xs text-muted-foreground mt-1">
+                Add an image to help illustrate your question
+              </p>
+            </div>
+
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <Label>Answer Options</Label>
@@ -211,7 +249,9 @@ export function QuizBuilder({ lessonId, onChange }: QuizBuilderProps) {
                   <div className="flex items-center gap-2 flex-1">
                     <Checkbox
                       checked={option.isCorrect}
-                      onCheckedChange={() => toggleCorrect(question.id, option.id)}
+                      onCheckedChange={() =>
+                        toggleCorrect(question.id, option.id)
+                      }
                     />
                     <Input
                       value={option.text}
@@ -242,6 +282,40 @@ export function QuizBuilder({ lessonId, onChange }: QuizBuilderProps) {
           </CardContent>
         </Card>
       ))}
+    </div>
+  );
+}
+
+// Helper component to show image preview with remove option
+function QuestionImagePreview({
+  imageKey,
+  onRemove,
+}: {
+  imageKey: string;
+  onRemove: () => void;
+}) {
+  const imageUrl = useConstructUrl(imageKey);
+
+  return (
+    <div className="relative inline-block">
+      <div className="relative w-full max-w-md rounded-lg overflow-hidden border">
+        <Image
+          src={imageUrl}
+          alt="Question image"
+          width={400}
+          height={300}
+          className="w-full h-auto object-cover"
+        />
+      </div>
+      <Button
+        type="button"
+        variant="destructive"
+        size="sm"
+        className="absolute top-2 right-2"
+        onClick={onRemove}
+      >
+        <X className="size-4" />
+      </Button>
     </div>
   );
 }

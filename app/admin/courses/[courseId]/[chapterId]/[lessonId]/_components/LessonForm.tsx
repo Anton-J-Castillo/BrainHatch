@@ -4,10 +4,29 @@ import { AdminLessonType } from "@/app/data/admin/admin-get-lesson";
 import { Uploader } from "@/components/file-uploader/Uploader";
 import { RichTextEditor } from "@/components/rich-text-editor/Editor";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { tryCatch } from "@/hooks/try-catch";
 import { lessonSchema, LessonSchemaType } from "@/lib/zodSchemas";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -27,8 +46,8 @@ interface iAppProps {
 
 export function LessonForm({ chapterId, data, courseId }: iAppProps) {
   const [pending, startTransition] = useTransition();
-  const [lessonType, setLessonType] = useState<'VIDEO' | 'QUIZ' | 'READING'>(
-    (data.type as 'VIDEO' | 'QUIZ' | 'READING') || 'VIDEO'
+  const [lessonType, setLessonType] = useState<"VIDEO" | "QUIZ" | "READING">(
+    (data.type as "VIDEO" | "QUIZ" | "READING") || "VIDEO"
   );
 
   const [quizQuestions, setQuizQuestions] = useState<QuizQuestion[]>([]);
@@ -40,11 +59,20 @@ export function LessonForm({ chapterId, data, courseId }: iAppProps) {
       chapterId: chapterId,
       courseId: courseId,
       lessonNumber: data.lessonNumber ?? "",
-      type: (data.type as 'VIDEO' | 'QUIZ' | 'READING') ?? 'VIDEO',
-      description: data.description 
-        ? (typeof data.description === 'string' && !data.description.startsWith('{')
-          ? JSON.stringify({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: data.description }] }] })
-          : data.description)
+      type: (data.type as "VIDEO" | "QUIZ" | "READING") ?? "VIDEO",
+      description: data.description
+        ? typeof data.description === "string" &&
+          !data.description.startsWith("{")
+          ? JSON.stringify({
+              type: "doc",
+              content: [
+                {
+                  type: "paragraph",
+                  content: [{ type: "text", text: data.description }],
+                },
+              ],
+            })
+          : data.description
         : undefined,
       videoKey: data.videoKey ?? undefined,
       thumbnailKey: data.thumbnailKey ?? undefined,
@@ -61,11 +89,11 @@ export function LessonForm({ chapterId, data, courseId }: iAppProps) {
         toast.error("Each question must have at least 2 options");
         return false;
       }
-      if (!question.options.some(opt => opt.isCorrect)) {
+      if (!question.options.some((opt) => opt.isCorrect)) {
         toast.error("Each question must have at least one correct answer");
         return false;
       }
-      if (!question.options.every(opt => opt.text.trim())) {
+      if (!question.options.every((opt) => opt.text.trim())) {
         toast.error("All options must have text");
         return false;
       }
@@ -76,9 +104,11 @@ export function LessonForm({ chapterId, data, courseId }: iAppProps) {
   async function onSubmit(values: LessonSchemaType) {
     startTransition(async () => {
       // Save lesson
-      const { data: result, error } = await tryCatch(updateLesson(values, data.id));
+      const { data: result, error } = await tryCatch(
+        updateLesson(values, data.id)
+      );
 
-      if (error || result?.status === 'error') {
+      if (error || result?.status === "error") {
         toast.error(result?.message || "Failed to save lesson");
         return;
       }
@@ -90,9 +120,10 @@ export function LessonForm({ chapterId, data, courseId }: iAppProps) {
         const { data: quizResult, error: quizError } = await tryCatch(
           saveQuiz(
             data.id,
-            quizQuestions.map(q => ({
+            quizQuestions.map((q) => ({
               question: q.question,
-              options: q.options.map(o => ({
+              imageKey: q.imageKey,
+              options: q.options.map((o) => ({
                 text: o.text,
                 isCorrect: o.isCorrect,
               })),
@@ -100,7 +131,7 @@ export function LessonForm({ chapterId, data, courseId }: iAppProps) {
           )
         );
 
-        if (quizError || quizResult?.status === 'error') {
+        if (quizError || quizResult?.status === "error") {
           toast.error(quizResult?.message || "Failed to save quiz");
           return;
         }
@@ -112,7 +143,10 @@ export function LessonForm({ chapterId, data, courseId }: iAppProps) {
 
   return (
     <div>
-      <Link className={buttonVariants({variant: 'outline', className: 'mb-6'})} href={`/admin/courses/${courseId}/edit`}>
+      <Link
+        className={buttonVariants({ variant: "outline", className: "mb-6" })}
+        href={`/admin/courses/${courseId}/edit`}
+      >
         <ArrowLeft className="size-4" />
         <span>Go Back</span>
       </Link>
@@ -120,112 +154,150 @@ export function LessonForm({ chapterId, data, courseId }: iAppProps) {
       <Card>
         <CardHeader>
           <CardTitle>Lesson Configuration</CardTitle>
-          <CardDescription>Configure the content for this lesson</CardDescription>
+          <CardDescription>
+            Configure the content for this lesson
+          </CardDescription>
         </CardHeader>
         <CardContent>
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-
-              <FormField control={form.control} name="name" render={({field}) => (
-                <FormItem>
-                  <FormLabel>Lesson Name</FormLabel>
-                  <FormControl>
-                    <Input placeholder="Name..." {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )} />
-
-              <FormField control={form.control} name="lessonNumber" render={({field}) => (
-                <FormItem>
-                  <FormLabel>
-                    Lesson Number
-                    <span className="text-muted-foreground text-sm ml-2 font-normal">
-                      e.g., 1.1, 1.5, 2.3
-                    </span>
-                  </FormLabel>
-                  <FormControl>
-                    <Input placeholder="1.1" {...field} pattern="^\d+\.\d+$" />
-                  </FormControl>
-                  <p className="text-xs text-muted-foreground">
-                    If provided, lessons will be ordered by this number instead of position
-                  </p>
-                  <FormMessage />
-                </FormItem>
-              )} />
-
-              <FormField control={form.control} name="type" render={({field}) => (
-                <FormItem>
-                  <FormLabel>Lesson Type</FormLabel>
-                  <Select
-                    onValueChange={(value) => {
-                      field.onChange(value);
-                      setLessonType(value as 'VIDEO' | 'QUIZ' | 'READING');
-                    }}
-                    defaultValue={field.value}
-                  >
+              <FormField
+                control={form.control}
+                name="name"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Lesson Name</FormLabel>
                     <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select lesson type" />
-                      </SelectTrigger>
+                      <Input placeholder="Name..." {...field} />
                     </FormControl>
-                    <SelectContent>
-                      <SelectItem value="VIDEO">Video Lesson</SelectItem>
-                      <SelectItem value="QUIZ">Quiz</SelectItem>
-                      <SelectItem value="READING">Reading</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )} />
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
 
-              <FormField control={form.control} name="description" render={({field}) => (
-                <FormItem>
-                  <FormLabel>Description</FormLabel>
-                  <FormControl>
-                    <RichTextEditor field={field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )} />
+              <FormField
+                control={form.control}
+                name="lessonNumber"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>
+                      Lesson Number
+                      <span className="text-muted-foreground text-sm ml-2 font-normal">
+                        e.g., 1.1, 1.5, 2.3
+                      </span>
+                    </FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder="1.1"
+                        {...field}
+                        pattern="^\d+\.\d+$"
+                      />
+                    </FormControl>
+                    <p className="text-xs text-muted-foreground">
+                      If provided, lessons will be ordered by this number
+                      instead of position
+                    </p>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
 
-              {lessonType === 'VIDEO' ? (
+              <FormField
+                control={form.control}
+                name="type"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Lesson Type</FormLabel>
+                    <Select
+                      onValueChange={(value) => {
+                        field.onChange(value);
+                        setLessonType(value as "VIDEO" | "QUIZ" | "READING");
+                      }}
+                      defaultValue={field.value}
+                    >
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select lesson type" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="VIDEO">Video Lesson</SelectItem>
+                        <SelectItem value="QUIZ">Quiz</SelectItem>
+                        <SelectItem value="READING">Reading</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="description"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Description</FormLabel>
+                    <FormControl>
+                      <RichTextEditor field={field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              {lessonType === "VIDEO" ? (
                 <>
-                  <FormField control={form.control} name="thumbnailKey" render={({field}) => (
-                    <FormItem>
-                      <FormLabel>Thumbnail Image</FormLabel>
-                      <FormControl>
-                        <Uploader onChange={field.onChange} value={field.value} fileTypeAccepted="image" />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )} />
+                  <FormField
+                    control={form.control}
+                    name="thumbnailKey"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Thumbnail Image</FormLabel>
+                        <FormControl>
+                          <Uploader
+                            onChange={field.onChange}
+                            value={field.value}
+                            fileTypeAccepted="image"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
 
-                  <FormField control={form.control} name="videoKey" render={({field}) => (
-                    <FormItem>
-                      <FormLabel>Video File</FormLabel>
-                      <FormControl>
-                        <Uploader onChange={field.onChange} value={field.value} fileTypeAccepted="video" />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )} />
+                  <FormField
+                    control={form.control}
+                    name="videoKey"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Video File</FormLabel>
+                        <FormControl>
+                          <Uploader
+                            onChange={field.onChange}
+                            value={field.value}
+                            fileTypeAccepted="video"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
                 </>
-              ) : lessonType === 'QUIZ' ? (
+              ) : lessonType === "QUIZ" ? (
                 <QuizBuilder lessonId={data.id} onChange={setQuizQuestions} />
               ) : (
                 <div className="border rounded-lg p-6 bg-muted/50">
                   <p className="text-sm text-muted-foreground">
-                    📖 <strong>Reading Lesson</strong> - Use the description field above as your main content.
-                    Write your reading material using the rich text editor.
+                    📖 <strong>Reading Lesson</strong> - Use the description
+                    field above as your main content. Write your reading
+                    material using the rich text editor.
                   </p>
                 </div>
               )}
 
               <Button disabled={pending} type="submit">
-                {pending ? 'Saving...' : 'Save Lesson'}
+                {pending ? "Saving..." : "Save Lesson"}
               </Button>
-
             </form>
           </Form>
         </CardContent>
