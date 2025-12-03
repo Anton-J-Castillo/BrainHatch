@@ -13,7 +13,7 @@ import Image from "next/image";
 
 interface QuizQuestion {
   id: string;
-  question: string;
+  question: string | null;
   imageKey?: string; // Add this
   options: Array<{
     id: string;
