@@ -28,6 +28,7 @@ model User {
   threads   ForumThread[]   @relation("ThreadAuthor")
   posts     ForumPost[]     @relation("PostAuthor")
   postLikes ForumPostLike[]
+  notifications Notification[]
 
   role       String?
   banned     Boolean?  @default(false)
@@ -336,5 +337,28 @@ model ForumPostLike {
 
   @@unique([postId, userId])
   @@index([postId])
+
   @@index([userId])
+}
+
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      NotificationType
+  title     String
+  message   String
+  read      Boolean          @default(false)
+  link      String?
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+
+  @@index([userId])
+  @@index([read])
+}
+
+enum NotificationType {
+  COMMENT_REPLY
+  FORUM_REPLY
+  GLOBAL_ANNOUNCEMENT
 }
