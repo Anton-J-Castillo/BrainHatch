@@ -1,4 +1,4 @@
-import { getTutors } from "@/app/actions/tutoring";
+import { getTutors, getUserTutorProfile } from "@/app/actions/tutoring";
 import { TutorCard } from "./_components/TutorCard";
 import { TutorFilter } from "./_components/TutorFilter";
 import { Button } from "@/components/ui/button";
@@ -22,6 +22,12 @@ export default async function TutoringPage({
     headers: await headers(),
   });
 
+  // Check if user is already a tutor
+  const userTutorProfile = session
+    ? await getUserTutorProfile(session.user.id)
+    : null;
+  const isApprovedTutor = userTutorProfile?.status === "APPROVED";
+
   return (
     <div className="container py-10">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
@@ -34,7 +40,15 @@ export default async function TutoringPage({
         </div>
         {session ? (
           <Button asChild>
-            <Link href="/tutoring/apply">Become a Tutor</Link>
+            <Link
+              href={
+                isApprovedTutor
+                  ? `/tutoring/${userTutorProfile.id}`
+                  : "/tutoring/apply"
+              }
+            >
+              {isApprovedTutor ? "Edit Your Tutor Profile" : "Become a Tutor"}
+            </Link>
           </Button>
         ) : (
           <Button asChild variant="outline">

@@ -7,6 +7,8 @@ import { TutoringRequestForm } from "../_components/TutoringRequestForm";
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import Link from "next/link";
 
 export async function generateMetadata({
   params,
@@ -36,6 +38,8 @@ export default async function TutorProfilePage({
   if (!tutor) {
     notFound();
   }
+
+  const isOwnProfile = session?.user.id === tutor.userId;
 
   return (
     <div className="container py-10">
@@ -84,27 +88,29 @@ export default async function TutorProfilePage({
         <div>
           <Card className="sticky top-24">
             <CardHeader>
-              <CardTitle>Book a Session</CardTitle>
+              <CardTitle>
+                {isOwnProfile ? "Your Profile" : "Book a Session"}
+              </CardTitle>
             </CardHeader>
             <CardContent className="space-y-6">
-              <div className="text-3xl font-bold">
-                ${tutor.hourlyRate}
+              <div className="text-3xl font-bold text-green-600">
+                {tutor.hourlyRate === 0 ? "FREE" : `$${tutor.hourlyRate}`}
                 <span className="text-base font-normal text-muted-foreground">
                   /hour
                 </span>
               </div>
 
               {session ? (
-                session.user.id !== tutor.userId ? (
+                isOwnProfile ? (
+                  <Button asChild className="w-full">
+                    <Link href="/tutoring/apply">Edit your profile</Link>
+                  </Button>
+                ) : (
                   <TutoringRequestForm
                     tutorId={tutor.id}
                     tutorName={tutor.user.name}
                     studentId={session.user.id}
                   />
-                ) : (
-                  <div className="p-4 bg-muted rounded-md text-center text-sm">
-                    This is your profile
-                  </div>
                 )
               ) : (
                 <div className="text-center space-y-2">

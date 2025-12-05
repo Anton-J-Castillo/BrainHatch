@@ -30,17 +30,30 @@ const formSchema = z.object({
   qualifications: z.string().optional(),
 });
 
-export function TutorApplicationForm({ userId }: { userId: string }) {
+interface TutorApplicationFormProps {
+  userId: string;
+  existingProfile?: {
+    bio: string;
+    subjects: string[];
+    hourlyRate: number;
+    qualifications: string | null;
+  } | null;
+}
+
+export function TutorApplicationForm({
+  userId,
+  existingProfile,
+}: TutorApplicationFormProps) {
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const form = useForm({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      bio: "",
-      subjects: "",
-      hourlyRate: 0,
-      qualifications: "",
+      bio: existingProfile?.bio || "",
+      subjects: existingProfile?.subjects.join(", ") || "",
+      hourlyRate: existingProfile?.hourlyRate || 0,
+      qualifications: existingProfile?.qualifications || "",
     },
   });
 
@@ -62,7 +75,9 @@ export function TutorApplicationForm({ userId }: { userId: string }) {
 
       if (result.success) {
         toast.success(
-          "Application submitted successfully! It is now PENDING approval."
+          existingProfile
+            ? "Profile updated successfully!"
+            : "Application submitted successfully! It is now PENDING approval."
         );
         router.push("/tutoring");
       } else {
@@ -150,8 +165,12 @@ export function TutorApplicationForm({ userId }: { userId: string }) {
             </FormItem>
           )}
         />
-        <Button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? "Submitting..." : "Submit Application"}
+        <Button type="submit" disabled={isSubmitting} className="w-full">
+          {isSubmitting
+            ? "Submitting..."
+            : existingProfile
+            ? "Update Profile"
+            : "Submit Application"}
         </Button>
       </form>
     </Form>

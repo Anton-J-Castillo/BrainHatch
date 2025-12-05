@@ -2,6 +2,7 @@ import { TutorApplicationForm } from "../_components/TutorApplicationForm";
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { getUserTutorProfile } from "@/app/actions/tutoring";
 import {
   Card,
   CardContent,
@@ -24,18 +25,28 @@ export default async function TutorApplicationPage() {
     redirect("/login?callbackUrl=/tutoring/apply");
   }
 
+  // Fetch existing tutor profile if it exists
+  const existingProfile = await getUserTutorProfile(session.user.id);
+  const isEditing = existingProfile?.status === "APPROVED";
+
   return (
-    <div className="container max-w-2xl py-10">
+    <div className="container max-w-2xl mx-auto py-10">
       <Card>
         <CardHeader>
-          <CardTitle>Become a Tutor</CardTitle>
+          <CardTitle>
+            {isEditing ? "Edit Your Tutor Profile" : "Become a Tutor"}
+          </CardTitle>
           <CardDescription>
-            Fill out the form below to apply. Once approved, your profile will
-            be visible to students.
+            {isEditing
+              ? "Update your tutor profile information below."
+              : "Fill out the form below to apply. Once approved, your profile will be visible to students."}
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <TutorApplicationForm userId={session.user.id} />
+          <TutorApplicationForm
+            userId={session.user.id}
+            existingProfile={existingProfile}
+          />
         </CardContent>
       </Card>
     </div>

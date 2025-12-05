@@ -34,7 +34,7 @@ export function TutorCard({ tutor }: TutorCardProps) {
         </Avatar>
         <div>
           <h3 className="font-semibold text-lg">{tutor.user.name}</h3>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-sm font-semibold text-green-600">
             {tutor.hourlyRate === 0 ? "FREE" : `$${tutor.hourlyRate}/hr`}
           </p>
         </div>

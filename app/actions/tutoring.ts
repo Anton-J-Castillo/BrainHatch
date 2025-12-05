@@ -107,6 +107,28 @@ export async function getTutorProfile(tutorId: string) {
   }
 }
 
+export async function getUserTutorProfile(userId: string) {
+  try {
+    const tutor = await prisma.tutorProfile.findUnique({
+      where: { userId },
+      include: {
+        user: {
+          select: {
+            id: true,
+            name: true,
+            image: true,
+            email: true,
+          },
+        },
+      },
+    });
+    return tutor;
+  } catch (error) {
+    console.error("Failed to fetch user tutor profile:", error);
+    return null;
+  }
+}
+
 export async function requestTutoring(data: {
   tutorId: string;
   studentId: string;
