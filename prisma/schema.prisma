@@ -29,11 +29,15 @@ model User {
   posts     ForumPost[]     @relation("PostAuthor")
   postLikes ForumPostLike[]
   notifications Notification[]
+  
+  tutorProfile     TutorProfile?
+  tutoringRequests TutoringRequest[]
 
   role       String?
   banned     Boolean?  @default(false)
   banReason  String?
   banExpires DateTime?
+  lastNameChange DateTime?
 
   @@unique([email])
   @@map("user")
@@ -361,4 +365,51 @@ enum NotificationType {
   COMMENT_REPLY
   FORUM_REPLY
   GLOBAL_ANNOUNCEMENT
+}
+
+model TutorProfile {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bio         String   @db.Text
+  subjects    String[] // Array of subjects they can teach
+  hourlyRate  Int
+  qualifications String? @db.Text
+  status      TutorStatus @default(PENDING)
+  
+  requests    TutoringRequest[]
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+enum TutorStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model TutoringRequest {
+  id          String   @id @default(cuid())
+  tutorId     String
+  tutor       TutorProfile @relation(fields: [tutorId], references: [id], onDelete: Cascade)
+  studentId   String
+  student     User     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  
+  subject     String
+  message     String   @db.Text
+  status      RequestStatus @default(PENDING)
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([tutorId])
+  @@index([studentId])
+}
+
+enum RequestStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  COMPLETED
 }

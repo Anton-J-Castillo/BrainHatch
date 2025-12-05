@@ -1,0 +1,206 @@
+"use server";
+
+import { prisma } from "@/lib/db";
+import { revalidatePath } from "next/cache";
+
+export async function applyToBeTutor(data: {
+  userId: string;
+  bio: string;
+  subjects: string[];
+  hourlyRate: number;
+  qualifications?: string;
+}) {
+  try {
+    const existing = await prisma.tutorProfile.findUnique({
+      where: { userId: data.userId },
+    });
+
+    // Only block if they have a PENDING or APPROVED application
+    if (
+      existing &&
+      (existing.status === "PENDING" || existing.status === "APPROVED")
+    ) {
+      throw new Error("You have already applied to be a tutor.");
+    }
+
+    // If they were rejected, delete the old application and let them reapply
+    if (existing && existing.status === "REJECTED") {
+      await prisma.tutorProfile.delete({
+        where: { userId: data.userId },
+      });
+    }
+
+    await prisma.tutorProfile.create({
+      data: {
+        userId: data.userId,
+        bio: data.bio,
+        subjects: data.subjects,
+        hourlyRate: data.hourlyRate,
+        qualifications: data.qualifications,
+        status: "PENDING", // Default status
+      },
+    });
+
+    revalidatePath("/tutoring");
+    return { success: true };
+  } catch (error) {
+    console.error("Failed to apply for tutor:", error);
+    return { success: false, error: "Failed to submit application" };
+  }
+}
+
+export async function getTutors(filters?: { subject?: string }) {
+  try {
+    const where: any = {
+      status: "APPROVED",
+    };
+
+    if (filters?.subject) {
+      where.subjects = {
+        has: filters.subject,
+      };
+    }
+
+    const tutors = await prisma.tutorProfile.findMany({
+      where,
+      include: {
+        user: {
+          select: {
+            id: true,
+            name: true,
+            image: true,
+            email: true,
+          },
+        },
+      },
+      orderBy: {
+        createdAt: "desc",
+      },
+    });
+
+    return tutors;
+  } catch (error) {
+    console.error("Failed to fetch tutors:", error);
+    return [];
+  }
+}
+
+export async function getTutorProfile(tutorId: string) {
+  try {
+    const tutor = await prisma.tutorProfile.findUnique({
+      where: { id: tutorId },
+      include: {
+        user: {
+          select: {
+            id: true,
+            name: true,
+            image: true,
+            email: true,
+          },
+        },
+      },
+    });
+    return tutor;
+  } catch (error) {
+    console.error("Failed to fetch tutor profile:", error);
+    return null;
+  }
+}
+
+export async function requestTutoring(data: {
+  tutorId: string;
+  studentId: string;
+  subject: string;
+  message: string;
+}) {
+  try {
+    await prisma.tutoringRequest.create({
+      data: {
+        tutorId: data.tutorId,
+        studentId: data.studentId,
+        subject: data.subject,
+        message: data.message,
+        status: "PENDING",
+      },
+    });
+
+    revalidatePath(`/tutoring/${data.tutorId}`);
+    return { success: true };
+  } catch {
+    console.error("Failed to request tutoring");
+    return { success: false, error: "Failed to send request" };
+  }
+}
+
+export async function getAllSubjects() {
+  // In a real app, this might come from a separate table or be aggregated
+  // For now, we'll return a static list or aggregate from existing tutors
+  // Let's aggregate from existing approved tutors for dynamic filtering
+  try {
+    const tutors = await prisma.tutorProfile.findMany({
+      where: { status: "APPROVED" },
+      select: { subjects: true },
+    });
+
+    const subjects = new Set<string>();
+    tutors.forEach((t) => t.subjects.forEach((s) => subjects.add(s)));
+
+    return Array.from(subjects).sort();
+  } catch {
+    return [];
+  }
+}
+
+export async function getPendingTutors() {
+  try {
+    const tutors = await prisma.tutorProfile.findMany({
+      where: { status: "PENDING" },
+      include: {
+        user: {
+          select: {
+            id: true,
+            name: true,
+            image: true,
+            email: true,
+          },
+        },
+      },
+      orderBy: {
+        createdAt: "desc",
+      },
+    });
+    return tutors;
+  } catch (error) {
+    console.error("Failed to fetch pending tutors:", error);
+    return [];
+  }
+}
+
+export async function approveTutor(tutorId: string) {
+  try {
+    await prisma.tutorProfile.update({
+      where: { id: tutorId },
+      data: { status: "APPROVED" },
+    });
+    revalidatePath("/admin/tutor-requests");
+    revalidatePath("/tutoring");
+    return { success: true };
+  } catch (error) {
+    console.error("Failed to approve tutor:", error);
+    return { success: false, error: "Failed to approve tutor" };
+  }
+}
+
+export async function rejectTutor(tutorId: string) {
+  try {
+    await prisma.tutorProfile.update({
+      where: { id: tutorId },
+      data: { status: "REJECTED" },
+    });
+    revalidatePath("/admin/tutor-requests");
+    return { success: true };
+  } catch (error) {
+    console.error("Failed to reject tutor:", error);
+    return { success: false, error: "Failed to reject tutor" };
+  }
+}

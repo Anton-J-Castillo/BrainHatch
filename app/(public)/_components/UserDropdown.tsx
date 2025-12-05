@@ -4,14 +4,11 @@ import {
   Home,
   LayoutDashboard,
   LogOutIcon,
-} from "lucide-react"
+  User,
+} from "lucide-react";
 
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@/components/ui/avatar"
-import { Button } from "@/components/ui/button"
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -20,18 +17,18 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
-import Link from "next/link"
-import { useSignOut } from "@/hooks/use-signout"
+} from "@/components/ui/dropdown-menu";
+import Link from "next/link";
+import { useSignOut } from "@/hooks/use-signout";
 
 interface iAppProps {
-    name: string;
-    email: string;
-    image: string;
+  name: string;
+  email: string;
+  image: string;
 }
 
 export function UserDropdown({ email, name, image }: iAppProps) {
-  const handleSignOut = useSignOut();    
+  const handleSignOut = useSignOut();
 
   return (
     <DropdownMenu>
@@ -61,20 +58,30 @@ export function UserDropdown({ email, name, image }: iAppProps) {
         <DropdownMenuGroup>
           <DropdownMenuItem asChild>
             <Link href="/">
-                <Home size={16} className="opacity-60" aria-hidden="true" />
-                <span>Home</span>
+              <Home size={16} className="opacity-60" aria-hidden="true" />
+              <span>Home</span>
             </Link>
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
             <Link href="/courses">
-                <BookOpen size={16} className="opacity-60" aria-hidden="true" />
-                <span>Courses</span>
+              <BookOpen size={16} className="opacity-60" aria-hidden="true" />
+              <span>Courses</span>
             </Link>
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
             <Link href="/dashboard">
-                <LayoutDashboard size={16} className="opacity-60" aria-hidden="true" />
-                <span>Dashboard</span>
+              <LayoutDashboard
+                size={16}
+                className="opacity-60"
+                aria-hidden="true"
+              />
+              <span>Dashboard</span>
+            </Link>
+          </DropdownMenuItem>
+          <DropdownMenuItem asChild>
+            <Link href="/profile">
+              <User size={16} className="opacity-60" aria-hidden="true" />
+              <span>Profile</span>
             </Link>
           </DropdownMenuItem>
         </DropdownMenuGroup>
@@ -86,5 +93,5 @@ export function UserDropdown({ email, name, image }: iAppProps) {
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
-  )
+  );
 }

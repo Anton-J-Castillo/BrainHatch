@@ -48,8 +48,8 @@ const data = {
       icon: IconSettings,
     },
     {
-      title: "Projects",
-      url: "#",
+      title: "Tutor Requests",
+      url: "/admin/tutor-requests",
       icon: IconFolder,
     },
     {
