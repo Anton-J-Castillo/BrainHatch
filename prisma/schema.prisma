@@ -9,54 +9,47 @@ datasource db {
 }
 
 model User {
-  id             String           @id
-  name           String
-  email          String
-  emailVerified  Boolean          @default(false)
-  image          String?
-  createdAt      DateTime         @default(now())
-  updatedAt      DateTime         @default(now()) @updatedAt
-  sessions       Session[]
-  accounts       Account[]
-  courses        Course[]
-  enrollment     Enrollment[]
-  lessonProgress LessonProgress[]
-  comments       Comment[]
-
-  stripeCustomerId String? @unique
-
-  threads   ForumThread[]   @relation("ThreadAuthor")
-  posts     ForumPost[]     @relation("PostAuthor")
-  postLikes ForumPostLike[]
-  notifications Notification[]
-  
+  id               String            @id
+  name             String
+  email            String            @unique
+  emailVerified    Boolean           @default(false)
+  image            String?
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @default(now()) @updatedAt
+  banExpires       DateTime?
+  banReason        String?
+  banned           Boolean?          @default(false)
+  role             String?
+  stripeCustomerId String?           @unique
+  lastNameChange   DateTime?
+  comments         Comment[]
+  courses          Course[]
+  enrollment       Enrollment[]
+  posts            ForumPost[]       @relation("PostAuthor")
+  postLikes        ForumPostLike[]
+  threads          ForumThread[]     @relation("ThreadAuthor")
+  lessonProgress   LessonProgress[]
+  notifications    Notification[]
   tutorProfile     TutorProfile?
   tutoringRequests TutoringRequest[]
+  accounts         Account[]
+  sessions         Session[]
 
-  role       String?
-  banned     Boolean?  @default(false)
-  banReason  String?
-  banExpires DateTime?
-  lastNameChange DateTime?
-
-  @@unique([email])
   @@map("user")
 }
 
 model Session {
-  id        String   @id
-  expiresAt DateTime
-  token     String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  ipAddress String?
-  userAgent String?
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-
+  id             String   @id
+  expiresAt      DateTime
+  token          String   @unique
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  ipAddress      String?
+  userAgent      String?
+  userId         String
   impersonatedBy String?
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@unique([token])
   @@map("session")
 }
 
@@ -65,7 +58,6 @@ model Account {
   accountId             String
   providerId            String
   userId                String
-  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   accessToken           String?
   refreshToken          String?
   idToken               String?
@@ -75,6 +67,7 @@ model Account {
   password              String?
   createdAt             DateTime  @default(now())
   updatedAt             DateTime  @updatedAt
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("account")
 }
@@ -91,29 +84,243 @@ model Verification {
 }
 
 model Course {
-  id String @id @default(uuid())
-
-  title       String
-  description String
-  fileKey     String
-  price       Int
-  duration    Int
-  level       CourseLevel @default(Beginner)
-
-  stripePriceId String? @unique
-
+  id               String       @id @default(uuid())
+  title            String
+  description      String
+  fileKey          String
+  price            Int
+  duration         Int
+  level            CourseLevel  @default(Beginner)
   category         String
   smallDescription String
-  slug             String @unique
+  slug             String       @unique
+  status           CourseStatus @default(Draft)
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+  userId           String
+  stripePriceId    String?      @unique
+  chapter          Chapter[]
+  user             User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  enrollment       Enrollment[]
+}
 
-  status    CourseStatus @default(Draft)
-  createdAt DateTime     @default(now())
-  updatedAt DateTime     @updatedAt
-  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+model Chapter {
+  id        String   @id @default(uuid())
+  title     String
+  position  Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  courseId  String
+  Course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lessons   Lesson[]
+}
+
+model Lesson {
+  id             String           @id @default(uuid())
+  title          String
+  description    String?
+  thumbnailKey   String?
+  videoKey       String?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  chapterId      String
+  position       Int
+  lessonNumber   String?
+  type           LessonType       @default(VIDEO)
+  comments       Comment[]
+  Chapter        Chapter          @relation(fields: [chapterId], references: [id], onDelete: Cascade)
+  lessonProgress LessonProgress[]
+  quiz           Quiz?
+}
+
+model Enrollment {
+  id        String           @id @default(uuid())
+  amount    Int
+  status    EnrollmentStatus @default(Pending)
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+  courseId  String
   userId    String
+  Course    Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  User      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  chapter    Chapter[]
-  enrollment Enrollment[]
+  @@unique([userId, courseId])
+}
+
+model LessonProgress {
+  id        String   @id @default(uuid())
+  completed Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  userId    String
+  lessonId  String
+  Lesson    Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  User      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, lessonId])
+}
+
+model Comment {
+  id        String    @id @default(cuid())
+  content   String
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  lessonId  String
+  userId    String
+  parentId  String?
+  lesson    Lesson    @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  parent    Comment?  @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies   Comment[] @relation("CommentReplies")
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([lessonId])
+  @@index([userId])
+  @@index([parentId])
+}
+
+model Quiz {
+  id        String         @id @default(cuid())
+  lessonId  String         @unique
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+  lesson    Lesson         @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  questions QuizQuestion[]
+}
+
+model QuizQuestion {
+  id       String       @id @default(cuid())
+  quizId   String
+  question String
+  position Int
+  imageKey String?
+  options  QuizOption[]
+  quiz     Quiz         @relation(fields: [quizId], references: [id], onDelete: Cascade)
+
+  @@index([quizId])
+}
+
+model QuizOption {
+  id         String       @id @default(cuid())
+  questionId String
+  text       String
+  isCorrect  Boolean
+  position   Int
+  question   QuizQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@index([questionId])
+}
+
+model ForumCategory {
+  id          String        @id @default(cuid())
+  name        String
+  description String?
+  slug        String        @unique
+  icon        String?
+  order       Int           @default(0)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  threads     ForumThread[]
+}
+
+model ForumThread {
+  id         String        @id @default(cuid())
+  title      String
+  slug       String        @unique
+  isPinned   Boolean       @default(false)
+  isLocked   Boolean       @default(false)
+  views      Int           @default(0)
+  categoryId String
+  authorId   String
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+  posts      ForumPost[]
+  author     User          @relation("ThreadAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  category   ForumCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@index([categoryId])
+  @@index([authorId])
+  @@index([createdAt])
+}
+
+model ForumPost {
+  id        String          @id @default(cuid())
+  content   String
+  isEdited  Boolean         @default(false)
+  threadId  String
+  authorId  String
+  parentId  String?
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+  author    User            @relation("PostAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  parent    ForumPost?      @relation("PostReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies   ForumPost[]     @relation("PostReplies")
+  thread    ForumThread     @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  likes     ForumPostLike[]
+
+  @@index([threadId])
+  @@index([authorId])
+  @@index([parentId])
+  @@index([createdAt])
+}
+
+model ForumPostLike {
+  id        String    @id @default(cuid())
+  postId    String
+  userId    String
+  createdAt DateTime  @default(now())
+  post      ForumPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([postId, userId])
+  @@index([postId])
+  @@index([userId])
+}
+
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String
+  type      NotificationType
+  title     String
+  message   String
+  read      Boolean          @default(false)
+  link      String?
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([read])
+}
+
+model TutorProfile {
+  id             String            @id @default(cuid())
+  userId         String            @unique
+  bio            String
+  subjects       String[]
+  hourlyRate     Int
+  qualifications String?
+  availability   Json?
+  status         TutorStatus       @default(PENDING)
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  user           User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  requests       TutoringRequest[]
+}
+
+model TutoringRequest {
+  id        String        @id @default(cuid())
+  tutorId   String
+  studentId String
+  subject   String
+  message   String
+  status    RequestStatus @default(PENDING)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  student   User          @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  tutor     TutorProfile  @relation(fields: [tutorId], references: [id], onDelete: Cascade)
+
+  @@index([tutorId])
+  @@index([studentId])
 }
 
 enum CourseLevel {
@@ -128,101 +335,10 @@ enum CourseStatus {
   Archived
 }
 
-model Chapter {
-  id String @id @default(uuid())
-
-  title    String
-  position Int
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  Course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
-  courseId  String
-
-  lessons Lesson[]
-}
-
-model Lesson {
-  id String @id @default(uuid())
-
-  title        String
-  description  String?
-  thumbnailKey String?
-  videoKey     String?
-  position     Int
-  lessonNumber String?
-  type         LessonType @default(VIDEO) // Add this 
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  Chapter   Chapter  @relation(fields: [chapterId], references: [id], onDelete: Cascade)
-  chapterId String
-
-  quiz Quiz?
-
-  lessonProgress LessonProgress[]
-  comments       Comment[]
-}
-
-model Enrollment {
-  id String @id @default(uuid())
-
-  amount Int
-  status EnrollmentStatus @default(Pending)
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  Course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
-  courseId  String
-  User      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  userId    String
-
-  @@unique([userId, courseId])
-}
-
 enum EnrollmentStatus {
   Pending
   Active
   Cancelled
-}
-
-model LessonProgress {
-  id String @id @default(uuid())
-
-  completed Boolean @default(false)
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  User     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
-  userId   String
-  Lesson   Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
-  lessonId String
-
-  @@unique([userId, lessonId])
-}
-
-model Comment {
-  id        String   @id @default(cuid())
-  content   String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  // Relations
-  lessonId String
-  lesson   Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
-
-  userId String
-  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  // For replies
-  parentId String?
-  parent   Comment?  @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
-  replies  Comment[] @relation("CommentReplies")
-
-  @@index([lessonId])
-  @@index([userId])
-  @@index([parentId])
 }
 
 enum LessonType {
@@ -231,180 +347,16 @@ enum LessonType {
   READING
 }
 
-// Add new Quiz model
-model Quiz {
-  id       String @id @default(cuid())
-  lessonId String @unique
-  lesson   Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
-
-  questions QuizQuestion[]
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-}
-
-model QuizQuestion {
-  id     String @id @default(cuid())
-  quizId String
-  quiz   Quiz   @relation(fields: [quizId], references: [id], onDelete: Cascade)
-
-  question String
-  position Int
-  imageKey     String?
-
-  options QuizOption[]
-
-  @@index([quizId])
-}
-
-model QuizOption {
-  id         String       @id @default(cuid())
-  questionId String
-  question   QuizQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
-
-  text      String
-  isCorrect Boolean
-  position  Int
-
-  @@index([questionId])
-}
-
-model ForumCategory {
-  id          String        @id @default(cuid())
-  name        String
-  description String?
-  slug        String        @unique
-  icon        String? // Tabler icon name like "IconMessage", "IconHelp"
-  order       Int           @default(0)
-  threads     ForumThread[]
-  createdAt   DateTime      @default(now())
-  updatedAt   DateTime      @updatedAt
-}
-
-model ForumThread {
-  id       String  @id @default(cuid())
-  title    String
-  slug     String  @unique
-  isPinned Boolean @default(false)
-  isLocked Boolean @default(false)
-  views    Int     @default(0)
-
-  categoryId String
-  category   ForumCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
-
-  authorId String
-  author   User   @relation("ThreadAuthor", fields: [authorId], references: [id], onDelete: Cascade)
-
-  posts ForumPost[]
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@index([categoryId])
-  @@index([authorId])
-  @@index([createdAt])
-}
-
-model ForumPost {
-  id       String  @id @default(cuid())
-  content  String  @db.Text
-  isEdited Boolean @default(false)
-
-  threadId String
-  thread   ForumThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
-
-  authorId String
-  author   User   @relation("PostAuthor", fields: [authorId], references: [id], onDelete: Cascade)
-
-  parentId String?
-  parent   ForumPost?  @relation("PostReplies", fields: [parentId], references: [id], onDelete: Cascade)
-  replies  ForumPost[] @relation("PostReplies")
-
-  likes ForumPostLike[]
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@index([threadId])
-  @@index([authorId])
-  @@index([parentId])
-  @@index([createdAt])
-}
-
-model ForumPostLike {
-  id        String    @id @default(cuid())
-  postId    String
-  post      ForumPost @relation(fields: [postId], references: [id], onDelete: Cascade)
-  userId    String
-  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  createdAt DateTime  @default(now())
-
-  @@unique([postId, userId])
-  @@index([postId])
-
-  @@index([userId])
-}
-
-model Notification {
-  id        String           @id @default(cuid())
-  userId    String
-  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
-  type      NotificationType
-  title     String
-  message   String
-  read      Boolean          @default(false)
-  link      String?
-  createdAt DateTime         @default(now())
-  updatedAt DateTime         @updatedAt
-
-  @@index([userId])
-  @@index([read])
-}
-
 enum NotificationType {
   COMMENT_REPLY
   FORUM_REPLY
   GLOBAL_ANNOUNCEMENT
 }
 
-model TutorProfile {
-  id          String   @id @default(cuid())
-  userId      String   @unique
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  bio         String   @db.Text
-  subjects    String[] // Array of subjects they can teach
-  hourlyRate  Int
-  qualifications String? @db.Text
-  status      TutorStatus @default(PENDING)
-  
-  requests    TutoringRequest[]
-
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-}
-
 enum TutorStatus {
   PENDING
   APPROVED
   REJECTED
-}
-
-model TutoringRequest {
-  id          String   @id @default(cuid())
-  tutorId     String
-  tutor       TutorProfile @relation(fields: [tutorId], references: [id], onDelete: Cascade)
-  studentId   String
-  student     User     @relation(fields: [studentId], references: [id], onDelete: Cascade)
-  
-  subject     String
-  message     String   @db.Text
-  status      RequestStatus @default(PENDING)
-  
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-
-  @@index([tutorId])
-  @@index([studentId])
 }
 
 enum RequestStatus {

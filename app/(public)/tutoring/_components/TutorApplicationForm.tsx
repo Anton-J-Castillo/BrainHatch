@@ -19,6 +19,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { applyToBeTutor } from "@/app/actions/tutoring";
 import { useRouter } from "next/navigation";
+import { AvailabilitySelector } from "./AvailabilitySelector";
 
 const formSchema = z.object({
   bio: z.string().min(10, "Bio must be at least 10 characters"),
@@ -37,6 +38,7 @@ interface TutorApplicationFormProps {
     subjects: string[];
     hourlyRate: number;
     qualifications: string | null;
+    availability?: any;
   } | null;
 }
 
@@ -46,6 +48,9 @@ export function TutorApplicationForm({
 }: TutorApplicationFormProps) {
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [availability, setAvailability] = useState<any>(
+    existingProfile?.availability || {}
+  );
 
   const form = useForm({
     resolver: zodResolver(formSchema),
@@ -71,6 +76,7 @@ export function TutorApplicationForm({
         subjects: subjectsArray,
         hourlyRate: values.hourlyRate,
         qualifications: values.qualifications,
+        availability,
       });
 
       if (result.success) {
@@ -165,6 +171,7 @@ export function TutorApplicationForm({
             </FormItem>
           )}
         />
+        <AvailabilitySelector value={availability} onChange={setAvailability} />
         <Button type="submit" disabled={isSubmitting} className="w-full">
           {isSubmitting
             ? "Submitting..."

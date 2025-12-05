@@ -9,18 +9,36 @@ export async function applyToBeTutor(data: {
   subjects: string[];
   hourlyRate: number;
   qualifications?: string;
+  availability?: any;
 }) {
   try {
     const existing = await prisma.tutorProfile.findUnique({
       where: { userId: data.userId },
     });
 
-    // Only block if they have a PENDING or APPROVED application
-    if (
-      existing &&
-      (existing.status === "PENDING" || existing.status === "APPROVED")
-    ) {
-      throw new Error("You have already applied to be a tutor.");
+    // If they have an APPROVED profile, update it
+    if (existing && existing.status === "APPROVED") {
+      await prisma.tutorProfile.update({
+        where: { userId: data.userId },
+        data: {
+          bio: data.bio,
+          subjects: data.subjects,
+          hourlyRate: data.hourlyRate,
+          qualifications: data.qualifications,
+          availability: data.availability || null,
+        },
+      });
+      revalidatePath("/tutoring");
+      revalidatePath(`/tutoring/${existing.id}`);
+      return { success: true };
+    }
+
+    // Block if they have a PENDING application
+    if (existing && existing.status === "PENDING") {
+      return {
+        success: false,
+        error: "You have already applied to be a tutor.",
+      };
     }
 
     // If they were rejected, delete the old application and let them reapply
@@ -30,6 +48,7 @@ export async function applyToBeTutor(data: {
       });
     }
 
+    // Create new application
     await prisma.tutorProfile.create({
       data: {
         userId: data.userId,
@@ -37,7 +56,8 @@ export async function applyToBeTutor(data: {
         subjects: data.subjects,
         hourlyRate: data.hourlyRate,
         qualifications: data.qualifications,
-        status: "PENDING", // Default status
+        availability: data.availability || null,
+        status: "PENDING",
       },
     });
 
@@ -45,7 +65,7 @@ export async function applyToBeTutor(data: {
     return { success: true };
   } catch (error) {
     console.error("Failed to apply for tutor:", error);
-    return { success: false, error: "Failed to submit application" };
+    return { success: false, error: String(error) };
   }
 }
 
@@ -155,9 +175,6 @@ export async function requestTutoring(data: {
 }
 
 export async function getAllSubjects() {
-  // In a real app, this might come from a separate table or be aggregated
-  // For now, we'll return a static list or aggregate from existing tutors
-  // Let's aggregate from existing approved tutors for dynamic filtering
   try {
     const tutors = await prisma.tutorProfile.findMany({
       where: { status: "APPROVED" },

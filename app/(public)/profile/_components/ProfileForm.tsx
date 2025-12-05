@@ -49,6 +49,7 @@ export function ProfileForm({
 }: ProfileFormProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
+  const [pendingImage, setPendingImage] = useState<string | null>(null);
   const [nameAvailability, setNameAvailability] = useState<{
     checking: boolean;
     available: boolean | null;
@@ -101,7 +102,7 @@ export function ProfileForm({
 
       setNameAvailability({ checking: true, available: null, message: "" });
 
-      const result = await checkNameAvailability(debouncedName, userId);
+      const result = await checkNameAvailability(debouncedName);
       setNameAvailability({
         checking: false,
         available: result.available,
@@ -110,36 +111,47 @@ export function ProfileForm({
     }
 
     checkName();
-  }, [debouncedName, currentName, userId]);
+  }, [debouncedName, currentName]);
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
-    if (!canChangeName) {
-      toast.error(
-        `You can change your name again in ${daysRemaining} day${
-          daysRemaining !== 1 ? "s" : ""
-        }`
-      );
+    if (!canChangeName && values.name !== currentName) {
+      toast.error(`You can change your name again in ${daysRemaining} days`);
       return;
     }
 
-    if (values.name === currentName) {
-      toast.info("No changes to save");
+    if (
+      values.name !== currentName &&
+      (!nameAvailability.available || nameAvailability.checking)
+    ) {
+      toast.error("Please choose a valid name");
       return;
     }
 
     setIsSubmitting(true);
     try {
-      const result = await updateProfileName(userId, values.name);
-
-      if (result.success) {
-        toast.success("Profile name updated successfully!");
-        // Refresh the page to update all instances of the name
-        window.location.reload();
-      } else {
-        toast.error(result.error || "Failed to update name");
+      // Update name if changed
+      if (values.name !== currentName) {
+        const result = await updateProfileName(userId, values.name);
+        if (!result.success) {
+          toast.error(result.error || "Failed to update name");
+          return;
+        }
       }
+
+      // Update image if there's a pending image
+      if (pendingImage) {
+        const imageResult = await updateProfileImage(userId, pendingImage);
+        if (!imageResult.success) {
+          toast.error(imageResult.error || "Failed to update profile image");
+          return;
+        }
+      }
+
+      toast.success("Profile updated successfully!");
+      // Refresh the page to update all instances
+      window.location.reload();
     } catch {
-      toast.error("Failed to update profile name");
+      toast.error("Failed to update profile");
     } finally {
       setIsSubmitting(false);
     }
@@ -162,17 +174,14 @@ export function ProfileForm({
     }
 
     setIsUploadingImage(true);
-
     try {
-      // Get presigned URL from S3
-      const response = await fetch("/api/s3/upload-profile", {
+      // Get presigned URL
+      const response = await fetch("/api/upload-url", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          fileName: file.name,
+          filename: file.name,
           contentType: file.type,
-          size: file.size,
-          isImage: true,
         }),
       });
 
@@ -196,17 +205,10 @@ export function ProfileForm({
       // Construct the image URL using Tigris storage format
       const imageUrl = `https://${env.NEXT_PUBLIC_S3_BUCKET_NAME_IMAGES}.fly.storage.tigris.dev/${key}`;
 
-      // Update profile image in database
-      const result = await updateProfileImage(userId, imageUrl);
-
-      if (result.success) {
-        setPreviewImage(imageUrl);
-        toast.success("Profile image updated successfully!");
-        // Refresh to update all instances
-        setTimeout(() => window.location.reload(), 1000);
-      } else {
-        toast.error(result.error || "Failed to update profile image");
-      }
+      // Store image temporarily - will be saved on form submit
+      setPendingImage(imageUrl);
+      setPreviewImage(imageUrl);
+      toast.success("Image uploaded! Click 'Save Changes' to apply.");
     } catch (error) {
       console.error("Image upload error:", error);
       toast.error("Failed to upload image");
@@ -221,14 +223,17 @@ export function ProfileForm({
       <div className="flex flex-col items-center gap-4">
         <Avatar className="h-32 w-32">
           <AvatarImage
-            src={previewImage ?? `https://avatar.vercel.sh/${currentEmail}`}
+            src={
+              pendingImage ||
+              previewImage ||
+              `https://avatar.vercel.sh/${currentEmail}`
+            }
             alt={currentName}
           />
           <AvatarFallback className="text-4xl">
             {currentName.charAt(0).toUpperCase()}
           </AvatarFallback>
         </Avatar>
-
         <div className="flex flex-col items-center gap-2">
           <label htmlFor="image-upload">
             <Button
@@ -238,7 +243,7 @@ export function ProfileForm({
               onClick={() => document.getElementById("image-upload")?.click()}
             >
               <IconUpload className="mr-2 h-4 w-4" />
-              {isUploadingImage ? "Uploading..." : "Upload New Image"}
+              {isUploadingImage ? "Uploading..." : "Upload Image"}
             </Button>
           </label>
           <input
@@ -247,14 +252,15 @@ export function ProfileForm({
             accept="image/*"
             className="hidden"
             onChange={handleImageUpload}
+            disabled={isUploadingImage}
           />
           <p className="text-xs text-muted-foreground">
-            Max file size: 5MB. Supported formats: JPG, PNG, GIF
+            Max 5MB. JPG, PNG, or GIF.
           </p>
         </div>
       </div>
 
-      {/* Name Change Section */}
+      {/* Name Change Form */}
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
           <FormField
@@ -267,59 +273,42 @@ export function ProfileForm({
                   <div className="relative">
                     <Input {...field} disabled={!canChangeName} />
                     {nameAvailability.checking && (
-                      <div className="absolute right-3 top-1/2 -translate-y-1/2">
+                      <div className="absolute right-3 top-3">
                         <div className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
                       </div>
                     )}
                     {!nameAvailability.checking &&
-                      nameAvailability.available === true &&
-                      watchedName !== currentName && (
-                        <IconCheck className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-green-500" />
-                      )}
-                    {!nameAvailability.checking &&
-                      nameAvailability.available === false && (
-                        <IconX className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-red-500" />
+                      nameAvailability.available !== null &&
+                      field.value !== currentName && (
+                        <div className="absolute right-3 top-3">
+                          {nameAvailability.available ? (
+                            <IconCheck className="h-4 w-4 text-green-600" />
+                          ) : (
+                            <IconX className="h-4 w-4 text-red-600" />
+                          )}
+                        </div>
                       )}
                   </div>
                 </FormControl>
                 <FormDescription>
-                  {!canChangeName ? (
-                    <span className="text-orange-600">
-                      You can change your name again in {daysRemaining} day
-                      {daysRemaining !== 1 ? "s" : ""}
-                    </span>
-                  ) : nameAvailability.message ? (
-                    <span
-                      className={
-                        nameAvailability.available
-                          ? "text-green-600"
-                          : "text-red-600"
-                      }
-                    >
-                      {nameAvailability.message}
-                    </span>
-                  ) : (
-                    "You can change your name once every 2 weeks"
-                  )}
+                  {!canChangeName
+                    ? `You can change your name again in ${daysRemaining} days`
+                    : nameAvailability.message ||
+                      "This is your public display name."}
                 </FormDescription>
                 <FormMessage />
               </FormItem>
             )}
           />
 
-          <div className="flex flex-col gap-2">
-            <FormLabel>Email</FormLabel>
-            <Input value={currentEmail} disabled />
-            <FormDescription>Email cannot be changed</FormDescription>
-          </div>
-
           <Button
             type="submit"
             disabled={
               isSubmitting ||
-              !canChangeName ||
-              watchedName === currentName ||
-              nameAvailability.available === false
+              (!canChangeName && watchedName !== currentName) ||
+              (watchedName !== currentName &&
+                (!nameAvailability.available || nameAvailability.checking)) ||
+              (watchedName === currentName && !pendingImage)
             }
           >
             {isSubmitting ? "Saving..." : "Save Changes"}

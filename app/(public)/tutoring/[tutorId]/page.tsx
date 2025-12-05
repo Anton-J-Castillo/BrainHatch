@@ -82,6 +82,34 @@ export default async function TutorProfilePage({
               </p>
             </div>
           )}
+
+          {tutor.availability &&
+            Object.keys(tutor.availability as any).length > 0 && (
+              <div>
+                <h2 className="text-xl font-semibold mb-3">Availability</h2>
+                <div className="space-y-2">
+                  {Object.entries(tutor.availability as any).map(
+                    ([day, slots]: [string, any]) => (
+                      <div key={day} className="flex items-start gap-2">
+                        <span className="font-medium capitalize min-w-[100px]">
+                          {day}:
+                        </span>
+                        <div className="flex flex-wrap gap-2">
+                          {slots.map((slot: any, index: number) => (
+                            <span
+                              key={index}
+                              className="text-sm bg-muted px-2 py-1 rounded"
+                            >
+                              {slot.start} - {slot.end}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )
+                  )}
+                </div>
+              </div>
+            )}
         </div>
 
         {/* Right Column: Action Card */}
@@ -117,7 +145,6 @@ export default async function TutorProfilePage({
                   <p className="text-sm text-muted-foreground">
                     Please sign in to request a session.
                   </p>
-                  {/* Link to login would go here */}
                 </div>
               )}
             </CardContent>
