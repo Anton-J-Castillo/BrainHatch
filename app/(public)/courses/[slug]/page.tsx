@@ -23,6 +23,11 @@ import { checkIfCourseBought } from "@/app/data/user/user-is-enrolled";
 import Link from "next/link";
 import { EnrollmentButton } from "./_components/EnrollmentButton";
 import { buttonVariants } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { CourseReviews } from "./_components/CourseReviews";
+import { getCourseReviews } from "@/app/actions/reviews";
+import { auth } from "@/lib/auth";
+import { headers } from "next/headers";
 
 type Params = Promise<{ slug: string }>;
 
@@ -30,6 +35,15 @@ export default async function SlugPage({ params }: { params: Params }) {
   const { slug } = await params;
   const course = await getIndividualCourse(slug);
   const isEnrolled = await checkIfCourseBought(course.id);
+  const reviews = await getCourseReviews(course.id);
+  let session = null;
+  try {
+    session = await auth.api.getSession({
+      headers: await headers(),
+    });
+  } catch (error) {
+    console.error("Failed to get session:", error);
+  }
 
   // Helper function to get icon and color based on lesson type
   function getLessonIcon(type: string | null) {
@@ -130,11 +144,35 @@ export default async function SlugPage({ params }: { params: Params }) {
           <Separator className="my-8" />
 
           <div className="space-y-6">
-            <h2 className="text-3xl font-semibold tracking-tight">
-              Course Description
-            </h2>
+            <Tabs defaultValue="description" className="w-full">
+              <TabsList className="w-full justify-start mb-6">
+                <TabsTrigger
+                  value="description"
+                  className="flex-1 lg:flex-none"
+                >
+                  Description
+                </TabsTrigger>
+                <TabsTrigger value="reviews" className="flex-1 lg:flex-none">
+                  Reviews ({reviews.length})
+                </TabsTrigger>
+              </TabsList>
 
-            <RenderDescription json={JSON.parse(course.description)} />
+              <TabsContent value="description" className="space-y-6">
+                <h2 className="text-3xl font-semibold tracking-tight">
+                  Course Description
+                </h2>
+                <RenderDescription json={JSON.parse(course.description)} />
+              </TabsContent>
+
+              <TabsContent value="reviews">
+                <CourseReviews
+                  courseId={course.id}
+                  currentUser={session?.user || null}
+                  reviews={reviews}
+                  isEnrolled={isEnrolled}
+                />
+              </TabsContent>
+            </Tabs>
           </div>
         </div>
 

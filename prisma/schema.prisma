@@ -25,6 +25,7 @@ model User {
   comments         Comment[]
   courses          Course[]
   enrollment       Enrollment[]
+  reviews          CourseReview[]
   posts            ForumPost[]       @relation("PostAuthor")
   postLikes        ForumPostLike[]
   threads          ForumThread[]     @relation("ThreadAuthor")
@@ -102,6 +103,7 @@ model Course {
   chapter          Chapter[]
   user             User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   enrollment       Enrollment[]
+  reviews          CourseReview[]
 }
 
 model Chapter {
@@ -141,10 +143,28 @@ model Enrollment {
   updatedAt DateTime         @updatedAt
   courseId  String
   userId    String
-  Course    Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
-  User      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  User      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  Course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
 
   @@unique([userId, courseId])
+  @@index([courseId])
+  @@index([userId])
+}
+
+model CourseReview {
+  id        String   @id @default(cuid())
+  rating    Int
+  comment   String   @db.Text
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  courseId  String
+  userId    String
+  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, courseId])
+  @@index([courseId])
+  @@index([userId])
 }
 
 model LessonProgress {
