@@ -9,11 +9,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
+import { Search } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useMemo } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 const SUBJECT_OPTIONS = [
-  "All Subjects",
   "Math",
   "Science",
   "English",
@@ -32,46 +33,89 @@ export function TutorFilter() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  const subject = useMemo(
-    () => searchParams.get("subject") || "All Subjects",
-    [searchParams]
+  const subjectsParam = searchParams.get("subject");
+  const queryParam = searchParams.get("query") || "";
+
+  const [subject, setSubject] = useState(subjectsParam || "All Subjects");
+  const [searchQuery, setSearchQuery] = useState(queryParam);
+
+  const updateParams = useCallback(
+    (newParams: Record<string, string | null>) => {
+      const params = new URLSearchParams(searchParams.toString());
+      Object.entries(newParams).forEach(([key, value]) => {
+        if (value === null) {
+          params.delete(key);
+        } else {
+          params.set(key, value);
+        }
+      });
+      router.push(`/tutoring?${params.toString()}`);
+    },
+    [router, searchParams]
   );
 
+  // Debounce Search
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (searchQuery !== queryParam) {
+        updateParams({ query: searchQuery || null });
+      }
+    }, 500);
+
+    return () => clearTimeout(timer);
+  }, [searchQuery, updateParams, queryParam]);
+
   const handleSubjectChange = (value: string) => {
-    const params = new URLSearchParams(searchParams);
-    if (value && value !== "All Subjects") {
-      params.set("subject", value);
-    } else {
-      params.delete("subject");
-    }
-    router.push(`/tutoring?${params.toString()}`);
+    setSubject(value);
+    updateParams({ subject: value === "All Subjects" ? null : value });
+  };
+
+  const handleClear = () => {
+    setSubject("All Subjects");
+    setSearchQuery("");
+    router.push("/tutoring");
   };
 
   return (
-    <div className="flex flex-col sm:flex-row gap-4 items-end mb-6">
-      <div className="grid w-full max-w-sm items-center gap-1.5">
-        <Label htmlFor="subject">Filter by Subject</Label>
-        <Select value={subject} onValueChange={handleSubjectChange}>
-          <SelectTrigger id="subject">
-            <SelectValue placeholder="Select a subject" />
-          </SelectTrigger>
-          <SelectContent>
-            {SUBJECT_OPTIONS.map((option) => (
-              <SelectItem key={option} value={option}>
-                {option}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+    <div className="flex flex-col gap-6 mb-8">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+        {/* Search */}
+        <div className="md:col-span-2 space-y-2">
+          <Label>Search Tutors</Label>
+          <div className="relative">
+            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+            <Input
+              type="search"
+              placeholder="Search by name or subject..."
+              className="pl-9"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+          </div>
+        </div>
+
+        {/* Subject Filter */}
+        <div className="space-y-2">
+          <Label htmlFor="subject">Filter by Subject</Label>
+          <Select value={subject} onValueChange={handleSubjectChange}>
+            <SelectTrigger id="subject">
+              <SelectValue placeholder="Select a subject" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="All Subjects">All Subjects</SelectItem>
+              {SUBJECT_OPTIONS.map((option) => (
+                <SelectItem key={option} value={option}>
+                  {option}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
       </div>
-      {searchParams.get("subject") && (
-        <Button
-          variant="ghost"
-          onClick={() => {
-            router.push("/tutoring");
-          }}
-        >
-          Clear Filter
+
+      {(subjectsParam || queryParam) && (
+        <Button variant="ghost" onClick={handleClear} className="self-start">
+          Clear Filters
         </Button>
       )}
     </div>

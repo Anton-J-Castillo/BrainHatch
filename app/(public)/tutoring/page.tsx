@@ -14,10 +14,13 @@ export const metadata = {
 export default async function TutoringPage({
   searchParams,
 }: {
-  searchParams: Promise<{ subject?: string }>;
+  searchParams: Promise<{ subject?: string; query?: string }>;
 }) {
   const params = await searchParams;
-  const tutors = await getTutors({ subject: params.subject });
+  const tutors = await getTutors({
+    subject: params.subject,
+    query: params.query,
+  });
   const session = await auth.api.getSession({
     headers: await headers(),
   });

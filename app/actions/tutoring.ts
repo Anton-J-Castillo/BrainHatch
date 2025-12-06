@@ -70,7 +70,10 @@ export async function applyToBeTutor(data: {
   }
 }
 
-export async function getTutors(filters?: { subject?: string }) {
+export async function getTutors(filters?: {
+  subject?: string;
+  query?: string;
+}) {
   try {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const where: any = {
@@ -81,6 +84,20 @@ export async function getTutors(filters?: { subject?: string }) {
       where.subjects = {
         has: filters.subject,
       };
+    }
+
+    if (filters?.query) {
+      const queryFilter = {
+        contains: filters.query,
+        mode: "insensitive",
+      };
+
+      // Since we can't easily do partial match on string array content in Prisma findMany,
+      // we'll focus on name matching and exact subject matching for the search query.
+      where.OR = [
+        { user: { name: queryFilter } },
+        { subjects: { has: filters.query } }, // Exact subject match
+      ];
     }
 
     const tutors = await prisma.tutorProfile.findMany({
