@@ -5,7 +5,7 @@ import { env } from "@/lib/env";
 
 const s3Client = new S3Client({
   region: env.AWS_REGION || "auto",
-  endpoint: env.S3_ENDPOINT,
+  endpoint: env.AWS_ENDPOINT_URL_S3,
   credentials: {
     accessKeyId: env.AWS_ACCESS_KEY_ID,
     secretAccessKey: env.AWS_SECRET_ACCESS_KEY,
