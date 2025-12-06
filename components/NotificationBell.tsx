@@ -21,7 +21,11 @@ import { cn } from "@/lib/utils";
 
 interface Notification {
   id: string;
-  type: "COMMENT_REPLY" | "FORUM_REPLY" | "GLOBAL_ANNOUNCEMENT";
+  type:
+    | "COMMENT_REPLY"
+    | "FORUM_REPLY"
+    | "GLOBAL_ANNOUNCEMENT"
+    | "TUTORING_UPDATE";
   title: string;
   message: string;
   read: boolean;

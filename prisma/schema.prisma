@@ -312,7 +312,11 @@ model TutoringRequest {
   tutorId   String
   studentId String
   subject   String
-  message   String
+  message       String
+  bookedSlot    String
+  contactEmail  String?
+  contactPhone  String?
+  tutorResponse String?
   status    RequestStatus @default(PENDING)
   createdAt DateTime      @default(now())
   updatedAt DateTime      @updatedAt
@@ -351,6 +355,7 @@ enum NotificationType {
   COMMENT_REPLY
   FORUM_REPLY
   GLOBAL_ANNOUNCEMENT
+  TUTORING_UPDATE
 }
 
 enum TutorStatus {

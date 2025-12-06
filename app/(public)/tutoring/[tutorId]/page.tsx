@@ -9,6 +9,7 @@ import { headers } from "next/headers";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
+import { Availability, TimeSlot } from "@/lib/types";
 
 export async function generateMetadata({
   params,
@@ -40,6 +41,7 @@ export default async function TutorProfilePage({
   }
 
   const isOwnProfile = session?.user.id === tutor.userId;
+  const availability = tutor.availability as unknown as Availability;
 
   return (
     <div className="container py-10">
@@ -83,33 +85,30 @@ export default async function TutorProfilePage({
             </div>
           )}
 
-          {tutor.availability &&
-            Object.keys(tutor.availability as any).length > 0 && (
-              <div>
-                <h2 className="text-xl font-semibold mb-3">Availability</h2>
-                <div className="space-y-2">
-                  {Object.entries(tutor.availability as any).map(
-                    ([day, slots]: [string, any]) => (
-                      <div key={day} className="flex items-start gap-2">
-                        <span className="font-medium capitalize min-w-[100px]">
-                          {day}:
+          {availability && Object.keys(availability).length > 0 && (
+            <div>
+              <h2 className="text-xl font-semibold mb-3">Availability</h2>
+              <div className="space-y-2">
+                {Object.entries(availability).map(([day, slots]) => (
+                  <div key={day} className="flex items-start gap-2">
+                    <span className="font-medium capitalize min-w-[100px]">
+                      {day}:
+                    </span>
+                    <div className="flex flex-wrap gap-2">
+                      {slots.map((slot: TimeSlot, index: number) => (
+                        <span
+                          key={index}
+                          className="text-sm bg-muted px-2 py-1 rounded"
+                        >
+                          {slot.start} - {slot.end}
                         </span>
-                        <div className="flex flex-wrap gap-2">
-                          {slots.map((slot: any, index: number) => (
-                            <span
-                              key={index}
-                              className="text-sm bg-muted px-2 py-1 rounded"
-                            >
-                              {slot.start} - {slot.end}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-                    )
-                  )}
-                </div>
+                      ))}
+                    </div>
+                  </div>
+                ))}
               </div>
-            )}
+            </div>
+          )}
         </div>
 
         {/* Right Column: Action Card */}
@@ -138,6 +137,7 @@ export default async function TutorProfilePage({
                     tutorId={tutor.id}
                     tutorName={tutor.user.name}
                     studentId={session.user.id}
+                    availability={availability}
                   />
                 )
               ) : (

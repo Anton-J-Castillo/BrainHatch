@@ -1,5 +1,14 @@
 export type ApiResponse = {
-    status: 'success' | 'error';
+  status: "success" | "error";
 
-    message: string;
-}
+  message: string;
+};
+
+export type TimeSlot = {
+  start: string;
+  end: string;
+};
+
+export type Availability = {
+  [key: string]: TimeSlot[];
+};

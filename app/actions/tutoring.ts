@@ -156,6 +156,9 @@ export async function requestTutoring(data: {
   studentId: string;
   subject: string;
   message: string;
+  bookedSlot: string;
+  contactEmail?: string;
+  contactPhone?: string;
 }) {
   try {
     await prisma.tutoringRequest.create({
@@ -164,15 +167,110 @@ export async function requestTutoring(data: {
         studentId: data.studentId,
         subject: data.subject,
         message: data.message,
+        bookedSlot: data.bookedSlot,
+        contactEmail: data.contactEmail,
+        contactPhone: data.contactPhone,
         status: "PENDING",
       },
     });
 
     revalidatePath(`/tutoring/${data.tutorId}`);
     return { success: true };
-  } catch {
-    console.error("Failed to request tutoring");
-    return { success: false, error: "Failed to send request" };
+  } catch (error) {
+    console.error("Failed to request tutoring detailed:", error);
+    return { success: false, error: `Failed to send request: ${error}` };
+  }
+}
+
+export async function getTutorRequests(tutorId: string) {
+  try {
+    const requests = await prisma.tutoringRequest.findMany({
+      where: { tutorId },
+      include: {
+        student: {
+          select: {
+            id: true,
+            name: true,
+            image: true,
+            email: true,
+          },
+        },
+      },
+      orderBy: {
+        createdAt: "desc",
+      },
+    });
+    return requests;
+  } catch (error) {
+    console.error("Failed to fetch tutor requests:", error);
+    return [];
+  }
+}
+
+export async function acceptTutoringRequest(requestId: string) {
+  try {
+    const request = await prisma.tutoringRequest.update({
+      where: { id: requestId },
+      data: { status: "ACCEPTED" },
+      include: { tutor: { include: { user: true } } },
+    });
+
+    // Notify student
+    await prisma.notification.create({
+      data: {
+        userId: request.studentId,
+        type: "TUTORING_UPDATE",
+        title: "Tutoring Request Accepted",
+        message: `${request.tutor.user.name} accepted your request for ${request.subject}.`,
+        link: `/tutoring/${request.tutorId}`,
+      },
+    });
+
+    revalidatePath("/dashboard/tutoring");
+    return { success: true };
+  } catch (error) {
+    console.error("Failed to accept request:", error);
+    return { success: false, error: "Failed to accept request" };
+  }
+}
+
+export async function declineTutoringRequest(requestId: string) {
+  try {
+    const request = await prisma.tutoringRequest.update({
+      where: { id: requestId },
+      data: { status: "DECLINED" },
+      include: { tutor: { include: { user: true } } },
+    });
+
+    // Notify student
+    await prisma.notification.create({
+      data: {
+        userId: request.studentId,
+        type: "TUTORING_UPDATE",
+        title: "Tutoring Request Declined",
+        message: `${request.tutor.user.name} declined your request for ${request.subject}.`,
+        link: `/tutoring/${request.tutorId}`,
+      },
+    });
+
+    revalidatePath("/dashboard/tutoring");
+    return { success: true };
+  } catch (error) {
+    console.error("Failed to decline request:", error);
+    return { success: false, error: "Failed to decline request" };
+  }
+}
+
+export async function deleteTutoringRequest(requestId: string) {
+  try {
+    await prisma.tutoringRequest.delete({
+      where: { id: requestId },
+    });
+    revalidatePath("/dashboard/tutoring");
+    return { success: true };
+  } catch (error) {
+    console.error("Failed to delete request:", error);
+    return { success: false, error: "Failed to delete request" };
   }
 }
 
