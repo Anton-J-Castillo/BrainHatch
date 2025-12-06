@@ -102,7 +102,7 @@ export function ProfileForm({
 
       setNameAvailability({ checking: true, available: null, message: "" });
 
-      const result = await checkNameAvailability(debouncedName);
+      const result = await checkNameAvailability(debouncedName, userId);
       setNameAvailability({
         checking: false,
         available: result.available,
@@ -111,7 +111,7 @@ export function ProfileForm({
     }
 
     checkName();
-  }, [debouncedName, currentName]);
+  }, [debouncedName, currentName, userId]);
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     if (!canChangeName && values.name !== currentName) {

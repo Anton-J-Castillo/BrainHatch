@@ -9,6 +9,7 @@ export async function applyToBeTutor(data: {
   subjects: string[];
   hourlyRate: number;
   qualifications?: string;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   availability?: any;
 }) {
   try {
@@ -71,6 +72,7 @@ export async function applyToBeTutor(data: {
 
 export async function getTutors(filters?: { subject?: string }) {
   try {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const where: any = {
       status: "APPROVED",
     };
@@ -241,5 +243,41 @@ export async function rejectTutor(tutorId: string) {
   } catch (error) {
     console.error("Failed to reject tutor:", error);
     return { success: false, error: "Failed to reject tutor" };
+  }
+}
+
+export async function deleteTutor(tutorId: string, message: string) {
+  try {
+    // Get tutor info before deleting
+    const tutor = await prisma.tutorProfile.findUnique({
+      where: { id: tutorId },
+      include: { user: true },
+    });
+
+    if (!tutor) {
+      return { success: false, error: "Tutor not found" };
+    }
+
+    // Delete the tutor profile
+    await prisma.tutorProfile.delete({
+      where: { id: tutorId },
+    });
+
+    // Send notification to the user
+    await prisma.notification.create({
+      data: {
+        userId: tutor.userId,
+        type: "GLOBAL_ANNOUNCEMENT",
+        title: "Tutor Profile Removed",
+        message: message,
+      },
+    });
+
+    revalidatePath("/admin/manage-tutors");
+    revalidatePath("/tutoring");
+    return { success: true };
+  } catch (error) {
+    console.error("Failed to delete tutor:", error);
+    return { success: false, error: "Failed to delete tutor" };
   }
 }

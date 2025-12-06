@@ -53,6 +53,11 @@ const data = {
       icon: IconFolder,
     },
     {
+      title: "Manage Tutors",
+      url: "/admin/manage-tutors",
+      icon: IconUsers,
+    },
+    {
       title: "Team",
       url: "#",
       icon: IconUsers,

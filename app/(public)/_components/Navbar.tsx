@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import Logo from "@/public/BrainHatchLogo2.png";
 import { ThemeToggle } from "@/components/ui/themeToggle";
+import { NotificationBell } from "@/components/NotificationBell";
 import { authClient } from "@/lib/auth-client";
 import { buttonVariants } from "@/components/ui/button";
 import { UserDropdown } from "./UserDropdown";
@@ -42,6 +43,7 @@ export function Navbar() {
 
           <div className="flex items-center space-x-4">
             <ThemeToggle />
+            {session && <NotificationBell userId={session.user.id} />}
 
             {isPending ? null : session ? (
               <UserDropdown
