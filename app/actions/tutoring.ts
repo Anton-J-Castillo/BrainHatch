@@ -161,7 +161,30 @@ export async function requestTutoring(data: {
   contactPhone?: string;
 }) {
   try {
-    await prisma.tutoringRequest.create({
+    // Rate Limit Check: 1 PENDING request per 7 days
+    const sevenDaysAgo = new Date();
+    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+
+    const existingRequest = await prisma.tutoringRequest.findFirst({
+      where: {
+        tutorId: data.tutorId,
+        studentId: data.studentId, // Ensure user can't spam same tutor
+        status: "PENDING",
+        createdAt: {
+          gte: sevenDaysAgo,
+        },
+      },
+    });
+
+    if (existingRequest) {
+      return {
+        success: false,
+        error:
+          "You have a pending request with this tutor from the last 7 days. Please wait for a response.",
+      };
+    }
+
+    const request = await prisma.tutoringRequest.create({
       data: {
         tutorId: data.tutorId,
         studentId: data.studentId,
@@ -171,6 +194,21 @@ export async function requestTutoring(data: {
         contactEmail: data.contactEmail,
         contactPhone: data.contactPhone,
         status: "PENDING",
+      },
+      include: {
+        tutor: true,
+        student: true,
+      },
+    });
+
+    // Notify Tutor
+    await prisma.notification.create({
+      data: {
+        userId: request.tutor.userId,
+        type: "TUTORING_UPDATE",
+        title: "New Tutoring Request",
+        message: `${request.student.name} requested a session for ${data.subject}.`,
+        link: "/dashboard/tutoring",
       },
     });
 
