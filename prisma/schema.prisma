@@ -36,6 +36,7 @@ model User {
   accounts         Account[]
   sessions         Session[]
   canCreateCourses Boolean           @default(false)
+  creatorApplication CreatorApplication?
 
   @@map("user")
 }
@@ -378,6 +379,7 @@ enum NotificationType {
   FORUM_REPLY
   GLOBAL_ANNOUNCEMENT
   TUTORING_UPDATE
+  CREATOR_APPLICATION
 }
 
 enum TutorStatus {
@@ -396,4 +398,25 @@ enum RequestStatus {
 enum CourseType {
   ORIGINAL
   USER_MADE
+}
+
+model CreatorApplication {
+  id          String            @id @default(cuid())
+  userId      String            @unique
+  bio         String            @db.Text
+  skills      String[]
+  age         Int
+  contactInfo String
+  status      ApplicationStatus @default(PENDING)
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+enum ApplicationStatus {
+  PENDING
+  APPROVED
+  REJECTED
 }

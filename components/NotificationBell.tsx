@@ -25,7 +25,8 @@ interface Notification {
     | "COMMENT_REPLY"
     | "FORUM_REPLY"
     | "GLOBAL_ANNOUNCEMENT"
-    | "TUTORING_UPDATE";
+    | "TUTORING_UPDATE"
+    | "CREATOR_APPLICATION";
   title: string;
   message: string;
   read: boolean;

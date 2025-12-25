@@ -6,7 +6,7 @@ import { EmptyState } from "@/components/general/EmptyState";
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { CreatorApplication } from "@/components/dashboard/courses/CreatorApplication";
+import { CreatorApplicationForm } from "./_components/CreatorApplicationForm";
 
 export default async function MyCoursesPage() {
   const session = await auth.api.getSession({
@@ -21,11 +21,19 @@ export default async function MyCoursesPage() {
   if (session.user.role !== "admin") {
     const user = await prisma.user.findUnique({
       where: { id: session.user.id },
-      select: { canCreateCourses: true },
+      select: {
+        canCreateCourses: true,
+        creatorApplication: {
+          select: { status: true },
+        },
+      },
     });
 
     if (!user?.canCreateCourses) {
-      return <CreatorApplication />;
+      // If they have an application, pass its status
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const status = (user?.creatorApplication?.status as any) || null;
+      return <CreatorApplicationForm status={status} />;
     }
   }
 

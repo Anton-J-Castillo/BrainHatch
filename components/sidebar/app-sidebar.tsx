@@ -48,13 +48,13 @@ const data = {
       icon: IconSettings,
     },
     {
-      title: "Tutor Requests",
-      url: "/admin/tutor-requests",
+      title: "Application Requests",
+      url: "/admin/applications",
       icon: IconFolder,
     },
     {
-      title: "Manage Tutors",
-      url: "/admin/manage-tutors",
+      title: "Manage Users",
+      url: "/admin/manage-users",
       icon: IconUsers,
     },
     {
