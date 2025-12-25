@@ -9,53 +9,53 @@ import { request } from "@arcjet/next";
 import { revalidatePath } from "next/cache";
 
 const aj = arcjet.withRule(
-    fixedWindow({
-        mode: 'LIVE',
-        window: "1m",
-        max: 3,
-    })
+  fixedWindow({
+    mode: "LIVE",
+    window: "1m",
+    max: 6,
+  })
 );
 
 export async function deleteCourse(courseId: string): Promise<ApiResponse> {
-    const session = await requireAdmin();
+  const session = await requireAdmin();
 
-    try {
-        const req = await request();
-        const decision = await aj.protect(req, {
-            fingerprint: session.user.id,
-        });
+  try {
+    const req = await request();
+    const decision = await aj.protect(req, {
+      fingerprint: session.user.id,
+    });
 
-        if(decision.isDenied()) {
-            if(decision.reason.isRateLimit()) {
-                return {
-                    status: 'error',
-                    message: 'You have been blocked due to rate limiting',
-                };
-            } else {
-                return {
-                    status: 'error',
-                    message: 'You are a bot! If this is a mistake, contact our support.',
-                }
-            }
-        }
-
-        await prisma.course.delete({
-            where: {
-                id: courseId,
-            },
-        });
-
-        revalidatePath('/admin/courses');
-
+    if (decision.isDenied()) {
+      if (decision.reason.isRateLimit()) {
         return {
-            status: 'success',
-            message: 'Course deleted successfully.',
+          status: "error",
+          message: "You have been blocked due to rate limiting",
         };
-    } catch(error) {
-        console.log(error);
+      } else {
         return {
-            status: 'error',
-            message: 'Failed to delete course',
+          status: "error",
+          message: "You are a bot! If this is a mistake, contact our support.",
         };
+      }
     }
+
+    await prisma.course.delete({
+      where: {
+        id: courseId,
+      },
+    });
+
+    revalidatePath("/admin/courses");
+
+    return {
+      status: "success",
+      message: "Course deleted successfully.",
+    };
+  } catch (error) {
+    console.log(error);
+    return {
+      status: "error",
+      message: "Failed to delete course",
+    };
+  }
 }

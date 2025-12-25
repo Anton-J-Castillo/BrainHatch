@@ -1,92 +1,119 @@
-import { z } from 'zod';
+import { z } from "zod";
 
-export const courseLevels = ['Beginner', 'Intermediate', 'Advanced'] as const;
+export const courseLevels = ["Beginner", "Intermediate", "Advanced"] as const;
 
-export const courseStatus = ['Draft', 'Published', 'Archived'] as const;
+export const courseStatus = ["Draft", "Published", "Archived"] as const;
 
 export const courseCategories = [
-    "Development",
-    "Business",
-    "Finance",
-    "IT & Software",
-    "Engineering",
-    "Office Productivity",
-    "Personal Development",
-    "Design",
-    "Marketing",
-    "Health & Fitness",
-    "Music",
-    "Teaching & Academics",
+  "Development",
+  "Business",
+  "Finance",
+  "IT & Software",
+  "Engineering",
+  "Office Productivity",
+  "Personal Development",
+  "Design",
+  "Marketing",
+  "Health & Fitness",
+  "Music",
+  "Teaching & Academics",
 ] as const;
 
 export const courseSchema = z.object({
-    title: z.string()
-    .min(3, { message: 'Title must be at least 3 characters long' })
-    .max(100, { message: 'Title must be at most 100 characters long' }),
+  title: z
+    .string()
+    .min(3, { message: "Title must be at least 3 characters long" })
+    .max(100, { message: "Title must be at most 100 characters long" }),
 
-    description: z.string()
-    .min(3, { message: 'Description must be at least 3 characters long' })
-    .max(10000, { message: 'Description must be at most 10000 characters long' }),
-
-    fileKey: z.string()
-    .min(1, { message: 'File is required' }),
-
-    price: z.coerce.number()
-    .min(0, { message: 'Price cannot be negative' })
-    .max(999999, { message: 'Price must be at most $9,999.99' }),
-
-    duration: z.coerce.number()
-    .min(1, { message: 'Duration must be at least 1 hour' })
-    .max(500, { message: 'Duration must be at most 500 hours' }),
-
-    level: z.enum(courseLevels, {
-        message: 'Please select a valid course level'
+  description: z
+    .string()
+    .min(3, { message: "Description must be at least 3 characters long" })
+    .max(10000, {
+      message: "Description must be at most 10000 characters long",
     }),
 
-    category: z.enum(courseCategories, {
-        message: 'Category is required',
+  fileKey: z.string().min(1, { message: "File is required" }),
+
+  price: z.coerce
+    .number()
+    .min(0, { message: "Price cannot be negative" })
+    .max(999999, { message: "Price must be at most $9,999.99" }),
+
+  duration: z.coerce
+    .number()
+    .min(1, { message: "Duration must be at least 1 hour" })
+    .max(500, { message: "Duration must be at most 500 hours" }),
+
+  level: z.enum(courseLevels, {
+    message: "Please select a valid course level",
+  }),
+
+  category: z.enum(courseCategories, {
+    message: "Category is required",
+  }),
+
+  smallDescription: z
+    .string()
+    .min(3, { message: "Small description must be at least 3 characters long" })
+    .max(500, {
+      message: "Small description must be at most 200 characters long",
     }),
 
-    smallDescription: z.string()
-    .min(3, { message: 'Small description must be at least 3 characters long' })
-    .max(200, { message: 'Small description must be at most 200 characters long' }),
+  slug: z
+    .string()
+    .min(3, { message: "Slug must be at least 3 characters long" }),
 
-    slug: z.string().min(3, { message: 'Slug must be at least 3 characters long' }),
-
-    status: z.enum(courseStatus, {
-        message: 'Please select a valid course status'
-    }),
+  status: z.enum(courseStatus, {
+    message: "Please select a valid course status",
+  }),
 });
 
 export const chapterSchema = z.object({
-    name: z.string().min(3, {message: 'Name must be at least 3 characters long'}),
-    courseId: z.string().uuid({message: 'Invalid course id'}),
+  name: z
+    .string()
+    .min(3, { message: "Name must be at least 3 characters long" }),
+  courseId: z.string().uuid({ message: "Invalid course id" }),
 });
 
 export const lessonSchema = z.object({
-    name: z.string().min(3, {message: 'Name must be at least 3 characters long'}),
-    courseId: z.string().uuid({message: 'Invalid course id'}),
-    chapterId: z.string().uuid({message: 'Invalid chapter id'}),
-    description: z.string().min(3, {message: 'Description must be at least 3 characters long'}).optional(),
-    lessonNumber: z.string().regex(/^\d+\.\d+$/, 'Format must be X.X (e.g., 1.1)').optional(), // Add this line
-    
-    type: z.enum(['VIDEO', 'QUIZ', 'READING']).catch('VIDEO'), // Add this
-    thumbnailKey: z.string().optional(),
-    videoKey: z.string().optional(),
+  name: z
+    .string()
+    .min(3, { message: "Name must be at least 3 characters long" }),
+  courseId: z.string().uuid({ message: "Invalid course id" }),
+  chapterId: z.string().uuid({ message: "Invalid chapter id" }),
+  description: z
+    .string()
+    .min(3, { message: "Description must be at least 3 characters long" })
+    .optional(),
+  lessonNumber: z
+    .string()
+    .regex(/^\d+\.\d+$/, "Format must be X.X (e.g., 1.1)")
+    .optional(), // Add this line
+
+  type: z.enum(["VIDEO", "QUIZ", "READING"]).catch("VIDEO"), // Add this
+  thumbnailKey: z.string().optional(),
+  videoKey: z.string().optional(),
 });
 
 export const quizQuestionSchema = z.object({
-    question: z.string().min(1, 'Question is required'),
-    options: z.array(z.object({
-      text: z.string().min(1, 'Option text is required'),
-      isCorrect: z.boolean(),
-    })).min(2, 'At least 2 options required').max(6, 'Maximum 6 options'),
-  });
+  question: z.string().min(1, "Question is required"),
+  options: z
+    .array(
+      z.object({
+        text: z.string().min(1, "Option text is required"),
+        isCorrect: z.boolean(),
+      })
+    )
+    .min(2, "At least 2 options required")
+    .max(6, "Maximum 6 options"),
+});
 
-  export const quizSchema = z.object({
-    lessonId: z.string(),
-    questions: z.array(quizQuestionSchema).min(1, 'At least one question required'),
-  });
+export const quizSchema = z.object({
+  lessonId: z.string(),
+  questions: z
+    .array(quizQuestionSchema)
+    .min(1, "At least one question required"),
+});
 
 export type CourseSchemaType = z.infer<typeof courseSchema>;
 export type ChapterSchemaType = z.infer<typeof chapterSchema>;

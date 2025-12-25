@@ -8,7 +8,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { CreatorApplicationForm } from "./_components/CreatorApplicationForm";
 
-export default async function MyCoursesPage() {
+export default async function CreateCoursesPage() {
   const session = await auth.api.getSession({
     headers: await headers(),
   });
@@ -17,24 +17,27 @@ export default async function MyCoursesPage() {
     return redirect("/login");
   }
 
-  // Admin always has access, but let's check explicit permission or role
-  if (session.user.role !== "admin") {
-    const user = await prisma.user.findUnique({
-      where: { id: session.user.id },
-      select: {
-        canCreateCourses: true,
-        creatorApplication: {
-          select: { status: true },
-        },
-      },
-    });
+  // Redirect admins to admin dashboard
+  if (session.user.role === "admin") {
+    return redirect("/admin/courses");
+  }
 
-    if (!user?.canCreateCourses) {
-      // If they have an application, pass its status
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const status = (user?.creatorApplication?.status as any) || null;
-      return <CreatorApplicationForm status={status} />;
-    }
+  // Check if user has creator permissions
+  const user = await prisma.user.findUnique({
+    where: { id: session.user.id },
+    select: {
+      canCreateCourses: true,
+      creatorApplication: {
+        select: { status: true },
+      },
+    },
+  });
+
+  if (!user?.canCreateCourses) {
+    // If they have an application, pass its status
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const status = (user?.creatorApplication?.status as any) || null;
+    return <CreatorApplicationForm status={status} />;
   }
 
   const courses = await prisma.course.findMany({
@@ -49,7 +52,7 @@ export default async function MyCoursesPage() {
   return (
     <>
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">My Courses</h1>
+        <h1 className="text-2xl font-bold">Create Courses</h1>
         <Link href="/dashboard/courses/create" className={buttonVariants()}>
           Create Course
         </Link>

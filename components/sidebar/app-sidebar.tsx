@@ -15,6 +15,7 @@ import {
 } from "@tabler/icons-react";
 import Logo from "@/public/BrainHatchLogo2.png";
 
+import { authClient } from "@/lib/auth-client";
 import { NavMain } from "@/components/sidebar/nav-main";
 import { NavSecondary } from "@/components/sidebar/nav-secondary";
 import { NavUser } from "@/components/sidebar/nav-user";
@@ -29,6 +30,7 @@ import {
 } from "@/components/ui/sidebar";
 import Link from "next/link";
 import Image from "next/image";
+import { usePathname } from "next/navigation";
 
 const data = {
   navMain: [
@@ -61,6 +63,25 @@ const data = {
       title: "Team",
       url: "#",
       icon: IconUsers,
+    },
+  ],
+  dashboardNav: [
+    {
+      title: "Dashboard",
+      url: "/dashboard",
+      icon: IconDashboard,
+    },
+    {
+      title: "Profile",
+      url: "/profile",
+      icon: IconCamera,
+    },
+  ],
+  creatorNav: [
+    {
+      title: "Create Courses",
+      url: "/dashboard/courses",
+      icon: IconFileAi,
     },
   ],
   navClouds: [
@@ -131,6 +152,27 @@ const data = {
 };
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
+  const pathname = usePathname();
+  const { data: session } = authClient.useSession();
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const canCreate = (session?.user as any)?.canCreateCourses;
+
+  const dynamicCreatorNav = data.creatorNav.map((item) => {
+    if (item.url === "/dashboard/courses") {
+      return {
+        ...item,
+        title: canCreate ? "Course Creation" : "Apply as a Creator",
+      };
+    }
+    return item;
+  });
+
+  const isAdminPage = pathname.startsWith("/admin");
+  const navItems = isAdminPage
+    ? data.navMain
+    : [...data.dashboardNav, ...dynamicCreatorNav];
+
   return (
     <Sidebar collapsible="offcanvas" {...props}>
       <SidebarHeader>
@@ -149,7 +191,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         </SidebarMenu>
       </SidebarHeader>
       <SidebarContent>
-        <NavMain items={data.navMain} />
+        <NavMain items={navItems} />
         <NavSecondary items={data.navSecondary} className="mt-auto" />
       </SidebarContent>
       <SidebarFooter>

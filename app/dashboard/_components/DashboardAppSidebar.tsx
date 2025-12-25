@@ -125,7 +125,7 @@ export function AppSidebar({
   ];
 
   navMain.push({
-    title: "My Courses",
+    title: canCreateCourses ? "Course Creation" : "Apply as a Creator",
     url: "/dashboard/courses",
     icon: IconFileDescription,
   });

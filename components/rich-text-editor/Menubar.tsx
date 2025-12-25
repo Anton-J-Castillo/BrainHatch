@@ -1,12 +1,34 @@
-'use client';
+"use client";
 
-import { type Editor } from '@tiptap/react';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
-import { Toggle } from '../ui/toggle';
-import { AlignCenter, AlignLeft, AlignRight, Bold, Heading1, Heading2, Heading3, Italic, ListIcon, ListOrdered, Redo, Strikethrough, Undo } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import { cn } from '@/lib/utils';
-import { Button } from '../ui/button';
+import { type Editor } from "@tiptap/react";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "../ui/tooltip";
+import { Toggle } from "../ui/toggle";
+import {
+  AlignCenter,
+  AlignLeft,
+  AlignRight,
+  Bold,
+  Heading1,
+  Heading2,
+  Heading3,
+  Italic,
+  ListIcon,
+  ListOrdered,
+  Redo,
+  Strikethrough,
+  Undo,
+} from "lucide-react";
+import { useEffect, useState } from "react";
+import { cn } from "@/lib/utils";
+import { Button } from "../ui/button";
+import { MediaUploadButton } from "./MediaUploadButton";
+import { LinkButton } from "./LinkButton";
+import { YoutubeButton } from "./YoutubeButton";
 
 interface MenubarProps {
   editor: Editor | null;
@@ -18,22 +40,22 @@ export function Menubar({ editor }: MenubarProps) {
   useEffect(() => {
     if (!editor) return;
     const handleUpdate = () => forceUpdate({});
-    editor.on('update', handleUpdate);
-    editor.on('selectionUpdate', handleUpdate);
-    editor.on('transaction', handleUpdate);
+    editor.on("update", handleUpdate);
+    editor.on("selectionUpdate", handleUpdate);
+    editor.on("transaction", handleUpdate);
     return () => {
-      editor.off('update', handleUpdate);
-      editor.off('selectionUpdate', handleUpdate);
-      editor.off('transaction', handleUpdate);
+      editor.off("update", handleUpdate);
+      editor.off("selectionUpdate", handleUpdate);
+      editor.off("transaction", handleUpdate);
     };
   }, [editor]);
 
   if (!editor) return null;
 
-  const fontSizes = ['12px', '14px', '16px', '18px', '24px', '32px', '48px'];
+  const fontSizes = ["12px", "14px", "16px", "18px", "24px", "32px", "48px"];
 
   return (
-    <div className="border border-input border-t-0 border-x-0 rounded-t-lg p-2 bg-card flex flex-wrap gap-1 items-center">
+    <div className="border border-input border-t-0 border-x-0 rounded-t-lg p-2 bg-card flex flex-wrap gap-1 items-center sticky top-0 z-10 shadow-sm">
       <TooltipProvider>
         {/* Bold / Italic / Strike */}
         <div className="flex flex-wrap gap-1">
@@ -41,42 +63,60 @@ export function Menubar({ editor }: MenubarProps) {
             <TooltipTrigger asChild>
               <Toggle
                 size="sm"
-                pressed={editor.isActive('bold')}
-                onPressedChange={() => editor.chain().focus().toggleBold().run()}
-                className={cn(editor.isActive('bold') && 'bg-muted text-muted-foreground')}
+                pressed={editor.isActive("bold")}
+                onPressedChange={() =>
+                  editor.chain().focus().toggleBold().run()
+                }
+                className={cn(
+                  editor.isActive("bold") && "bg-muted text-muted-foreground"
+                )}
               >
                 <Bold />
               </Toggle>
             </TooltipTrigger>
-            <TooltipContent className="bg-orange-400 text-white font-bold">Bold</TooltipContent>
+            <TooltipContent className="bg-orange-400 text-white font-bold">
+              Bold
+            </TooltipContent>
           </Tooltip>
 
           <Tooltip>
             <TooltipTrigger asChild>
               <Toggle
                 size="sm"
-                pressed={editor.isActive('italic')}
-                onPressedChange={() => editor.chain().focus().toggleItalic().run()}
-                className={cn(editor.isActive('italic') && 'bg-muted text-muted-foreground')}
+                pressed={editor.isActive("italic")}
+                onPressedChange={() =>
+                  editor.chain().focus().toggleItalic().run()
+                }
+                className={cn(
+                  editor.isActive("italic") && "bg-muted text-muted-foreground"
+                )}
               >
                 <Italic />
               </Toggle>
             </TooltipTrigger>
-            <TooltipContent className="bg-orange-400 text-white font-bold">Italic</TooltipContent>
+            <TooltipContent className="bg-orange-400 text-white font-bold">
+              Italic
+            </TooltipContent>
           </Tooltip>
 
           <Tooltip>
             <TooltipTrigger asChild>
               <Toggle
                 size="sm"
-                pressed={editor.isActive('strike')}
-                onPressedChange={() => editor.chain().focus().toggleStrike().run()}
-                className={cn(editor.isActive('strike') && 'bg-muted text-muted-foreground')}
+                pressed={editor.isActive("strike")}
+                onPressedChange={() =>
+                  editor.chain().focus().toggleStrike().run()
+                }
+                className={cn(
+                  editor.isActive("strike") && "bg-muted text-muted-foreground"
+                )}
               >
                 <Strikethrough />
               </Toggle>
             </TooltipTrigger>
-            <TooltipContent className="bg-orange-400 text-white font-bold">Strike</TooltipContent>
+            <TooltipContent className="bg-orange-400 text-white font-bold">
+              Strike
+            </TooltipContent>
           </Tooltip>
         </div>
 
@@ -90,14 +130,21 @@ export function Menubar({ editor }: MenubarProps) {
                 <TooltipTrigger asChild>
                   <Toggle
                     size="sm"
-                    pressed={editor.isActive('heading', { level })}
-                    onPressedChange={() => editor.chain().focus().toggleHeading({ level }).run()}
-                    className={cn(editor.isActive('heading', { level }) && 'bg-muted text-muted-foreground')}
+                    pressed={editor.isActive("heading", { level })}
+                    onPressedChange={() =>
+                      editor.chain().focus().toggleHeading({ level }).run()
+                    }
+                    className={cn(
+                      editor.isActive("heading", { level }) &&
+                        "bg-muted text-muted-foreground"
+                    )}
                   >
                     <Icon />
                   </Toggle>
                 </TooltipTrigger>
-                <TooltipContent className="bg-orange-400 text-white font-bold">Heading {level}</TooltipContent>
+                <TooltipContent className="bg-orange-400 text-white font-bold">
+                  Heading {level}
+                </TooltipContent>
               </Tooltip>
             );
           })}
@@ -109,28 +156,42 @@ export function Menubar({ editor }: MenubarProps) {
             <TooltipTrigger asChild>
               <Toggle
                 size="sm"
-                pressed={editor.isActive('bulletList')}
-                onPressedChange={() => editor.chain().focus().toggleBulletList().run()}
-                className={cn(editor.isActive('bulletList') && 'bg-muted text-muted-foreground')}
+                pressed={editor.isActive("bulletList")}
+                onPressedChange={() =>
+                  editor.chain().focus().toggleBulletList().run()
+                }
+                className={cn(
+                  editor.isActive("bulletList") &&
+                    "bg-muted text-muted-foreground"
+                )}
               >
                 <ListIcon />
               </Toggle>
             </TooltipTrigger>
-            <TooltipContent className="bg-orange-400 text-white font-bold">Bullet List</TooltipContent>
+            <TooltipContent className="bg-orange-400 text-white font-bold">
+              Bullet List
+            </TooltipContent>
           </Tooltip>
 
           <Tooltip>
             <TooltipTrigger asChild>
               <Toggle
                 size="sm"
-                pressed={editor.isActive('orderedList')}
-                onPressedChange={() => editor.chain().focus().toggleOrderedList().run()}
-                className={cn(editor.isActive('orderedList') && 'bg-muted text-muted-foreground')}
+                pressed={editor.isActive("orderedList")}
+                onPressedChange={() =>
+                  editor.chain().focus().toggleOrderedList().run()
+                }
+                className={cn(
+                  editor.isActive("orderedList") &&
+                    "bg-muted text-muted-foreground"
+                )}
               >
                 <ListOrdered />
               </Toggle>
             </TooltipTrigger>
-            <TooltipContent className="bg-orange-400 text-white font-bold">Ordered List</TooltipContent>
+            <TooltipContent className="bg-orange-400 text-white font-bold">
+              Ordered List
+            </TooltipContent>
           </Tooltip>
         </div>
 
@@ -138,8 +199,10 @@ export function Menubar({ editor }: MenubarProps) {
         <div className="flex items-center gap-1">
           <select
             className="border rounded px-2 py-1 text-sm"
-            onChange={(e) => editor.chain().focus().setFontSize(e.target.value).run()}
-            value={editor.getAttributes('textStyle').fontSize || ''}
+            onChange={(e) =>
+              editor.chain().focus().setFontSize(e.target.value).run()
+            }
+            value={editor.getAttributes("textStyle").fontSize || ""}
           >
             <option value="" disabled>
               Font Size
@@ -158,42 +221,99 @@ export function Menubar({ editor }: MenubarProps) {
             <TooltipTrigger asChild>
               <Toggle
                 size="sm"
-                pressed={editor.isActive({ textAlign: 'left' })}
-                onPressedChange={() => editor.chain().focus().setTextAlign('left').run()}
-                className={cn(editor.isActive({ textAlign: 'left' }) && 'bg-muted text-muted-foreground')}
+                pressed={editor.isActive({ textAlign: "left" })}
+                onPressedChange={() =>
+                  editor.chain().focus().setTextAlign("left").run()
+                }
+                className={cn(
+                  editor.isActive({ textAlign: "left" }) &&
+                    "bg-muted text-muted-foreground"
+                )}
               >
                 <AlignLeft />
               </Toggle>
             </TooltipTrigger>
-            <TooltipContent className="bg-orange-400 text-white font-bold">Align Left</TooltipContent>
+            <TooltipContent className="bg-orange-400 text-white font-bold">
+              Align Left
+            </TooltipContent>
           </Tooltip>
 
           <Tooltip>
             <TooltipTrigger asChild>
               <Toggle
                 size="sm"
-                pressed={editor.isActive({ textAlign: 'center' })}
-                onPressedChange={() => editor.chain().focus().setTextAlign('center').run()}
-                className={cn(editor.isActive({ textAlign: 'center' }) && 'bg-muted text-muted-foreground')}
+                pressed={editor.isActive({ textAlign: "center" })}
+                onPressedChange={() =>
+                  editor.chain().focus().setTextAlign("center").run()
+                }
+                className={cn(
+                  editor.isActive({ textAlign: "center" }) &&
+                    "bg-muted text-muted-foreground"
+                )}
               >
                 <AlignCenter />
               </Toggle>
             </TooltipTrigger>
-            <TooltipContent className="bg-orange-400 text-white font-bold">Align Center</TooltipContent>
+            <TooltipContent className="bg-orange-400 text-white font-bold">
+              Align Center
+            </TooltipContent>
           </Tooltip>
 
           <Tooltip>
             <TooltipTrigger asChild>
               <Toggle
                 size="sm"
-                pressed={editor.isActive({ textAlign: 'right' })}
-                onPressedChange={() => editor.chain().focus().setTextAlign('right').run()}
-                className={cn(editor.isActive({ textAlign: 'right' }) && 'bg-muted text-muted-foreground')}
+                pressed={editor.isActive({ textAlign: "right" })}
+                onPressedChange={() =>
+                  editor.chain().focus().setTextAlign("right").run()
+                }
+                className={cn(
+                  editor.isActive({ textAlign: "right" }) &&
+                    "bg-muted text-muted-foreground"
+                )}
               >
                 <AlignRight />
               </Toggle>
             </TooltipTrigger>
-            <TooltipContent className="bg-orange-400 text-white font-bold">Align Right</TooltipContent>
+            <TooltipContent className="bg-orange-400 text-white font-bold">
+              Align Right
+            </TooltipContent>
+          </Tooltip>
+        </div>
+
+        {/* Media Buttons */}
+        <div className="flex flex-wrap gap-1">
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <div>
+                <MediaUploadButton editor={editor} />
+              </div>
+            </TooltipTrigger>
+            <TooltipContent className="bg-orange-400 text-white font-bold">
+              Upload Image
+            </TooltipContent>
+          </Tooltip>
+
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <div>
+                <LinkButton editor={editor} />
+              </div>
+            </TooltipTrigger>
+            <TooltipContent className="bg-orange-400 text-white font-bold">
+              Insert Link
+            </TooltipContent>
+          </Tooltip>
+
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <div>
+                <YoutubeButton editor={editor} />
+              </div>
+            </TooltipTrigger>
+            <TooltipContent className="bg-orange-400 text-white font-bold">
+              Embed YouTube
+            </TooltipContent>
           </Tooltip>
         </div>
 
@@ -211,7 +331,9 @@ export function Menubar({ editor }: MenubarProps) {
                 <Undo />
               </Button>
             </TooltipTrigger>
-            <TooltipContent className="bg-orange-400 text-white font-bold">Undo</TooltipContent>
+            <TooltipContent className="bg-orange-400 text-white font-bold">
+              Undo
+            </TooltipContent>
           </Tooltip>
 
           <Tooltip>
@@ -226,7 +348,9 @@ export function Menubar({ editor }: MenubarProps) {
                 <Redo />
               </Button>
             </TooltipTrigger>
-            <TooltipContent className="bg-orange-400 text-white font-bold">Redo</TooltipContent>
+            <TooltipContent className="bg-orange-400 text-white font-bold">
+              Redo
+            </TooltipContent>
           </Tooltip>
         </div>
       </TooltipProvider>
