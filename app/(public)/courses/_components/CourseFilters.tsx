@@ -31,6 +31,9 @@ export function CourseFilters({ categories, maxPrice }: CourseFiltersProps) {
   const initialMaxPrice = Number(searchParams.get("maxPrice")) || maxPrice;
   const initialSort = searchParams.get("sort") || "newest";
   const initialQuery = searchParams.get("query") || "";
+  const initialTypes = searchParams.get("types")
+    ? searchParams.get("types")!.split(",")
+    : [];
 
   const [category, setCategory] = useState(initialCategory);
   const [priceRange, setPriceRange] = useState([
@@ -39,6 +42,7 @@ export function CourseFilters({ categories, maxPrice }: CourseFiltersProps) {
   ]);
   const [sort, setSort] = useState(initialSort);
   const [searchQuery, setSearchQuery] = useState(initialQuery);
+  const [selectedTypes, setSelectedTypes] = useState<string[]>(initialTypes);
 
   // Debounce helper
   const updateParams = useCallback(
@@ -88,11 +92,24 @@ export function CourseFilters({ categories, maxPrice }: CourseFiltersProps) {
     });
   };
 
+  // Handle Type Change
+  const handleTypeChange = (type: string, checked: boolean) => {
+    let newTypes = [...selectedTypes];
+    if (checked) {
+      newTypes.push(type);
+    } else {
+      newTypes = newTypes.filter((t) => t !== type);
+    }
+    setSelectedTypes(newTypes);
+    updateParams({ types: newTypes.length > 0 ? newTypes.join(",") : null });
+  };
+
   const clearFilters = () => {
     setCategory("all");
     setPriceRange([0, maxPrice]);
     setSort("newest");
     setSearchQuery("");
+    setSelectedTypes([]);
     router.push("/courses");
   };
 
@@ -101,6 +118,7 @@ export function CourseFilters({ categories, maxPrice }: CourseFiltersProps) {
     priceRange[0] > 0 || priceRange[1] < maxPrice,
     sort !== "newest",
     searchQuery !== "",
+    selectedTypes.length > 0,
   ].filter(Boolean).length;
 
   return (
@@ -159,8 +177,49 @@ export function CourseFilters({ categories, maxPrice }: CourseFiltersProps) {
               </Select>
             </div>
 
+            {/* Type Filter */}
+            <div className="space-y-2">
+              <Label>Course Type</Label>
+              <div className="flex flex-col gap-2 p-1">
+                <div className="flex items-center space-x-2">
+                  <input
+                    type="checkbox"
+                    id="type-original"
+                    className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
+                    checked={selectedTypes.includes("ORIGINAL")}
+                    onChange={(e) =>
+                      handleTypeChange("ORIGINAL", e.target.checked)
+                    }
+                  />
+                  <Label
+                    htmlFor="type-original"
+                    className="font-normal cursor-pointer"
+                  >
+                    Original
+                  </Label>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <input
+                    type="checkbox"
+                    id="type-user-made"
+                    className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
+                    checked={selectedTypes.includes("USER_MADE")}
+                    onChange={(e) =>
+                      handleTypeChange("USER_MADE", e.target.checked)
+                    }
+                  />
+                  <Label
+                    htmlFor="type-user-made"
+                    className="font-normal cursor-pointer"
+                  >
+                    Community
+                  </Label>
+                </div>
+              </div>
+            </div>
+
             {/* Price Filter */}
-            <div className="space-y-4 lg:col-span-2">
+            <div className="space-y-4">
               <div className="flex justify-between">
                 <Label>Price Range</Label>
                 <span className="text-sm text-muted-foreground">

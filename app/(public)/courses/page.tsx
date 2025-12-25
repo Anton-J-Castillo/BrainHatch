@@ -18,6 +18,7 @@ interface PageProps {
     maxPrice?: string;
     sort?: string;
     query?: string;
+    types?: string;
   }>;
 }
 
@@ -57,6 +58,7 @@ async function RenderCourses({
     maxPrice: params.maxPrice ? Number(params.maxPrice) : undefined,
     sort: params.sort,
     query: params.query,
+    types: params.types ? params.types.split(",") : undefined,
   });
 
   if (courses.length === 0) {

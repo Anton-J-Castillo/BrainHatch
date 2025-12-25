@@ -27,12 +27,20 @@ export function PublicCourseCard({ data }: iAppProps) {
       />
 
       <CardContent className="p-4">
-        <Link
-          className="font-medium text-lg line-clamp-2 hover:underline group-hover:text-primary transition-colors"
-          href={`/courses/${data.slug}`}
-        >
-          {data.title}
-        </Link>
+        <div className="flex justify-between items-start gap-2 mb-2">
+          <Link
+            className="font-medium text-lg line-clamp-2 hover:underline group-hover:text-primary transition-colors"
+            href={`/courses/${data.slug}`}
+          >
+            {data.title}
+          </Link>
+          <Badge
+            variant={data.type === "USER_MADE" ? "secondary" : "default"}
+            className="shrink-0"
+          >
+            {data.type === "USER_MADE" ? "Community" : "Original"}
+          </Badge>
+        </div>
         <p className="line-clamp-2 text-sm text-muted-foreground leading-tight mt-2">
           {data.smallDescription}
         </p>

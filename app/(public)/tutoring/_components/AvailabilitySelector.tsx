@@ -7,12 +7,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { IconPlus, IconTrash } from "@tabler/icons-react";
 
-interface TimeSlot {
+export interface TimeSlot {
   start: string;
   end: string;
 }
 
-interface Availability {
+export interface Availability {
   [key: string]: TimeSlot[];
 }
 
@@ -91,7 +91,7 @@ export function AvailabilitySelector({
     <div className="space-y-4">
       <Label>Availability Schedule</Label>
       <p className="text-sm text-muted-foreground">
-        Select the days and times you're available for tutoring
+        Select the days and times you&apos;re available for tutoring
       </p>
 
       <div className="space-y-4">

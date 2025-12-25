@@ -1,0 +1,29 @@
+
+> brainhatch@0.1.0 lint C:\Users\anton\OneDrive\Documents\VSCODE\Big Projects\BrainHatch\brainhatch
+> eslint
+
+
+C:\Users\anton\OneDrive\Documents\VSCODE\Big Projects\BrainHatch\brainhatch\app\(public)\tutoring\_components\AvailabilitySelector.tsx
+  94:38  error  `'` can be escaped with `&apos;`, `&lsquo;`, `&#39;`, `&rsquo;`  react/no-unescaped-entities
+
+C:\Users\anton\OneDrive\Documents\VSCODE\Big Projects\BrainHatch\brainhatch\app\(public)\tutoring\_components\TutorApplicationForm.tsx
+  41:20  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  51:52  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\anton\OneDrive\Documents\VSCODE\Big Projects\BrainHatch\brainhatch\app\actions\course-management.ts
+  343:3   warning  'videoKey' is defined but never used      @typescript-eslint/no-unused-vars
+  344:3   warning  'thumbnailKey' is defined but never used  @typescript-eslint/no-unused-vars
+  373:12  warning  'error' is defined but never used         @typescript-eslint/no-unused-vars
+
+C:\Users\anton\OneDrive\Documents\VSCODE\Big Projects\BrainHatch\brainhatch\app\admin\manage-tutors\_components\TutorManagementCard.tsx
+  63:14  warning  'error' is defined but never used  @typescript-eslint/no-unused-vars
+
+C:\Users\anton\OneDrive\Documents\VSCODE\Big Projects\BrainHatch\brainhatch\app\admin\users\_components\UserCard.tsx
+  34:14  warning  'error' is defined but never used  @typescript-eslint/no-unused-vars
+
+C:\Users\anton\OneDrive\Documents\VSCODE\Big Projects\BrainHatch\brainhatch\app\dashboard\_components\DashboardAppSidebar.tsx
+  111:3  warning  'canCreateCourses' is defined but never used  @typescript-eslint/no-unused-vars
+
+??? 9 problems (3 errors, 6 warnings)
+
+???ELIFECYCLE??? Command failed with exit code 1.

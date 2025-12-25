@@ -45,7 +45,14 @@ export default async function TutorApplicationPage() {
         <CardContent>
           <TutorApplicationForm
             userId={session.user.id}
-            existingProfile={existingProfile}
+            existingProfile={
+              existingProfile
+                ? {
+                    ...existingProfile,
+                    availability: existingProfile.availability as any,
+                  }
+                : null
+            }
           />
         </CardContent>
       </Card>

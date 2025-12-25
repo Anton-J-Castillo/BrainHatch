@@ -7,10 +7,11 @@ interface GetCoursesParams {
   maxPrice?: number;
   sort?: string;
   query?: string;
+  types?: string[];
 }
 
 export async function getAllCourses(params: GetCoursesParams = {}) {
-  const { category, minPrice, maxPrice, sort, query } = params;
+  const { category, minPrice, maxPrice, sort, query, types } = params;
 
   // Build where clause
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -27,6 +28,17 @@ export async function getAllCourses(params: GetCoursesParams = {}) {
 
   if (category && category !== "all") {
     where.category = category;
+  }
+
+  if (types && types.length > 0) {
+    // Map string values to Enum likely (ORIGINAL, USER_MADE)
+    const validTypes = types
+      .map((t) => t.toUpperCase())
+      .filter((t) => t === "ORIGINAL" || t === "USER_MADE");
+
+    if (validTypes.length > 0) {
+      where.type = { in: validTypes };
+    }
   }
 
   if (minPrice !== undefined || maxPrice !== undefined) {
@@ -77,6 +89,7 @@ export async function getAllCourses(params: GetCoursesParams = {}) {
       level: true,
       duration: true,
       category: true,
+      type: true,
     },
   });
 

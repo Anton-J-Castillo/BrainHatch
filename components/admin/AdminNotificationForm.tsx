@@ -8,7 +8,9 @@ import { createGlobalNotification } from "@/app/actions/notifications";
 import { toast } from "sonner";
 import { Loader2, Send } from "lucide-react";
 
-export function AdminNotificationForm() {
+import { cn } from "@/lib/utils";
+
+export function AdminNotificationForm({ className }: { className?: string }) {
   const [title, setTitle] = useState("");
   const [message, setMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -31,7 +33,12 @@ export function AdminNotificationForm() {
   }
 
   return (
-    <div className="max-w-md p-6 border rounded-lg shadow-sm bg-card">
+    <div
+      className={cn(
+        "max-w-md p-6 border rounded-lg shadow-sm bg-card",
+        className
+      )}
+    >
       <h3 className="text-lg font-semibold mb-4">Send Global Notification</h3>
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="space-y-2">

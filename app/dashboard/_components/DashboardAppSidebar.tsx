@@ -107,7 +107,29 @@ const data = {
   ],
 };
 
-export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
+export function AppSidebar({
+  canCreateCourses,
+  ...props
+}: React.ComponentProps<typeof Sidebar> & { canCreateCourses?: boolean }) {
+  const navMain = [
+    {
+      title: "Dashboard",
+      url: "/dashboard",
+      icon: IconDashboard,
+    },
+    {
+      title: "Tutoring",
+      url: "/dashboard/tutoring",
+      icon: IconFileAi,
+    },
+  ];
+
+  navMain.push({
+    title: "My Courses",
+    url: "/dashboard/courses",
+    icon: IconFileDescription,
+  });
+
   return (
     <Sidebar collapsible="offcanvas" {...props}>
       <SidebarHeader>
@@ -126,7 +148,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         </SidebarMenu>
       </SidebarHeader>
       <SidebarContent>
-        <NavMain items={data.navMain} />
+        <NavMain items={navMain} />
         <NavSecondary items={data.navSecondary} className="mt-auto" />
       </SidebarContent>
       <SidebarFooter>
