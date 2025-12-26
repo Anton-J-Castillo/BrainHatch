@@ -4,57 +4,60 @@ import { prisma } from "@/lib/db";
 import { notFound } from "next/navigation";
 
 export async function adminGetCourse(id: string) {
-    //await new Promise((resolve) => setTimeout(resolve, 10000));
+  //await new Promise((resolve) => setTimeout(resolve, 10000));
 
-    await requireAdmin();
+  await requireAdmin();
 
-    const data = await prisma.course.findUnique({
-        where: {
-            id: id, 
+  const data = await prisma.course.findUnique({
+    where: {
+      id: id,
+    },
+    select: {
+      id: true,
+      title: true,
+      description: true,
+      fileKey: true,
+      price: true,
+      duration: true,
+      level: true,
+      status: true,
+      slug: true,
+      smallDescription: true,
+      category: true,
+      chapter: {
+        orderBy: {
+          position: "asc", // ← Add this
         },
         select: {
-            id: true,
-            title: true,
-            description: true,
-            fileKey: true,
-            price: true,
-            duration: true,
-            level: true,
-            status: true,
-            slug: true,
-            smallDescription: true,
-            category: true,
-            chapter: {
-                orderBy: {
-                    position: 'asc'  // ← Add this
-                },
-                select: {
-                    id: true,
-                    title: true,
-                    position: true,
-                    lessons: {
-                        orderBy: {
-                            position: 'asc'  // ← Add this
-                        },
-                        select: {
-                            id: true,
-                            title: true,
-                            description: true,
-                            thumbnailKey: true,
-                            position: true,
-                            videoKey: true,
-                        }
-                    }
-                }
-            }
+          id: true,
+          title: true,
+          position: true,
+          lessons: {
+            orderBy: {
+              position: "asc", // ← Add this
+            },
+            select: {
+              id: true,
+              title: true,
+              description: true,
+              thumbnailKey: true,
+              position: true,
+              videoKey: true,
+              type: true,
+            },
+          },
         },
-    });
+      },
+    },
+  });
 
-    if(!data) {
-        return notFound();
-    }
+  if (!data) {
+    return notFound();
+  }
 
-    return data;
+  return data;
 }
 
-export type AdminCourseSingularType = Awaited<ReturnType<typeof adminGetCourse>>;
+export type AdminCourseSingularType = Awaited<
+  ReturnType<typeof adminGetCourse>
+>;

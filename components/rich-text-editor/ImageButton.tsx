@@ -10,6 +10,7 @@ import {
   DialogTitle,
   DialogTrigger,
   DialogFooter,
+  DialogDescription,
 } from "../ui/dialog";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
@@ -54,6 +55,9 @@ export function ImageButton({ editor }: ImageButtonProps) {
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Insert Image from URL</DialogTitle>
+          <DialogDescription className="sr-only">
+            Enter the URL of an image to insert it into the editor.
+          </DialogDescription>
         </DialogHeader>
         <div className="space-y-6 pt-4">
           <div className="grid grid-cols-2 gap-4">

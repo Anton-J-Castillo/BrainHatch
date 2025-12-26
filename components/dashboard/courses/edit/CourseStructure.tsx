@@ -31,6 +31,9 @@ import {
   ChevronRight,
   FileText,
   GripVertical,
+  PlayCircle,
+  BookOpen,
+  FileQuestion,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
@@ -78,6 +81,7 @@ export function CourseStructure({
         id: lesson.id,
         title: lesson.title,
         order: lesson.position,
+        type: lesson.type,
       })),
     })) || [];
 
@@ -96,6 +100,7 @@ export function CourseStructure({
             id: lesson.id,
             title: lesson.title,
             order: lesson.position,
+            type: lesson.type,
           })),
         })) || [];
 
@@ -374,7 +379,15 @@ export function CourseStructure({
                                       >
                                         <GripVertical className="size-4" />
                                       </Button>
-                                      <FileText className="size-4" />
+                                      {lesson.type === "VIDEO" ? (
+                                        <PlayCircle className="size-4 text-red-500" />
+                                      ) : lesson.type === "READING" ? (
+                                        <BookOpen className="size-4 text-blue-500" />
+                                      ) : lesson.type === "QUIZ" ? (
+                                        <FileQuestion className="size-4 text-purple-500" />
+                                      ) : (
+                                        <FileText className="size-4" />
+                                      )}
                                       {/* Updated Link with basePath */}
                                       <Link
                                         href={`${basePath}/${data.id}/${item.id}/${lesson.id}`}

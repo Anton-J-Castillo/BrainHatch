@@ -27,6 +27,7 @@ import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import { Button } from "../ui/button";
 import { ImageButton } from "./ImageButton";
+import { AttachFileButton } from "./AttachFileButton";
 import { LinkButton } from "./LinkButton";
 import { YoutubeButton } from "./YoutubeButton";
 import { ColorPicker } from "./ColorPicker";
@@ -302,7 +303,18 @@ export function Menubar({ editor }: MenubarProps) {
               </div>
             </TooltipTrigger>
             <TooltipContent className="bg-orange-400 text-white font-bold">
-              Insert Image
+              Image URL
+            </TooltipContent>
+          </Tooltip>
+
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <div>
+                <AttachFileButton editor={editor} />
+              </div>
+            </TooltipTrigger>
+            <TooltipContent className="bg-orange-400 text-white font-bold">
+              Attach File
             </TooltipContent>
           </Tooltip>
 
