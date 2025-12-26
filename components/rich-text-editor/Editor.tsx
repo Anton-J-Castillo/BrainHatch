@@ -7,6 +7,7 @@ import TextAlign from "@tiptap/extension-text-align";
 import { TextStyle } from "@tiptap/extension-text-style";
 import Link from "@tiptap/extension-link";
 import { AlignableYoutube } from "@/lib/extensions/AlignableYoutube";
+import { Color } from "@tiptap/extension-color";
 import { Menubar } from "./Menubar";
 import { FontSize } from "@/lib/extensions/FontSize";
 import { ResizableImage } from "@/lib/extensions/ResizableImage";
@@ -20,15 +21,17 @@ export function RichTextEditor({ field }: RichTextEditorProps) {
     extensions: [
       StarterKit,
       TextAlign.configure({
-        types: ["heading", "paragraph", "resizableImage", "youtube"],
+        types: ["heading", "paragraph", "image", "youtube"],
       }),
-      TextStyle, // <--- Important for FontSize
+      TextStyle, // <--- Important for FontSize and Color
+      Color,
       FontSize,
       ResizableImage,
       Link.configure({
         openOnClick: false,
         HTMLAttributes: {
-          class: "text-primary underline cursor-pointer",
+          class:
+            "text-blue-600 underline underline-offset-4 cursor-pointer hover:text-blue-700 transition-colors",
         },
       }),
       AlignableYoutube.configure({

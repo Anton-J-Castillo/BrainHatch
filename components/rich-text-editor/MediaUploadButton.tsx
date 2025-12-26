@@ -10,6 +10,8 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "../ui/dialog";
+import { Input } from "../ui/input";
+import { Label } from "../ui/label";
 import { ImageIcon, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -20,6 +22,8 @@ interface MediaUploadButtonProps {
 export function MediaUploadButton({ editor }: MediaUploadButtonProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
+  const [width, setWidth] = useState("600");
+  const [height, setHeight] = useState("");
 
   if (!editor) return null;
 
@@ -70,7 +74,15 @@ export function MediaUploadButton({ editor }: MediaUploadButtonProps) {
       const imageUrl = `${process.env.NEXT_PUBLIC_CLOUDFRONT_URL}/${key}`;
 
       // Insert image into editor
-      editor.chain().focus().setImage({ src: imageUrl }).run();
+      editor
+        .chain()
+        .focus()
+        .setImage({
+          src: imageUrl,
+          width: width ? parseInt(width) : undefined,
+          height: height ? parseInt(height) : undefined,
+        })
+        .run();
 
       toast.success("Image uploaded successfully");
       setIsOpen(false);
@@ -89,24 +101,47 @@ export function MediaUploadButton({ editor }: MediaUploadButtonProps) {
           <ImageIcon className="h-4 w-4" />
         </Button>
       </DialogTrigger>
-      <DialogContent>
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Upload Image</DialogTitle>
         </DialogHeader>
-        <div className="space-y-4">
-          <div>
-            <input
+        <div className="space-y-6 pt-4">
+          <div className="grid grid-cols-2 gap-4">
+            <div className="grid gap-2">
+              <Label htmlFor="image-width">Width (px)</Label>
+              <Input
+                id="image-width"
+                type="number"
+                placeholder="600"
+                value={width}
+                onChange={(e) => setWidth(e.target.value)}
+              />
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="image-height">Height (px)</Label>
+              <Input
+                id="image-height"
+                type="number"
+                placeholder="Auto"
+                value={height}
+                onChange={(e) => setHeight(e.target.value)}
+              />
+            </div>
+          </div>
+          <div className="grid gap-2">
+            <Label htmlFor="image-file">Image File</Label>
+            <Input
+              id="image-file"
               type="file"
               accept="image/*"
               onChange={handleFileChange}
               disabled={isUploading}
-              className="w-full"
             />
           </div>
           {isUploading && (
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" />
-              Uploading...
+            <div className="flex items-center justify-center gap-2 p-4 text-sm font-medium text-primary animate-pulse">
+              <Loader2 className="h-5 w-5 animate-spin" />
+              <span>Uploading your image...</span>
             </div>
           )}
         </div>

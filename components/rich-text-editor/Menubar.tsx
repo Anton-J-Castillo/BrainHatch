@@ -29,6 +29,7 @@ import { Button } from "../ui/button";
 import { MediaUploadButton } from "./MediaUploadButton";
 import { LinkButton } from "./LinkButton";
 import { YoutubeButton } from "./YoutubeButton";
+import { ColorPicker } from "./ColorPicker";
 
 interface MenubarProps {
   editor: Editor | null;
@@ -213,6 +214,17 @@ export function Menubar({ editor }: MenubarProps) {
               </option>
             ))}
           </select>
+
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <div>
+                <ColorPicker editor={editor} />
+              </div>
+            </TooltipTrigger>
+            <TooltipContent className="bg-orange-400 text-white font-bold">
+              Text Color
+            </TooltipContent>
+          </Tooltip>
         </div>
 
         {/* Text Align */}
