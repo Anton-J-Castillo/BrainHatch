@@ -57,8 +57,14 @@ export const ResizableImage = Image.extend({
       const width = node.attrs.width;
       const height = node.attrs.height;
 
-      img.style.width = typeof width === "number" ? `${width}px` : width;
-      img.style.height = typeof height === "number" ? `${height}px` : height;
+      // Ensure units for numeric values in editor
+      img.style.width =
+        typeof width === "number" || /^\d+$/.test(width) ? `${width}px` : width;
+      img.style.height =
+        typeof height === "number" || /^\d+$/.test(height)
+          ? `${height}px`
+          : height;
+
       img.style.maxWidth = "100%";
       img.style.display = "inline-block";
       img.style.borderRadius = "0.75rem";
@@ -86,8 +92,10 @@ export const ResizableImage = Image.extend({
 
           const w = updatedNode.attrs.width;
           const h = updatedNode.attrs.height;
-          img.style.width = typeof w === "number" ? `${w}px` : w;
-          img.style.height = typeof h === "number" ? `${h}px` : h;
+          img.style.width =
+            typeof w === "number" || /^\d+$/.test(w) ? `${w}px` : w;
+          img.style.height =
+            typeof h === "number" || /^\d+$/.test(h) ? `${h}px` : h;
 
           return true;
         },
@@ -97,6 +105,18 @@ export const ResizableImage = Image.extend({
 
   renderHTML({ HTMLAttributes }: any) {
     const textAlign = HTMLAttributes.textAlign || "left";
+
+    // Ensure units for numeric values in final output
+    const width = HTMLAttributes.width || "100%";
+    const height = HTMLAttributes.height || "auto";
+
+    const finalWidth =
+      typeof width === "number" || /^\d+$/.test(width) ? `${width}px` : width;
+    const finalHeight =
+      typeof height === "number" || /^\d+$/.test(height)
+        ? `${height}px`
+        : height;
+
     return [
       "div",
       {
@@ -106,9 +126,7 @@ export const ResizableImage = Image.extend({
       [
         "img",
         mergeAttributes(this.options.HTMLAttributes, HTMLAttributes, {
-          style: `width: ${HTMLAttributes.width || "100%"}; height: ${
-            HTMLAttributes.height || "auto"
-          }; max-width: 100%; display: inline-block; border-radius: 0.75rem;`,
+          style: `width: ${finalWidth}; height: ${finalHeight}; max-width: 100%; display: inline-block; border-radius: 0.75rem;`,
         }),
       ],
     ];

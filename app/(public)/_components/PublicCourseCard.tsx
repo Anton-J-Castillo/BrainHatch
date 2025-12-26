@@ -16,7 +16,15 @@ export function PublicCourseCard({ data }: iAppProps) {
   const thumbnailUrl = useConstructUrl(data.fileKey);
   return (
     <Card className="group relative py-0 gap-0">
-      <Badge className="absolute top-2 right-2 z-10">{data.level}</Badge>
+      <div className="absolute top-2 right-2 z-10 flex gap-2">
+        <Badge
+          variant={data.type === "USER_MADE" ? "secondary" : "default"}
+          className="shrink-0"
+        >
+          {data.type === "USER_MADE" ? "Community" : "Original"}
+        </Badge>
+        <Badge>{data.level}</Badge>
+      </div>
 
       <Image
         width={600}
@@ -34,12 +42,6 @@ export function PublicCourseCard({ data }: iAppProps) {
           >
             {data.title}
           </Link>
-          <Badge
-            variant={data.type === "USER_MADE" ? "secondary" : "default"}
-            className="shrink-0"
-          >
-            {data.type === "USER_MADE" ? "Community" : "Original"}
-          </Badge>
         </div>
         <p className="line-clamp-2 text-sm text-muted-foreground leading-tight mt-2">
           {data.smallDescription}
