@@ -54,10 +54,12 @@ export function RichTextEditor({ field }: RichTextEditorProps) {
   });
 
   return (
-    <div className="w-full border border-input rounded-lg overflow-hidden dark:bg-input/30">
-      <Menubar editor={editor} />
-      <div className="overflow-x-auto">
-        <EditorContent editor={editor} />
+    <div className="w-full border border-input rounded-lg overflow-hidden dark:bg-input/30 flex flex-col h-[600px]">
+      <div className="shrink-0 border-b border-input">
+        <Menubar editor={editor} />
+      </div>
+      <div className="flex-1 overflow-y-auto min-h-0 bg-background/50">
+        <EditorContent editor={editor} className="h-full" />
       </div>
     </div>
   );
