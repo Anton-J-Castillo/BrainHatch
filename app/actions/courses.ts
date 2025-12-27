@@ -72,9 +72,17 @@ export async function createCourseAction(
     // Admins create ORIGINAL, verified creators create USER_MADE
     const type = isAdmin ? "ORIGINAL" : "USER_MADE";
 
+    // Append unique ID for community courses if not already unique
+    let finalSlug = validation.data.slug;
+    if (type === "USER_MADE") {
+      const uniqueSuffix = Math.random().toString(36).substring(2, 8);
+      finalSlug = `${validation.data.slug}-${uniqueSuffix}`;
+    }
+
     await prisma.course.create({
       data: {
         ...validation.data,
+        slug: finalSlug,
         userId: session.user.id,
         stripePriceId: stripePriceId,
         type: type,

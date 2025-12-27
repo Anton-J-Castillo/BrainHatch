@@ -90,11 +90,11 @@ export const lessonSchema = z.object({
     .regex(/^\d+\.\d+$/, "Format must be X.X (e.g., 1.1)")
     .optional(), // Add this line
 
-  type: z.enum(["VIDEO", "QUIZ", "READING"]).catch("VIDEO"), // Add this
+  type: z.enum(["VIDEO", "QUIZ", "READING"]),
   thumbnailKey: z.string().optional(),
   videoKey: z.string().optional(),
   videoUrl: z.string().url().or(z.literal("")).optional(),
-  videoSource: z.enum(["UPLOAD", "YOUTUBE"]).default("UPLOAD"),
+  videoSource: z.enum(["UPLOAD", "YOUTUBE"]),
 });
 
 export const quizQuestionSchema = z.object({

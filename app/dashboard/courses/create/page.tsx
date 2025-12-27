@@ -21,7 +21,7 @@ export default function CourseCreationPage() {
         <h1 className="text-2xl">Create Course</h1>
       </div>
 
-      <CourseCreateForm redirectPath="/dashboard/courses" />
+      <CourseCreateForm redirectPath="/dashboard/courses" isCommunity />
     </>
   );
 }

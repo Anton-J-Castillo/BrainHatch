@@ -45,6 +45,8 @@ export function NewLessonModal({
       lessonNumber: "",
       courseId: courseId,
       chapterId: chapterId,
+      type: "VIDEO",
+      videoSource: "UPLOAD",
     },
   });
 

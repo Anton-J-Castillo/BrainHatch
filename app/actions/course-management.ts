@@ -281,8 +281,10 @@ export async function createLessonAction(
         data: {
           title: result.data.name,
           description: result.data.description,
-          type: result.data.type || "VIDEO",
+          type: result.data.type,
           videoKey: result.data.videoKey,
+          videoUrl: result.data.videoUrl,
+          videoSource: result.data.videoSource,
           thumbnailKey: result.data.thumbnailKey,
           lessonNumber: result.data.lessonNumber || null,
           chapterId: result.data.chapterId,

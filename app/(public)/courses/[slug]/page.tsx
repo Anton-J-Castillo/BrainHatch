@@ -28,6 +28,7 @@ import { CourseReviews } from "./_components/CourseReviews";
 import { getCourseReviews } from "@/app/actions/reviews";
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 type Params = Promise<{ slug: string }>;
 
@@ -130,15 +131,17 @@ export default async function SlugPage({ params }: { params: Params }) {
             {course.type === "USER_MADE" && course.user && (
               <Badge
                 variant="secondary"
-                className="flex items-center gap-1.5 px-3 py-1 rounded-full border-primary/20 bg-primary/5"
+                className="flex items-center gap-1.5 px-2 py-1 rounded-full border-primary/20 bg-primary/5"
               >
-                <div className="relative size-4 rounded-full overflow-hidden border border-primary/20">
-                  <img
+                <Avatar className="size-5 border border-primary/20 shrink-0">
+                  <AvatarImage
                     src={course.user.image ?? "/default-avatar.png"}
                     alt={course.user.name ?? "Author"}
-                    className="size-full object-cover"
                   />
-                </div>
+                  <AvatarFallback className="text-[6px] font-bold">
+                    {course.user.name?.charAt(0) ?? "A"}
+                  </AvatarFallback>
+                </Avatar>
                 <span className="text-xs font-medium text-primary">
                   By {course.user.name}
                 </span>

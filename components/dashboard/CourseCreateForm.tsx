@@ -47,9 +47,13 @@ import { createCourseAction } from "@/app/actions/courses";
 
 interface CourseCreateFormProps {
   redirectPath: string;
+  isCommunity?: boolean;
 }
 
-export function CourseCreateForm({ redirectPath }: CourseCreateFormProps) {
+export function CourseCreateForm({
+  redirectPath,
+  isCommunity,
+}: CourseCreateFormProps) {
   const [pending, startTransition] = useTransition();
   const router = useRouter();
   const { triggerConfetti } = useConfetti();
@@ -137,11 +141,18 @@ export function CourseCreateForm({ redirectPath }: CourseCreateFormProps) {
                   onClick={() => {
                     const titleValue = form.getValues("title");
 
-                    const slug = slugify(titleValue, {
+                    let slug = slugify(titleValue, {
                       lower: true,
                       strict: true, // Remove special chars
                       replacement: "-",
                     });
+
+                    if (isCommunity) {
+                      const uniqueSuffix = Math.random()
+                        .toString(36)
+                        .substring(2, 8);
+                      slug = `${slug}-${uniqueSuffix}`;
+                    }
 
                     form.setValue("slug", slug, { shouldValidate: true });
                   }}
