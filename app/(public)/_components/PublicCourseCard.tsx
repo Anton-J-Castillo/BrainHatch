@@ -46,13 +46,15 @@ export function PublicCourseCard({ data }: iAppProps) {
         </Badge>
       </div>
 
-      <Image
-        width={600}
-        height={400}
-        className="w-full rounded-t-xl aspect-video h-full object-contain"
-        src={thumbnailUrl}
-        alt="Thumbnail Image of Course"
-      />
+      <div className="relative w-full aspect-video overflow-hidden rounded-t-xl bg-muted/20">
+        <Image
+          width={600}
+          height={400}
+          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+          src={thumbnailUrl}
+          alt="Thumbnail Image of Course"
+        />
+      </div>
 
       {/* Author Badge (Top Left) - Only for Community */}
       {data.type === "USER_MADE" && data.user && (
@@ -119,7 +121,7 @@ export function PublicCourseCard({ data }: iAppProps) {
 export function PublicCourseCardSkeleton() {
   return (
     <Card className="flex flex-col h-full bg-card overflow-hidden">
-      <Skeleton className="w-full aspect-video rounded-none" />
+      <Skeleton className="w-full aspect-video rounded-t-xl" />
 
       <CardContent className="p-4 space-y-4">
         <div className="space-y-2">

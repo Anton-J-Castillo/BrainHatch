@@ -112,7 +112,7 @@ export default async function SlugPage({ params }: { params: Params }) {
             src={`https://${env.NEXT_PUBLIC_S3_BUCKET_NAME_IMAGES}.fly.storage.tigris.dev/${course.fileKey}`}
             alt=""
             fill
-            className="object-contain"
+            className="object-cover"
             priority
           />
           <div className="absolute inset-0 bg-linear-to-t from-black-20 to-transparent"></div>

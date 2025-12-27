@@ -25,7 +25,7 @@ export function CreatorCourseCard({ data }: CreatorCourseCardProps) {
         alt="Thumbnail Url"
         width={600}
         height={400}
-        className="w-full rounded-t-lg aspect-video h-full object-contain"
+        className="w-full rounded-t-lg aspect-video h-full object-cover"
       />
 
       <CardContent className="p-4">
