@@ -65,10 +65,10 @@ export function CourseContent({ data }: iAppProps) {
     );
   }
 
-  function onSubmit() {
+  function onSubmit(score?: number) {
     startTransition(async () => {
       const { data: result, error } = await tryCatch(
-        markLessonComplete(data.id, data.Chapter.Course.slug)
+        markLessonComplete(data.id, data.Chapter.Course.slug, score)
       );
 
       if (error) {
@@ -149,7 +149,11 @@ export function CourseContent({ data }: iAppProps) {
               </Button>
             </div>
           ) : (
-            <Button variant="outline" onClick={onSubmit} disabled={pending}>
+            <Button
+              variant="outline"
+              onClick={() => onSubmit()}
+              disabled={pending}
+            >
               <CheckCircle className="size-4 mr-2 text-green-500" />
               Mark as Complete
             </Button>
@@ -206,6 +210,7 @@ export function CourseContent({ data }: iAppProps) {
               onComplete={onSubmit}
               onUncomplete={handleUnmark}
               isCompleted={data.lessonProgress.length > 0}
+              initialScore={data.lessonProgress[0]?.score ?? undefined}
             />
           ) : (
             <div className="aspect-video bg-muted rounded-lg flex flex-col items-center justify-center">
@@ -353,7 +358,11 @@ export function CourseContent({ data }: iAppProps) {
             </Button>
           </div>
         ) : (
-          <Button variant="outline" onClick={onSubmit} disabled={pending}>
+          <Button
+            variant="outline"
+            onClick={() => onSubmit()}
+            disabled={pending}
+          >
             <CheckCircle className="size-4 mr-2 text-green-500" />
             Mark as Complete
           </Button>

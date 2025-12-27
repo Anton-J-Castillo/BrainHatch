@@ -9,7 +9,8 @@ import { headers } from "next/headers";
 
 export async function markLessonComplete(
   lessonId: string,
-  slug: string
+  slug: string,
+  score?: number
 ): Promise<ApiResponse> {
   const session = await requireUser();
 
@@ -23,11 +24,13 @@ export async function markLessonComplete(
       },
       update: {
         completed: true,
+        score: score,
       },
       create: {
         lessonId: lessonId,
         userId: session.id,
         completed: true,
+        score: score,
       },
     });
 

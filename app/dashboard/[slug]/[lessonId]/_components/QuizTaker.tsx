@@ -5,29 +5,59 @@ import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { CheckCircle, XCircle } from "lucide-react";
+import { CheckCircle, XCircle, GripVertical } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useConstructUrl } from "@/hooks/use-construct-url";
 import Image from "next/image";
+import {
+  DndContext,
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  DragEndEvent,
+} from "@dnd-kit/core";
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+
+// Match types from schema/admin
+type QuestionType =
+  | "MULTIPLE_CHOICE"
+  | "SELECT_ALL"
+  | "LIST_IT"
+  | "MATCHING"
+  | "ORDER";
 
 interface QuizQuestion {
   id: string;
   question: string;
   imageKey?: string | null;
-  explanation?: string | null; // Add explanation
+  explanation?: string | null;
+  type?: QuestionType; // Optional in case of old data (defaults to MC)
   options: Array<{
     id: string;
     text: string;
+    matchText?: string | null;
     isCorrect: boolean;
   }>;
 }
 
 interface QuizTakerProps {
   questions: QuizQuestion[];
-  onComplete: () => void;
+  onComplete: (score: number) => void;
   onUncomplete: () => void;
   isCompleted: boolean;
+  initialScore?: number;
 }
 
 export function QuizTaker({
@@ -35,66 +65,47 @@ export function QuizTaker({
   onComplete,
   onUncomplete,
   isCompleted,
+  initialScore,
 }: QuizTakerProps) {
-  const [currentQuestion, setCurrentQuestion] = useState(0);
-  const [selectedAnswer, setSelectedAnswer] = useState<string>("");
-  const [isAnswered, setIsAnswered] = useState(false);
-  // Default score to max if completed, though exact score isn't persisted
-  const [score, setScore] = useState(isCompleted ? questions.length : 0);
-  const [answers, setAnswers] = useState<Record<number, boolean>>({});
+  const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
+  const [score, setScore] = useState(
+    initialScore ?? (isCompleted ? questions.length : 0)
+  );
+  const [answers, setAnswers] = useState<Record<number, boolean>>({}); // Question Index -> Correctness
 
-  const question = questions[currentQuestion];
-  const isLastQuestion = currentQuestion === questions.length - 1;
+  const question = questions[currentQuestionIndex];
+  const isLastQuestion = currentQuestionIndex === questions.length - 1;
   const allAnswered = Object.keys(answers).length === questions.length;
 
-  // Show results if all answered OR if lesson is already completed
-  const showResults = (allAnswered && isAnswered) || isCompleted;
+  const showResults =
+    (allAnswered && answers[questions.length - 1] !== undefined) || isCompleted;
 
-  function handleSubmitAnswer() {
-    const selectedOption = question.options.find(
-      (opt) => opt.id === selectedAnswer
-    );
-    const isCorrect = selectedOption?.isCorrect || false;
-
-    setAnswers({ ...answers, [currentQuestion]: isCorrect });
-    if (isCorrect) {
-      setScore(score + 1);
+  // Sync initial score if provided (e.g. data revalidation)
+  useEffect(() => {
+    if (initialScore !== undefined) {
+      // eslint-disable-next-line
+      setScore(initialScore);
     }
-    setIsAnswered(true);
+  }, [initialScore]);
+
+  function handleAnswer(isCorrect: boolean) {
+    setAnswers((prev) => ({ ...prev, [currentQuestionIndex]: isCorrect }));
+    if (isCorrect) {
+      setScore((s) => s + 1);
+    }
   }
 
   function handleNext() {
-    if (isLastQuestion && allAnswered) {
-      // Quiz complete
-      onComplete();
+    if (isLastQuestion) {
+      onComplete(score);
     } else {
-      setCurrentQuestion(currentQuestion + 1);
-      setSelectedAnswer("");
-      setIsAnswered(false);
+      setCurrentQuestionIndex((prev) => prev + 1);
     }
   }
 
-  // Move quiz complete logic to the main return or a separate component
-  // For now, let's keep it here but we need to ensure usage of hooks is consistent
-  // The conditional return below (lines 65-120 in original) causes the hook issue
-  // We will instead return the result view component if quiz is done
-
-  // Move this useEffect/useMemo logic outside of the return
-  const [shuffledOptions, setShuffledOptions] = useState<
-    QuizQuestion["options"]
-  >([]);
-
-  useEffect(() => {
-    // eslint-disable-next-line
-    setShuffledOptions([...question.options].sort(() => Math.random() - 0.5));
-  }, [question.options]);
-
+  // --- Render Result View ---
   if (showResults) {
-    // If isCompleted is true, assume 100% or use tracked score if available
-    // Since we don't persist score, we assume passing if 'isCompleted' is true
-    const percentage = isCompleted
-      ? 100
-      : Math.round((score / questions.length) * 100);
+    const percentage = Math.round((score / questions.length) * 100);
     const passed = percentage >= 70;
 
     return (
@@ -118,9 +129,7 @@ export function QuizTaker({
             )}
             <h2 className="text-3xl font-bold mb-2">{percentage}%</h2>
             <p className="text-muted-foreground">
-              {isCompleted
-                ? "You have already completed this quiz."
-                : `You scored ${score} out of ${questions.length}`}
+              You scored {score} out of {questions.length}
             </p>
             {passed ? (
               <p className="text-green-600 font-semibold mt-2">
@@ -136,30 +145,26 @@ export function QuizTaker({
           <div className="flex flex-col gap-2 w-full">
             <Button
               onClick={() => {
-                if (passed) {
-                  onComplete(); // mark lesson complete
+                if (passed && !isCompleted) {
+                  onComplete(score);
                 } else {
-                  // reset quiz to retry
-                  setCurrentQuestion(0);
-                  setSelectedAnswer("");
-                  setIsAnswered(false);
+                  // Retry
+                  setCurrentQuestionIndex(0);
                   setScore(0);
                   setAnswers({});
                 }
               }}
               className="w-full"
             >
-              {passed ? "Mark Lesson as Complete" : "Try Again"}
+              {passed && !isCompleted ? "Mark Lesson as Complete" : "Try Again"}
             </Button>
 
-            {passed && (
+            {isCompleted && (
               <Button
                 variant="outline"
                 onClick={() => {
                   onUncomplete();
-                  setCurrentQuestion(0);
-                  setSelectedAnswer("");
-                  setIsAnswered(false);
+                  setCurrentQuestionIndex(0);
                   setScore(0);
                   setAnswers({});
                 }}
@@ -179,7 +184,7 @@ export function QuizTaker({
       <CardHeader>
         <div className="flex items-center justify-between">
           <CardTitle>
-            Question {currentQuestion + 1} of {questions.length}
+            Question {currentQuestionIndex + 1} of {questions.length}
           </CardTitle>
           <span className="text-sm text-muted-foreground">
             Score: {score}/{questions.length}
@@ -187,16 +192,172 @@ export function QuizTaker({
         </div>
       </CardHeader>
       <CardContent className="space-y-6">
-        <p className="text-lg font-medium">{question.question}</p>
+        <QuestionView
+          key={question.id}
+          question={question}
+          onAnswer={handleAnswer}
+          onNext={handleNext}
+          isLastQuestion={isLastQuestion}
+        />
+      </CardContent>
+    </Card>
+  );
+}
 
-        {/* Image Display */}
-        {question.imageKey && (
-          <div className="rounded-lg overflow-hidden border">
-            <QuestionImage imageKey={question.imageKey} />
-          </div>
-        )}
+// Sub-component that resets state automatically when key changes
+function QuestionView({
+  question,
+  onAnswer,
+  onNext,
+  isLastQuestion,
+}: {
+  question: QuizQuestion;
+  onAnswer: (isCorrect: boolean) => void;
+  onNext: () => void;
+  isLastQuestion: boolean;
+}) {
+  const [isAnswered, setIsAnswered] = useState(false);
+  const [userWasCorrect, setUserWasCorrect] = useState(false);
 
-        {/* Randomized Options */}
+  // State for different answer types
+  const [selectedAnswer, setSelectedAnswer] = useState<string>(""); // MC
+  const [selectedAnswers, setSelectedAnswers] = useState<string[]>([]); // Select All
+  const [listAnswer, setListAnswer] = useState<string>(""); // List It
+
+  // Derived shuffled options
+  // Use lazy initialization to shuffle once on mount
+  const [shuffledOptions] = useState<QuizQuestion["options"]>(() => {
+    const type = question.type || "MULTIPLE_CHOICE";
+    const opts = [...question.options];
+    if (type === "ORDER") {
+      return [...opts].sort(() => Math.random() - 0.5);
+    } else if (type === "MATCHING") {
+      return opts; // Left side fixed
+    } else {
+      return [...opts].sort(() => Math.random() - 0.5);
+    }
+  });
+
+  const [rightSideMatches, setRightSideMatches] = useState<
+    Array<{ id: string; text: string }>
+  >(() => {
+    const type = question.type || "MULTIPLE_CHOICE";
+    if (type === "MATCHING") {
+      const rightSide = question.options.map((o) => ({
+        id: o.id,
+        text: o.matchText || "",
+      }));
+      return [...rightSide].sort(() => Math.random() - 0.5);
+    }
+    return [];
+  });
+
+  // We also need to initialize matchedPairs and orderedItems based on the shuffled/initial state
+  // For ORDER: orderedItems starts as the shuffled ID order
+  // For MATCHING: matchedPairs starts as the shuffled Right Side ID order
+
+  // We can use another state initialized lazily, OR just use useEffect to set them ONCE if we didn't want to complex init.
+  // Better: Helper function for initial state
+
+  const [orderedItems, setOrderedItems] = useState<string[]>(() => {
+    if (question.type === "ORDER") {
+      return shuffledOptions.map((o) => o.id);
+    }
+    return [];
+  });
+
+  const [matchedPairs, setMatchedPairs] = useState<string[]>(() => {
+    if (question.type === "MATCHING") {
+      return rightSideMatches.map((r) => r.id);
+    }
+    return [];
+  });
+
+  // No useEffect needed for state reset or shuffling! simpler.
+
+  const sensors = useSensors(
+    useSensor(PointerSensor),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    })
+  );
+
+  function handleDragEndOrder(event: DragEndEvent) {
+    const { active, over } = event;
+    if (active.id !== over?.id) {
+      setOrderedItems((items) => {
+        const oldIndex = items.indexOf(active.id as string);
+        const newIndex = items.indexOf(over?.id as string);
+        return arrayMove(items, oldIndex, newIndex);
+      });
+    }
+  }
+
+  function handleDragEndMatching(event: DragEndEvent) {
+    const { active, over } = event;
+    if (active.id !== over?.id) {
+      setMatchedPairs((items) => {
+        const oldIndex = items.indexOf(active.id as string);
+        const newIndex = items.indexOf(over?.id as string);
+        const newRightSide = arrayMove(rightSideMatches, oldIndex, newIndex);
+        setRightSideMatches(newRightSide);
+        return newRightSide.map((i) => i.id);
+      });
+    }
+  }
+
+  function handleSubmit() {
+    let isCorrect = false;
+    const type = question.type || "MULTIPLE_CHOICE";
+
+    if (type === "MULTIPLE_CHOICE") {
+      const selectedOption = question.options.find(
+        (opt) => opt.id === selectedAnswer
+      );
+      isCorrect = selectedOption?.isCorrect || false;
+    } else if (type === "SELECT_ALL") {
+      const correctIds = question.options
+        .filter((o) => o.isCorrect)
+        .map((o) => o.id);
+      const selectedIds = selectedAnswers;
+      const missedCorrect = correctIds.some((id) => !selectedIds.includes(id));
+      const selectedIncorrect = selectedIds.some(
+        (id) => !correctIds.includes(id)
+      );
+      isCorrect =
+        !missedCorrect && !selectedIncorrect && selectedIds.length > 0;
+    } else if (type === "LIST_IT") {
+      const normalize = (s: string) => s.trim().toLowerCase();
+      const userVal = normalize(listAnswer);
+      isCorrect = question.options.some((o) => normalize(o.text) === userVal);
+    } else if (type === "ORDER") {
+      const correctOrderIds = question.options.map((o) => o.id);
+      isCorrect =
+        JSON.stringify(orderedItems) === JSON.stringify(correctOrderIds);
+    } else if (type === "MATCHING") {
+      isCorrect = question.options.every(
+        (opt, idx) => opt.id === matchedPairs[idx]
+      );
+    }
+
+    setIsAnswered(true);
+    setUserWasCorrect(isCorrect);
+    onAnswer(isCorrect);
+  }
+
+  const type = question.type || "MULTIPLE_CHOICE";
+
+  return (
+    <>
+      <p className="text-lg font-medium">{question.question}</p>
+
+      {question.imageKey && (
+        <div className="rounded-lg overflow-hidden border">
+          <QuestionImage imageKey={question.imageKey} />
+        </div>
+      )}
+
+      {type === "MULTIPLE_CHOICE" && (
         <RadioGroup
           value={selectedAnswer}
           onValueChange={setSelectedAnswer}
@@ -213,7 +374,8 @@ export function QuizTaker({
                 isAnswered &&
                   !option.isCorrect &&
                   selectedAnswer === option.id &&
-                  "border-red-500 bg-red-50 dark:bg-red-900/20"
+                  "border-red-500 bg-red-50 dark:bg-red-900/20",
+                !isAnswered && selectedAnswer === option.id && "border-primary"
               )}
             >
               <RadioGroupItem value={option.id} id={option.id} />
@@ -231,37 +393,188 @@ export function QuizTaker({
             </div>
           ))}
         </RadioGroup>
+      )}
 
-        {/* Explanation Display */}
-        {isAnswered && !answers[currentQuestion] && question.explanation && (
-          <div className="bg-muted p-4 rounded-lg text-sm">
-            <span className="font-semibold block mb-1">Explanation:</span>
-            {question.explanation}
-          </div>
-        )}
+      {type === "SELECT_ALL" && (
+        <div className="space-y-2">
+          {shuffledOptions.map((option) => {
+            const isSelected = selectedAnswers.includes(option.id);
+            return (
+              <div
+                key={option.id}
+                className={cn(
+                  "flex items-center space-x-2 p-4 rounded-lg border-2 transition-colors cursor-pointer",
+                  isAnswered &&
+                    option.isCorrect &&
+                    "border-green-500 bg-green-50 dark:bg-green-900/20",
+                  isAnswered &&
+                    !option.isCorrect &&
+                    isSelected &&
+                    "border-red-500 bg-red-50 dark:bg-red-900/20",
+                  !isAnswered && isSelected && "border-primary"
+                )}
+                onClick={() => {
+                  if (isAnswered) return;
+                  if (isSelected)
+                    setSelectedAnswers((prev) =>
+                      prev.filter((id) => id !== option.id)
+                    );
+                  else setSelectedAnswers((prev) => [...prev, option.id]);
+                }}
+              >
+                <Checkbox checked={isSelected} />
+                <Label className="flex-1 cursor-pointer">{option.text}</Label>
+                {isAnswered && option.isCorrect && (
+                  <CheckCircle className="size-5 text-green-600" />
+                )}
+                {isAnswered && !option.isCorrect && isSelected && (
+                  <XCircle className="size-5 text-red-600" />
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
 
-        {!isAnswered ? (
-          <Button
-            onClick={handleSubmitAnswer}
-            disabled={!selectedAnswer}
-            className="w-full"
+      {type === "LIST_IT" && (
+        <div className="space-y-4">
+          <Input
+            placeholder="Type your answer..."
+            value={listAnswer}
+            onChange={(e) => setListAnswer(e.target.value)}
+            disabled={isAnswered}
+            className={cn(
+              isAnswered && userWasCorrect && "border-green-500 bg-green-50",
+              isAnswered && !userWasCorrect && "border-red-500 bg-red-50"
+            )}
+          />
+          {isAnswered && !userWasCorrect && (
+            <p className="text-sm text-muted-foreground">
+              Possible answers: {question.options.map((o) => o.text).join(", ")}
+            </p>
+          )}
+        </div>
+      )}
+
+      {type === "ORDER" && (
+        <DndContext
+          sensors={sensors}
+          collisionDetection={closestCenter}
+          onDragEnd={handleDragEndOrder}
+        >
+          <SortableContext
+            items={orderedItems}
+            strategy={verticalListSortingStrategy}
           >
-            Submit Answer
-          </Button>
-        ) : (
-          <Button onClick={handleNext} className="w-full">
-            {isLastQuestion ? "Finish Quiz" : "Next Question"}
-          </Button>
-        )}
-      </CardContent>
-    </Card>
+            <div className="space-y-2">
+              {orderedItems.map((id) => {
+                const opt = question.options.find((o) => o.id === id);
+                if (!opt) return null;
+                return (
+                  <SortableItem
+                    key={id}
+                    id={id}
+                    text={opt.text}
+                    disabled={isAnswered}
+                  />
+                );
+              })}
+            </div>
+          </SortableContext>
+        </DndContext>
+      )}
+
+      {type === "MATCHING" && (
+        <div className="grid grid-cols-2 gap-4">
+          <div className="space-y-2">
+            {question.options.map((opt) => (
+              <div
+                key={opt.id}
+                className="h-14 p-2 flex items-center justify-center border rounded-md bg-muted/50 font-medium text-sm text-center"
+              >
+                {opt.text}
+              </div>
+            ))}
+          </div>
+
+          <div className="space-y-2">
+            <DndContext
+              sensors={sensors}
+              collisionDetection={closestCenter}
+              onDragEnd={handleDragEndMatching}
+            >
+              <SortableContext
+                items={matchedPairs}
+                strategy={verticalListSortingStrategy}
+              >
+                {rightSideMatches.map((item) => (
+                  <SortableItem
+                    key={item.id}
+                    id={item.id}
+                    text={item.text}
+                    disabled={isAnswered}
+                  />
+                ))}
+              </SortableContext>
+            </DndContext>
+          </div>
+        </div>
+      )}
+
+      {isAnswered && !userWasCorrect && question.explanation && (
+        <div className="bg-muted p-4 rounded-lg text-sm">
+          <span className="font-semibold block mb-1">Explanation:</span>
+          {question.explanation}
+        </div>
+      )}
+
+      {!isAnswered ? (
+        <Button
+          onClick={handleSubmit}
+          disabled={
+            (type === "MULTIPLE_CHOICE" && !selectedAnswer) ||
+            (type === "LIST_IT" && !listAnswer) ||
+            (type === "SELECT_ALL" && selectedAnswers.length === 0)
+          }
+          className="w-full"
+        >
+          Submit Answer
+        </Button>
+      ) : (
+        <Button onClick={onNext} className="w-full">
+          {isLastQuestion ? "Finish Quiz" : "Next Question"}
+        </Button>
+      )}
+    </>
   );
 }
 
-// Helper component to display the question image
+// Helper: Sortable Item
+function SortableItem(props: { id: string; text: string; disabled?: boolean }) {
+  const { attributes, listeners, setNodeRef, transform, transition } =
+    useSortable({ id: props.id, disabled: props.disabled });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+  };
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={style}
+      {...attributes}
+      {...listeners}
+      className="h-14 p-2 flex items-center gap-2 border rounded-md bg-background hover:bg-muted cursor-move touch-none"
+    >
+      <GripVertical className="size-4 text-muted-foreground shrink-0" />
+      <span className="text-sm font-medium line-clamp-2">{props.text}</span>
+    </div>
+  );
+}
+
 function QuestionImage({ imageKey }: { imageKey: string }) {
   const imageUrl = useConstructUrl(imageKey);
-
   return (
     <div className="relative w-full">
       <Image

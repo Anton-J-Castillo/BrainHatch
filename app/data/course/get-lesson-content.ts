@@ -41,6 +41,7 @@ export async function getLessonContent(lessonId: string) {
         select: {
           completed: true,
           lessonId: true,
+          score: true, // Add score
         },
       },
       Chapter: {
@@ -64,6 +65,7 @@ export async function getLessonContent(lessonId: string) {
                 select: {
                   id: true,
                   text: true,
+                  matchText: true, // Add matchText
                   isCorrect: true,
                   position: true,
                 },

@@ -148,8 +148,10 @@ export function LessonForm({ chapterId, data, courseId }: iAppProps) {
               question: q.question,
               imageKey: q.imageKey,
               explanation: q.explanation, // Pass explanation
+              type: q.type, // Pass type
               options: q.options.map((o) => ({
                 text: o.text,
+                matchText: o.matchText, // Pass matchText
                 isCorrect: o.isCorrect,
               })),
             }))

@@ -109,9 +109,11 @@ export async function saveQuiz(
   questions: Array<{
     question: string;
     imageKey?: string;
-    explanation?: string; // Add optional explanation
+    explanation?: string;
+    type: "MULTIPLE_CHOICE" | "SELECT_ALL" | "LIST_IT" | "MATCHING" | "ORDER"; // Add type
     options: Array<{
       text: string;
+      matchText?: string;
       isCorrect: boolean;
     }>;
   }>
@@ -132,11 +134,13 @@ export async function saveQuiz(
           create: questions.map((q, index) => ({
             question: q.question,
             imageKey: q.imageKey,
-            explanation: q.explanation, // Save explanation
+            explanation: q.explanation,
+            type: q.type, // Save type
             position: index,
             options: {
               create: q.options.map((opt, optIndex) => ({
                 text: opt.text,
+                matchText: opt.matchText, // Save matchText
                 isCorrect: opt.isCorrect,
                 position: optIndex,
               })),
