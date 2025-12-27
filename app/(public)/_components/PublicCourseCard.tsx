@@ -4,6 +4,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useConstructUrl } from "@/hooks/use-construct-url";
+import { cn } from "@/lib/utils";
 import { DollarSign, School, TimerIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -18,12 +19,28 @@ export function PublicCourseCard({ data }: iAppProps) {
     <Card className="group relative py-0 gap-0">
       <div className="absolute top-2 right-2 z-10 flex gap-2">
         <Badge
-          variant={data.type === "USER_MADE" ? "secondary" : "default"}
-          className="shrink-0"
+          className={cn(
+            "shrink-0",
+            data.type === "USER_MADE"
+              ? "bg-blue-600 hover:bg-blue-700 text-white border-transparent"
+              : "bg-purple-600 hover:bg-purple-700 text-white border-transparent"
+          )}
         >
           {data.type === "USER_MADE" ? "Community" : "Original"}
         </Badge>
-        <Badge>{data.level}</Badge>
+        <Badge
+          className={cn(
+            "shrink-0",
+            data.level === "Beginner" &&
+              "bg-green-600 hover:bg-green-700 text-white border-transparent",
+            data.level === "Intermediate" &&
+              "bg-orange-600 hover:bg-orange-700 text-white border-transparent",
+            data.level === "Advanced" &&
+              "bg-red-600 hover:bg-red-700 text-white border-transparent"
+          )}
+        >
+          {data.level}
+        </Badge>
       </div>
 
       <Image

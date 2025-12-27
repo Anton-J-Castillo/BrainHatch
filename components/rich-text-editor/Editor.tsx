@@ -5,7 +5,6 @@ import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import TextAlign from "@tiptap/extension-text-align";
 import { TextStyle } from "@tiptap/extension-text-style";
-import Link from "@tiptap/extension-link";
 import { AlignableYoutube } from "@/lib/extensions/AlignableYoutube";
 import { Color } from "@tiptap/extension-color";
 import { Menubar } from "./Menubar";
