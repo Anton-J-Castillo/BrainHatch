@@ -127,6 +127,23 @@ export default async function SlugPage({ params }: { params: Params }) {
           </div>
 
           <div className="flex flex-wrap gap-3">
+            {course.type === "USER_MADE" && course.user && (
+              <Badge
+                variant="secondary"
+                className="flex items-center gap-1.5 px-3 py-1 rounded-full border-primary/20 bg-primary/5"
+              >
+                <div className="relative size-4 rounded-full overflow-hidden border border-primary/20">
+                  <img
+                    src={course.user.image ?? "/default-avatar.png"}
+                    alt={course.user.name ?? "Author"}
+                    className="size-full object-cover"
+                  />
+                </div>
+                <span className="text-xs font-medium text-primary">
+                  By {course.user.name}
+                </span>
+              </Badge>
+            )}
             <Badge className="flex items-center gap-1 px-3 py-1">
               <IconChartBar className="size-4" />
               <span>{course.level}</span>

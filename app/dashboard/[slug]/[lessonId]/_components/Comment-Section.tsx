@@ -16,22 +16,44 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { formatDistanceToNow } from "date-fns";
-import { MessageSquare, Reply, Trash2 } from "lucide-react";
-import { createComment, deleteComment } from "../actions";
+import {
+  MessageSquare,
+  Reply,
+  Trash2,
+  ThumbsUp,
+  ThumbsDown,
+  Pin,
+  PinOff,
+} from "lucide-react";
+import {
+  createComment,
+  deleteComment,
+  toggleLikeComment,
+  toggleDislikeComment,
+  togglePinComment,
+} from "../actions";
 import { toast } from "sonner";
+import { cn } from "@/lib/utils";
 
 interface Comment {
   id: string;
   content: string;
+  isPinned: boolean;
   createdAt: Date;
   user: {
     id: string;
     name: string | null;
     image: string | null;
-    email: string | null; 
-    role?: string | null; // allow null now
+    email: string | null;
+    role?: string | null;
   };
   replies?: Comment[];
+  _count: {
+    likes: number;
+    dislikes: number;
+  };
+  likes?: { userId: string }[];
+  dislikes?: { userId: string }[];
 }
 
 interface CommentSectionProps {
@@ -39,9 +61,16 @@ interface CommentSectionProps {
   comments: Comment[];
   currentUserId: string;
   isAdmin: boolean;
+  isCreator: boolean;
 }
 
-export function CommentSection({ lessonId, comments, currentUserId, isAdmin }: CommentSectionProps) {
+export function CommentSection({
+  lessonId,
+  comments,
+  currentUserId,
+  isAdmin,
+  isCreator,
+}: CommentSectionProps) {
   const [newComment, setNewComment] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -69,7 +98,6 @@ export function CommentSection({ lessonId, comments, currentUserId, isAdmin }: C
         <span className="text-muted-foreground">({comments.length})</span>
       </div>
 
-      {/* New Comment Form */}
       <form onSubmit={handleSubmit} className="space-y-4">
         <Textarea
           placeholder="Ask a question or share your thoughts..."
@@ -82,7 +110,6 @@ export function CommentSection({ lessonId, comments, currentUserId, isAdmin }: C
         </Button>
       </form>
 
-      {/* Comments List */}
       <div className="space-y-6">
         {comments.length === 0 ? (
           <p className="text-center text-muted-foreground py-8">
@@ -96,6 +123,7 @@ export function CommentSection({ lessonId, comments, currentUserId, isAdmin }: C
               lessonId={lessonId}
               currentUserId={currentUserId}
               isAdmin={isAdmin}
+              isCreator={isCreator}
             />
           ))
         )}
@@ -109,12 +137,14 @@ function CommentItem({
   lessonId,
   currentUserId,
   isAdmin,
+  isCreator,
   isReply = false,
 }: {
   comment: Comment;
   lessonId: string;
   currentUserId: string;
   isAdmin: boolean;
+  isCreator: boolean;
   isReply?: boolean;
 }) {
   const [showReplyForm, setShowReplyForm] = useState(false);
@@ -122,7 +152,12 @@ function CommentItem({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  const canDelete = isAdmin || comment.user.id === currentUserId;
+  const canDelete = isAdmin || isCreator || comment.user.id === currentUserId;
+  const canModerate = isAdmin || isCreator;
+  const hasLiked = comment.likes?.some((l: any) => l.userId === currentUserId);
+  const hasDisliked = comment.dislikes?.some(
+    (d: any) => d.userId === currentUserId
+  );
 
   async function handleReply(e: React.FormEvent) {
     e.preventDefault();
@@ -153,42 +188,141 @@ function CommentItem({
     }
   }
 
+  async function handleLike() {
+    try {
+      await toggleLikeComment(comment.id);
+    } catch {
+      toast.error("Failed to like comment");
+    }
+  }
+
+  async function handleDislike() {
+    try {
+      await toggleDislikeComment(comment.id);
+    } catch {
+      toast.error("Failed to dislike comment");
+    }
+  }
+
+  async function handleTogglePin() {
+    try {
+      await togglePinComment(comment.id);
+      toast.success(comment.isPinned ? "Comment unpinned" : "Comment pinned");
+    } catch {
+      toast.error("Failed to update pin status");
+    }
+  }
+
   return (
-    <div className={`space-y-3 ${isReply ? "ml-12" : ""}`}>
+    <div
+      className={cn(
+        "space-y-3 transition-colors duration-200 p-4 rounded-xl",
+        isReply
+          ? "ml-12 border-l-2 border-muted/30"
+          : "bg-card/50 border border-border/50",
+        comment.isPinned && "bg-primary/5 border-primary/20"
+      )}
+    >
       <div className="flex gap-3">
-        <Avatar>
+        <Avatar className="size-8">
           <AvatarImage src={comment.user.image || undefined} />
-          <AvatarFallback>
+          <AvatarFallback className="text-xs">
             {comment.user.name?.[0]?.toUpperCase() || "U"}
           </AvatarFallback>
         </Avatar>
 
         <div className="flex-1 space-y-2">
-          <div className="flex items-center gap-2">
-          <span className="font-semibold">
-            {comment.user.name || comment.user.email?.split('@')[0] || "Anonymous"}
-
-            {comment.user.role === "admin" && (
-              <span className="ml-2 px-1.5 py-0.5 text-xs font-medium text-white bg-red-500 rounded">
-                Admin
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <span className="font-semibold text-sm">
+                {comment.user.name ||
+                  comment.user.email?.split("@")[0] ||
+                  "Anonymous"}
+                {comment.user.role === "admin" && (
+                  <span className="ml-2 px-1.5 py-0.5 text-[10px] font-bold text-white bg-primary rounded uppercase tracking-wider">
+                    Staff
+                  </span>
+                )}
+                {comment.isPinned && (
+                  <span className="ml-2 inline-flex items-center gap-1 text-[10px] font-bold text-primary uppercase tracking-wider">
+                    <Pin className="size-3 fill-current" />
+                    Pinned
+                  </span>
+                )}
               </span>
+              <span className="text-[10px] text-muted-foreground uppercase tracking-tight">
+                {formatDistanceToNow(new Date(comment.createdAt), {
+                  addSuffix: true,
+                })}
+              </span>
+            </div>
+
+            {canModerate && !isReply && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className={cn(
+                  "h-8 px-2 text-muted-foreground hover:text-primary",
+                  comment.isPinned && "text-primary"
+                )}
+                onClick={handleTogglePin}
+              >
+                {comment.isPinned ? (
+                  <PinOff className="size-3.5" />
+                ) : (
+                  <Pin className="size-3.5" />
+                )}
+              </Button>
             )}
-          </span>
-          <span className="text-sm text-muted-foreground">
-            {formatDistanceToNow(new Date(comment.createdAt), { addSuffix: true })}
-          </span>
           </div>
 
-          <p className="text-sm">{comment.content}</p>
+          <p className="text-sm leading-relaxed">{comment.content}</p>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-4">
+            <div className="flex items-center border rounded-full bg-muted/30 hover:bg-muted/50 transition-colors overflow-hidden h-8">
+              <button
+                onClick={handleLike}
+                className={cn(
+                  "flex items-center gap-1 px-3 h-full transition-colors",
+                  hasLiked
+                    ? "text-primary bg-primary/10"
+                    : "text-muted-foreground"
+                )}
+              >
+                <ThumbsUp
+                  className={cn("size-3.5", hasLiked && "fill-current")}
+                />
+                <span className="text-xs font-medium">
+                  {comment._count.likes}
+                </span>
+              </button>
+              <div className="w-px h-3 bg-border" />
+              <button
+                onClick={handleDislike}
+                className={cn(
+                  "flex items-center gap-1 px-3 h-full transition-colors",
+                  hasDisliked
+                    ? "text-destructive bg-destructive/10"
+                    : "text-muted-foreground"
+                )}
+              >
+                <ThumbsDown
+                  className={cn("size-3.5", hasDisliked && "fill-current")}
+                />
+                <span className="text-xs font-medium">
+                  {comment._count.dislikes}
+                </span>
+              </button>
+            </div>
+
             {!isReply && (
               <Button
                 variant="ghost"
                 size="sm"
+                className="h-8 px-2 text-muted-foreground hover:text-foreground"
                 onClick={() => setShowReplyForm(!showReplyForm)}
               >
-                <Reply className="size-3 mr-1" />
+                <Reply className="size-3.5 mr-1.5" />
                 Reply
               </Button>
             )}
@@ -196,8 +330,13 @@ function CommentItem({
             {canDelete && (
               <AlertDialog>
                 <AlertDialogTrigger asChild>
-                  <Button variant="ghost" size="sm" disabled={isDeleting}>
-                    <Trash2 className="size-3 mr-1" />
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-8 px-2 text-muted-foreground hover:text-destructive"
+                    disabled={isDeleting}
+                  >
+                    <Trash2 className="size-3.5 mr-1.5" />
                     Delete
                   </Button>
                 </AlertDialogTrigger>
@@ -205,10 +344,13 @@ function CommentItem({
                   <AlertDialogHeader>
                     <AlertDialogTitle>Delete Comment</AlertDialogTitle>
                     <AlertDialogDescription>
-                      Are you sure you want to delete this comment? This action cannot be undone.
+                      Are you sure you want to delete this comment? This action
+                      cannot be undone.
                       {comment.replies && comment.replies.length > 0 && (
                         <span className="block mt-2 font-semibold text-destructive">
-                          Warning: This will also delete {comment.replies.length} {comment.replies.length === 1 ? 'reply' : 'replies'}.
+                          Warning: This will also delete{" "}
+                          {comment.replies.length}{" "}
+                          {comment.replies.length === 1 ? "reply" : "replies"}.
                         </span>
                       )}
                     </AlertDialogDescription>
@@ -227,17 +369,24 @@ function CommentItem({
             )}
           </div>
 
-          {/* Reply Form */}
           {showReplyForm && (
-            <form onSubmit={handleReply} className="space-y-2 mt-3">
+            <form
+              onSubmit={handleReply}
+              className="space-y-2 mt-4 bg-muted/20 p-3 rounded-lg border border-border/50"
+            >
               <Textarea
                 placeholder="Write a reply..."
                 value={replyContent}
                 onChange={(e) => setReplyContent(e.target.value)}
                 rows={2}
+                className="bg-background"
               />
               <div className="flex gap-2">
-                <Button type="submit" size="sm" disabled={isSubmitting || !replyContent.trim()}>
+                <Button
+                  type="submit"
+                  size="sm"
+                  disabled={isSubmitting || !replyContent.trim()}
+                >
                   {isSubmitting ? "Posting..." : "Reply"}
                 </Button>
                 <Button
@@ -254,21 +403,19 @@ function CommentItem({
         </div>
       </div>
 
-      {/* Replies */}
-      {comment.replies && comment.replies.length > 0 && (
-        <div className="space-y-3">
-          {comment.replies.map((reply) => (
-            <CommentItem
-              key={reply.id}
-              comment={reply}
-              lessonId={lessonId}
-              currentUserId={currentUserId}
-              isAdmin={isAdmin}
-              isReply
-            />
-          ))}
-        </div>
-      )}
+      <div className="space-y-3 mt-4">
+        {comment.replies.map((reply) => (
+          <CommentItem
+            key={reply.id}
+            comment={reply}
+            lessonId={lessonId}
+            currentUserId={currentUserId}
+            isAdmin={isAdmin}
+            isCreator={isCreator}
+            isReply
+          />
+        ))}
+      </div>
     </div>
   );
 }

@@ -27,6 +27,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { tryCatch } from "@/hooks/try-catch";
 import { lessonSchema, LessonSchemaType } from "@/lib/zodSchemas";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -76,6 +77,8 @@ export function LessonForm({ chapterId, data, courseId }: iAppProps) {
         : undefined,
       videoKey: data.videoKey ?? undefined,
       thumbnailKey: data.thumbnailKey ?? undefined,
+      videoUrl: data.videoUrl ?? "",
+      videoSource: (data.videoSource as "UPLOAD" | "YOUTUBE") || "UPLOAD",
     },
   });
 
@@ -267,17 +270,70 @@ export function LessonForm({ chapterId, data, courseId }: iAppProps) {
 
                   <FormField
                     control={form.control}
-                    name="videoKey"
+                    name="videoSource"
                     render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Video File</FormLabel>
-                        <FormControl>
-                          <Uploader
-                            onChange={field.onChange}
-                            value={field.value}
-                            fileTypeAccepted="video"
-                          />
-                        </FormControl>
+                      <FormItem className="space-y-4">
+                        <FormLabel>Video Source</FormLabel>
+                        <Tabs
+                          value={field.value}
+                          onValueChange={field.onChange}
+                          className="w-full"
+                        >
+                          <TabsList className="grid w-full grid-cols-2">
+                            <TabsTrigger value="UPLOAD">
+                              Local Upload (S3)
+                            </TabsTrigger>
+                            <TabsTrigger value="YOUTUBE">
+                              YouTube Link
+                            </TabsTrigger>
+                          </TabsList>
+                          <TabsContent
+                            value="UPLOAD"
+                            className="space-y-4 mt-4"
+                          >
+                            <FormField
+                              control={form.control}
+                              name="videoKey"
+                              render={({ field: videoField }) => (
+                                <FormItem>
+                                  <FormLabel>Video File</FormLabel>
+                                  <FormControl>
+                                    <Uploader
+                                      onChange={videoField.onChange}
+                                      value={videoField.value}
+                                      fileTypeAccepted="video"
+                                    />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                          </TabsContent>
+                          <TabsContent
+                            value="YOUTUBE"
+                            className="space-y-4 mt-4"
+                          >
+                            <FormField
+                              control={form.control}
+                              name="videoUrl"
+                              render={({ field: urlField }) => (
+                                <FormItem>
+                                  <FormLabel>YouTube URL</FormLabel>
+                                  <FormControl>
+                                    <Input
+                                      placeholder="https://www.youtube.com/watch?v=..."
+                                      {...urlField}
+                                    />
+                                  </FormControl>
+                                  <p className="text-xs text-muted-foreground">
+                                    Paste the full YouTube video URL here.
+                                  </p>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                          </TabsContent>
+                        </Tabs>
                         <FormMessage />
                       </FormItem>
                     )}

@@ -93,6 +93,8 @@ export const lessonSchema = z.object({
   type: z.enum(["VIDEO", "QUIZ", "READING"]).catch("VIDEO"), // Add this
   thumbnailKey: z.string().optional(),
   videoKey: z.string().optional(),
+  videoUrl: z.string().url().or(z.literal("")).optional(),
+  videoSource: z.enum(["UPLOAD", "YOUTUBE"]).default("UPLOAD"),
 });
 
 export const quizQuestionSchema = z.object({

@@ -33,7 +33,16 @@ export async function updateLesson(
         type: result.data.type,
         thumbnailKey:
           result.data.type === "VIDEO" ? result.data.thumbnailKey : null,
-        videoKey: result.data.type === "VIDEO" ? result.data.videoKey : null,
+        videoKey:
+          result.data.type === "VIDEO" && result.data.videoSource === "UPLOAD"
+            ? result.data.videoKey
+            : null,
+        videoUrl:
+          result.data.type === "VIDEO" && result.data.videoSource === "YOUTUBE"
+            ? result.data.videoUrl
+            : null,
+        videoSource:
+          result.data.type === "VIDEO" ? result.data.videoSource : "UPLOAD",
         lessonNumber: result.data.lessonNumber || null,
       },
     });

@@ -109,7 +109,7 @@ export async function createComment(
   return comment;
 }
 
-export async function getComments(lessonId: string) {
+export async function getComments(lessonId: string, userId?: string) {
   const comments = await prisma.comment.findMany({
     where: {
       lessonId,
@@ -125,6 +125,22 @@ export async function getComments(lessonId: string) {
           role: true,
         },
       },
+      _count: {
+        select: {
+          likes: true,
+          dislikes: true,
+        },
+      },
+      likes: userId
+        ? {
+            where: { userId },
+          }
+        : false,
+      dislikes: userId
+        ? {
+            where: { userId },
+          }
+        : false,
       replies: {
         include: {
           user: {
@@ -132,22 +148,161 @@ export async function getComments(lessonId: string) {
               id: true,
               name: true,
               image: true,
-              email: true, // Add this line
+              email: true,
               role: true,
             },
           },
+          _count: {
+            select: {
+              likes: true,
+              dislikes: true,
+            },
+          },
+          likes: userId
+            ? {
+                where: { userId },
+              }
+            : false,
+          dislikes: userId
+            ? {
+                where: { userId },
+              }
+            : false,
         },
         orderBy: {
           createdAt: "asc",
         },
       },
     },
-    orderBy: {
-      createdAt: "desc",
-    },
+    orderBy: [{ isPinned: "desc" }, { createdAt: "desc" }],
   });
 
   return comments;
+}
+
+export async function toggleLikeComment(commentId: string) {
+  const session = await auth.api.getSession({
+    headers: await headers(),
+  });
+
+  if (!session) throw new Error("Unauthorized");
+
+  const existingLike = await prisma.commentLike.findUnique({
+    where: {
+      commentId_userId: {
+        commentId,
+        userId: session.user.id,
+      },
+    },
+  });
+
+  if (existingLike) {
+    await prisma.commentLike.delete({
+      where: {
+        id: existingLike.id,
+      },
+    });
+  } else {
+    // Remove dislike if it exists
+    await prisma.commentDislike.deleteMany({
+      where: {
+        commentId,
+        userId: session.user.id,
+      },
+    });
+
+    await prisma.commentLike.create({
+      data: {
+        commentId,
+        userId: session.user.id,
+      },
+    });
+  }
+
+  revalidatePath(`/dashboard/[slug]/[lessonId]`);
+}
+
+export async function toggleDislikeComment(commentId: string) {
+  const session = await auth.api.getSession({
+    headers: await headers(),
+  });
+
+  if (!session) throw new Error("Unauthorized");
+
+  const existingDislike = await prisma.commentDislike.findUnique({
+    where: {
+      commentId_userId: {
+        commentId,
+        userId: session.user.id,
+      },
+    },
+  });
+
+  if (existingDislike) {
+    await prisma.commentDislike.delete({
+      where: {
+        id: existingDislike.id,
+      },
+    });
+  } else {
+    // Remove like if it exists
+    await prisma.commentLike.deleteMany({
+      where: {
+        commentId,
+        userId: session.user.id,
+      },
+    });
+
+    await prisma.commentDislike.create({
+      data: {
+        commentId,
+        userId: session.user.id,
+      },
+    });
+  }
+
+  revalidatePath(`/dashboard/[slug]/[lessonId]`);
+}
+
+export async function togglePinComment(commentId: string) {
+  const session = await auth.api.getSession({
+    headers: await headers(),
+  });
+
+  if (!session) throw new Error("Unauthorized");
+
+  const comment = await prisma.comment.findUnique({
+    where: { id: commentId },
+    include: {
+      lesson: {
+        include: {
+          Chapter: {
+            include: {
+              Course: true,
+            },
+          },
+        },
+      },
+    },
+  });
+
+  if (!comment) throw new Error("Comment not found");
+
+  const isAdmin = session.user.role === "admin";
+  const isCreator = comment.lesson.Chapter.Course.userId === session.user.id;
+
+  if (!isAdmin && !isCreator) {
+    throw new Error("Unauthorized to pin comments");
+  }
+
+  await prisma.comment.update({
+    where: { id: commentId },
+    data: {
+      isPinned: !comment.isPinned,
+    },
+  });
+
+  revalidatePath(`/dashboard/[slug]/[lessonId]`);
 }
 
 export async function deleteComment(commentId: string) {
@@ -161,17 +316,29 @@ export async function deleteComment(commentId: string) {
 
   const comment = await prisma.comment.findUnique({
     where: { id: commentId },
+    include: {
+      lesson: {
+        include: {
+          Chapter: {
+            include: {
+              Course: true,
+            },
+          },
+        },
+      },
+    },
   });
 
   if (!comment) {
     throw new Error("Comment not found");
   }
 
-  // Allow deletion if user is admin OR comment owner
+  // Allow deletion if user is admin OR comment owner OR course creator
   const isAdmin = session.user.role === "admin";
   const isOwner = comment.userId === session.user.id;
+  const isCreator = comment.lesson.Chapter.Course.userId === session.user.id;
 
-  if (!isAdmin && !isOwner) {
+  if (!isAdmin && !isOwner && !isCreator) {
     throw new Error("Unauthorized");
   }
 

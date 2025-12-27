@@ -17,6 +17,8 @@ export async function getLessonContent(lessonId: string) {
       type: true, // Make sure this line exists
       thumbnailKey: true,
       videoKey: true,
+      videoUrl: true,
+      videoSource: true,
       position: true,
       lessonProgress: {
         where: {
@@ -33,6 +35,7 @@ export async function getLessonContent(lessonId: string) {
           Course: {
             select: {
               slug: true,
+              userId: true,
             },
           },
         },

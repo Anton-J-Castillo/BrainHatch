@@ -37,6 +37,8 @@ model User {
   sessions         Session[]
   canCreateCourses Boolean           @default(false)
   creatorApplication CreatorApplication?
+  commentLikes     CommentLike[]
+  commentDislikes  CommentDislike[]
 
   @@map("user")
 }
@@ -126,6 +128,8 @@ model Lesson {
   description    String?
   thumbnailKey   String?
   videoKey       String?
+  videoUrl       String?
+  videoSource    VideoSource      @default(UPLOAD)
   createdAt      DateTime         @default(now())
   updatedAt      DateTime         @updatedAt
   chapterId      String
@@ -186,6 +190,7 @@ model LessonProgress {
 model Comment {
   id        String    @id @default(cuid())
   content   String
+  isPinned  Boolean   @default(false)
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
   lessonId  String
@@ -195,10 +200,38 @@ model Comment {
   parent    Comment?  @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
   replies   Comment[] @relation("CommentReplies")
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  likes     CommentLike[]
+  dislikes  CommentDislike[]
 
   @@index([lessonId])
   @@index([userId])
   @@index([parentId])
+}
+
+model CommentLike {
+  id        String   @id @default(cuid())
+  commentId String
+  userId    String
+  createdAt DateTime @default(now())
+  comment   Comment  @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([commentId, userId])
+  @@index([commentId])
+  @@index([userId])
+}
+
+model CommentDislike {
+  id        String   @id @default(cuid())
+  commentId String
+  userId    String
+  createdAt DateTime @default(now())
+  comment   Comment  @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([commentId, userId])
+  @@index([commentId])
+  @@index([userId])
 }
 
 model Quiz {
@@ -419,4 +452,9 @@ enum ApplicationStatus {
   PENDING
   APPROVED
   REJECTED
+}
+
+enum VideoSource {
+  UPLOAD
+  YOUTUBE
 }

@@ -90,6 +90,12 @@ export async function getAllCourses(params: GetCoursesParams = {}) {
       duration: true,
       category: true,
       type: true,
+      user: {
+        select: {
+          name: true,
+          image: true,
+        },
+      },
     },
   });
 

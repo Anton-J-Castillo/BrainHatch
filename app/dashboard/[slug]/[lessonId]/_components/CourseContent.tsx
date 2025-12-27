@@ -13,173 +13,217 @@ import { useConfetti } from "@/hooks/use-confetti";
 import { QuizTaker } from "./QuizTaker";
 
 interface iAppProps {
-    data: LessonContentType,
-};
+  data: LessonContentType;
+}
 
 export function CourseContent({ data }: iAppProps) {
-    const [pending, startTransition] = useTransition();
-    const {triggerConfetti} = useConfetti();
+  const [pending, startTransition] = useTransition();
+  const { triggerConfetti } = useConfetti();
 
-    function VideoPlayer({
-        thumbnailKey,
-        videoKey,
-    }: {
-        thumbnailKey: string,
-        videoKey: string,
-    }) {
-        const videoUrl = useConstructUrl(videoKey);
-        const thumbnailUrl = useConstructUrl(thumbnailKey);
+  function VideoPlayer({
+    thumbnailKey,
+    videoKey,
+  }: {
+    thumbnailKey: string;
+    videoKey: string;
+  }) {
+    const videoUrl = useConstructUrl(videoKey);
+    const thumbnailUrl = useConstructUrl(thumbnailKey);
 
-        if(!videoKey) {
-            return (
-                <div className="aspect-video bg-muted rounded-lg flex flex-col items-center justify-center">
-                    <BookIcon className="size-16 text-primary mx-auto mb-4" />
-                    <p className="text-muted-foreground">This lesson does not have a video yet</p>
-                </div>
-            );
-        }
-
-        return (
-            <div className="aspect-video bg-black rounded-lg relative overflow-hidden">
-                <video className="w-full h-full object-cover" controls poster={thumbnailUrl}>
-                    <source src={videoUrl} type="video/mp4" />
-                    <source src={videoUrl} type="video/webm" />
-                    <source src={videoUrl} type="video/ogg" />
-                    Your browser does not support the video tag.
-                </video>
-            </div>
-        )
-    }
-
-    function onSubmit() {
-        startTransition(async () => {
-            const { data: result, error } = await tryCatch(markLessonComplete(data.id, data.Chapter.Course.slug));
-
-            if(error) {
-                toast.error('An unexpected error occured. Please try again.');
-                return;
-            }
-
-            if(result.status === 'success') {
-                toast.success(result.message);
-                triggerConfetti();
-            } else if (result.status === 'error') {
-                toast.error(result.message);
-            }
-        });
-    }
-
-     // Handle READING Type
-     if (data.type === 'READING') {
-        return (
-            <div className="flex flex-col bg-background">
-                
-                
-                <div className="px-6 py-6 space-y-6">
-                    <h1 className="text-3xl font-bold tracking-tight text-foreground">{data.title}</h1>
-                    
-                    {data.description ? (
-                        <div className="prose prose-lg dark:prose-invert max-w-none w-full">
-                            <RenderDescription json={JSON.parse(data.description)} />
-                        </div>
-                    ) : (
-                        <div className="aspect-video bg-muted rounded-lg flex flex-col items-center justify-center">
-                            <BookIcon className="size-16 text-primary mx-auto mb-4" />
-                            <p className="text-lg font-semibold">No Content Yet</p>
-                            <p className="text-muted-foreground">The instructor hasn&apos;t added reading material yet</p>
-                        </div>
-                    )}
-                </div>
-
-                <div className="px-6 py-4 border-b">
-                    {data.lessonProgress.length > 0 ? (
-                        <Button variant="outline" className="bg-green-500/10 text-green-500 hover:text-green-600">
-                            <CheckCircle className="size-4 mr-2 text-green-500" />
-                            Completed
-                        </Button>
-                    ): (
-                        <Button variant="outline" onClick={onSubmit} disabled={pending}>
-                            <CheckCircle className="size-4 mr-2 text-green-500" />
-                            Mark as Complete
-                        </Button>
-                    )}
-                </div>
-            </div>
-        );
-    }
-
-    // Handle Quiz Type
-    if (data.type === 'QUIZ') {
-        return (
-            <div className="flex flex-col bg-background">
-                <div className="px-6 py-4 border-b">
-                    {data.lessonProgress.length > 0 ? (
-                        <Button variant="outline" className="bg-green-500/10 text-green-500 hover:text-green-600">
-                            <CheckCircle className="size-4 mr-2 text-green-500" />
-                            Completed
-                        </Button>
-                    ): (
-                        <div className="text-sm text-muted-foreground">
-                            Complete the quiz to mark this lesson as done
-                        </div>
-                    )}
-                </div>
-
-                <div className="px-6 py-6 space-y-6">
-                    <div>
-                        <h1 className="text-3xl font-bold tracking-tight text-foreground mb-2">{data.title}</h1>
-                        {data.description && (
-                            <RenderDescription json={JSON.parse(data.description)} />
-                        )}
-                    </div>
-
-                    {data.quiz && data.quiz.questions.length > 0 ? (
-                        <QuizTaker 
-                            questions={data.quiz.questions}
-                            onComplete={onSubmit}
-                        />
-                    ) : (
-                        <div className="aspect-video bg-muted rounded-lg flex flex-col items-center justify-center">
-                            <BookIcon className="size-16 text-primary mx-auto mb-4" />
-                            <p className="text-lg font-semibold">Quiz Not Ready</p>
-                            <p className="text-muted-foreground">The instructor hasnt added questions yet</p>
-                        </div>
-                    )}
-                </div>
-            </div>
-        );
-    }
-
-    console.log('Rendering VIDEO view');
-
-    // Original Video Lesson
-    return (
-        <div className="flex flex-col bg-background">
-            <div className="px-6 pt-6">
-                <VideoPlayer thumbnailKey={data.thumbnailKey ?? ""} videoKey={data.videoKey ?? ""} />
-            </div>
-
-            <div className="px-6 py-4 border-b">
-                {data.lessonProgress.length > 0 ? (
-                    <Button variant="outline" className="bg-green-500/10 text-green-500 hover:text-green-600">
-                        <CheckCircle className="size-4 mr-2 text-green-500" />
-                        Completed
-                    </Button>
-                ): (
-                    <Button variant="outline" onClick={onSubmit} disabled={pending}>
-                        <CheckCircle className="size-4 mr-2 text-green-500" />
-                        Mark as Complete
-                    </Button>
-                )}
-            </div>
-
-            <div className="px-6 py-6 space-y-3">
-                <h1 className="text-3xl font-bold tracking-tight text-foreground">{data.title}</h1>
-                
-                {data.description && (
-                    <RenderDescription json={JSON.parse(data.description)} />
-                )}
-            </div>
+    if (!videoKey) {
+      return (
+        <div className="aspect-video bg-muted rounded-lg flex flex-col items-center justify-center">
+          <BookIcon className="size-16 text-primary mx-auto mb-4" />
+          <p className="text-muted-foreground">
+            This lesson does not have a video yet
+          </p>
         </div>
-    )
+      );
+    }
+
+    return (
+      <div className="aspect-video bg-black rounded-lg relative overflow-hidden">
+        <video
+          className="w-full h-full object-cover"
+          controls
+          poster={thumbnailUrl}
+        >
+          <source src={videoUrl} type="video/mp4" />
+          <source src={videoUrl} type="video/webm" />
+          <source src={videoUrl} type="video/ogg" />
+          Your browser does not support the video tag.
+        </video>
+      </div>
+    );
+  }
+
+  function onSubmit() {
+    startTransition(async () => {
+      const { data: result, error } = await tryCatch(
+        markLessonComplete(data.id, data.Chapter.Course.slug)
+      );
+
+      if (error) {
+        toast.error("An unexpected error occured. Please try again.");
+        return;
+      }
+
+      if (result.status === "success") {
+        toast.success(result.message);
+        triggerConfetti();
+      } else if (result.status === "error") {
+        toast.error(result.message);
+      }
+    });
+  }
+
+  // Handle READING Type
+  if (data.type === "READING") {
+    return (
+      <div className="flex flex-col bg-background">
+        <div className="px-6 py-6 space-y-6">
+          <h1 className="text-3xl font-bold tracking-tight text-foreground">
+            {data.title}
+          </h1>
+
+          {data.description ? (
+            <div className="prose prose-lg dark:prose-invert max-w-none w-full">
+              <RenderDescription json={JSON.parse(data.description)} />
+            </div>
+          ) : (
+            <div className="aspect-video bg-muted rounded-lg flex flex-col items-center justify-center">
+              <BookIcon className="size-16 text-primary mx-auto mb-4" />
+              <p className="text-lg font-semibold">No Content Yet</p>
+              <p className="text-muted-foreground">
+                The instructor hasn&apos;t added reading material yet
+              </p>
+            </div>
+          )}
+        </div>
+
+        <div className="px-6 py-4 border-b">
+          {data.lessonProgress.length > 0 ? (
+            <Button
+              variant="outline"
+              className="bg-green-500/10 text-green-500 hover:text-green-600"
+            >
+              <CheckCircle className="size-4 mr-2 text-green-500" />
+              Completed
+            </Button>
+          ) : (
+            <Button variant="outline" onClick={onSubmit} disabled={pending}>
+              <CheckCircle className="size-4 mr-2 text-green-500" />
+              Mark as Complete
+            </Button>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // Handle Quiz Type
+  if (data.type === "QUIZ") {
+    return (
+      <div className="flex flex-col bg-background">
+        <div className="px-6 py-4 border-b">
+          {data.lessonProgress.length > 0 ? (
+            <Button
+              variant="outline"
+              className="bg-green-500/10 text-green-500 hover:text-green-600"
+            >
+              <CheckCircle className="size-4 mr-2 text-green-500" />
+              Completed
+            </Button>
+          ) : (
+            <div className="text-sm text-muted-foreground">
+              Complete the quiz to mark this lesson as done
+            </div>
+          )}
+        </div>
+
+        <div className="px-6 py-6 space-y-6">
+          <div>
+            <h1 className="text-3xl font-bold tracking-tight text-foreground mb-2">
+              {data.title}
+            </h1>
+            {data.description && (
+              <RenderDescription json={JSON.parse(data.description)} />
+            )}
+          </div>
+
+          {data.quiz && data.quiz.questions.length > 0 ? (
+            <QuizTaker questions={data.quiz.questions} onComplete={onSubmit} />
+          ) : (
+            <div className="aspect-video bg-muted rounded-lg flex flex-col items-center justify-center">
+              <BookIcon className="size-16 text-primary mx-auto mb-4" />
+              <p className="text-lg font-semibold">Quiz Not Ready</p>
+              <p className="text-muted-foreground">
+                The instructor hasnt added questions yet
+              </p>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  console.log("Rendering VIDEO view");
+
+  // Original Video Lesson
+  return (
+    <div className="flex flex-col bg-background">
+      <div className="px-6 pt-6">
+        {data.videoSource === "YOUTUBE" && data.videoUrl ? (
+          <div className="aspect-video bg-black rounded-lg relative overflow-hidden">
+            <iframe
+              src={`https://www.youtube.com/embed/${getYouTubeID(
+                data.videoUrl
+              )}`}
+              className="w-full h-full object-cover"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowFullScreen
+            />
+          </div>
+        ) : (
+          <VideoPlayer
+            thumbnailKey={data.thumbnailKey ?? ""}
+            videoKey={data.videoKey ?? ""}
+          />
+        )}
+      </div>
+
+      <div className="px-6 py-4 border-b">
+        {data.lessonProgress.length > 0 ? (
+          <Button
+            variant="outline"
+            className="bg-green-500/10 text-green-500 hover:text-green-600"
+          >
+            <CheckCircle className="size-4 mr-2 text-green-500" />
+            Completed
+          </Button>
+        ) : (
+          <Button variant="outline" onClick={onSubmit} disabled={pending}>
+            <CheckCircle className="size-4 mr-2 text-green-500" />
+            Mark as Complete
+          </Button>
+        )}
+      </div>
+
+      <div className="px-6 py-6 space-y-3">
+        <h1 className="text-3xl font-bold tracking-tight text-foreground">
+          {data.title}
+        </h1>
+
+        {data.description && (
+          <RenderDescription json={JSON.parse(data.description)} />
+        )}
+      </div>
+    </div>
+  );
+}
+
+function getYouTubeID(url: string) {
+  const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/;
+  const match = url.match(regExp);
+  return match && match[2].length === 11 ? match[2] : null;
 }
