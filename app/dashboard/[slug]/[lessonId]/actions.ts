@@ -45,6 +45,36 @@ export async function markLessonComplete(
   }
 }
 
+export async function unmarkLessonComplete(
+  lessonId: string,
+  slug: string
+): Promise<ApiResponse> {
+  const session = await requireUser();
+
+  try {
+    await prisma.lessonProgress.delete({
+      where: {
+        userId_lessonId: {
+          userId: session.id,
+          lessonId: lessonId,
+        },
+      },
+    });
+
+    revalidatePath(`/dashboard/${slug}`);
+
+    return {
+      status: "success",
+      message: "Progress updated",
+    };
+  } catch {
+    return {
+      status: "error",
+      message: "Failed to update progress",
+    };
+  }
+}
+
 export async function createComment(
   lessonId: string,
   content: string,

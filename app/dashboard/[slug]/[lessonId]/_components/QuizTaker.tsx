@@ -26,18 +26,29 @@ interface QuizQuestion {
 interface QuizTakerProps {
   questions: QuizQuestion[];
   onComplete: () => void;
+  onUncomplete: () => void;
+  isCompleted: boolean;
 }
 
-export function QuizTaker({ questions, onComplete }: QuizTakerProps) {
+export function QuizTaker({
+  questions,
+  onComplete,
+  onUncomplete,
+  isCompleted,
+}: QuizTakerProps) {
   const [currentQuestion, setCurrentQuestion] = useState(0);
   const [selectedAnswer, setSelectedAnswer] = useState<string>("");
   const [isAnswered, setIsAnswered] = useState(false);
-  const [score, setScore] = useState(0);
+  // Default score to max if completed, though exact score isn't persisted
+  const [score, setScore] = useState(isCompleted ? questions.length : 0);
   const [answers, setAnswers] = useState<Record<number, boolean>>({});
 
   const question = questions[currentQuestion];
   const isLastQuestion = currentQuestion === questions.length - 1;
   const allAnswered = Object.keys(answers).length === questions.length;
+
+  // Show results if all answered OR if lesson is already completed
+  const showResults = (allAnswered && isAnswered) || isCompleted;
 
   function handleSubmitAnswer() {
     const selectedOption = question.options.find(
@@ -78,8 +89,12 @@ export function QuizTaker({ questions, onComplete }: QuizTakerProps) {
     setShuffledOptions([...question.options].sort(() => Math.random() - 0.5));
   }, [question.options]);
 
-  if (allAnswered && isAnswered) {
-    const percentage = Math.round((score / questions.length) * 100);
+  if (showResults) {
+    // If isCompleted is true, assume 100% or use tracked score if available
+    // Since we don't persist score, we assume passing if 'isCompleted' is true
+    const percentage = isCompleted
+      ? 100
+      : Math.round((score / questions.length) * 100);
     const passed = percentage >= 70;
 
     return (
@@ -103,7 +118,9 @@ export function QuizTaker({ questions, onComplete }: QuizTakerProps) {
             )}
             <h2 className="text-3xl font-bold mb-2">{percentage}%</h2>
             <p className="text-muted-foreground">
-              You scored {score} out of {questions.length}
+              {isCompleted
+                ? "You have already completed this quiz."
+                : `You scored ${score} out of ${questions.length}`}
             </p>
             {passed ? (
               <p className="text-green-600 font-semibold mt-2">
@@ -116,23 +133,42 @@ export function QuizTaker({ questions, onComplete }: QuizTakerProps) {
             )}
           </div>
 
-          <Button
-            onClick={() => {
-              if (passed) {
-                onComplete(); // mark lesson complete
-              } else {
-                // reset quiz to retry
-                setCurrentQuestion(0);
-                setSelectedAnswer("");
-                setIsAnswered(false);
-                setScore(0);
-                setAnswers({});
-              }
-            }}
-            className="w-full"
-          >
-            {passed ? "Complete Lesson" : "Try Again"}
-          </Button>
+          <div className="flex flex-col gap-2 w-full">
+            <Button
+              onClick={() => {
+                if (passed) {
+                  onComplete(); // mark lesson complete
+                } else {
+                  // reset quiz to retry
+                  setCurrentQuestion(0);
+                  setSelectedAnswer("");
+                  setIsAnswered(false);
+                  setScore(0);
+                  setAnswers({});
+                }
+              }}
+              className="w-full"
+            >
+              {passed ? "Mark Lesson as Complete" : "Try Again"}
+            </Button>
+
+            {passed && (
+              <Button
+                variant="outline"
+                onClick={() => {
+                  onUncomplete();
+                  setCurrentQuestion(0);
+                  setSelectedAnswer("");
+                  setIsAnswered(false);
+                  setScore(0);
+                  setAnswers({});
+                }}
+                className="w-full"
+              >
+                Retake Quiz
+              </Button>
+            )}
+          </div>
         </CardContent>
       </Card>
     );

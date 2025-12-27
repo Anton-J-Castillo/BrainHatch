@@ -14,7 +14,7 @@ import { tryCatch } from "@/hooks/try-catch";
 import { useConstructUrl } from "@/hooks/use-construct-url";
 import { BookIcon, CheckCircle } from "lucide-react";
 import { useTransition, useState } from "react";
-import { markLessonComplete } from "../actions";
+import { markLessonComplete, unmarkLessonComplete } from "../actions";
 import { toast } from "sonner";
 import { useConfetti } from "@/hooks/use-confetti";
 import { QuizTaker } from "./QuizTaker";
@@ -85,6 +85,25 @@ export function CourseContent({ data }: iAppProps) {
     });
   }
 
+  function handleUnmark() {
+    startTransition(async () => {
+      const { data: result, error } = await tryCatch(
+        unmarkLessonComplete(data.id, data.Chapter.Course.slug)
+      );
+
+      if (error) {
+        toast.error("An unexpected error occured. Please try again.");
+        return;
+      }
+
+      if (result.status === "success") {
+        toast.success("Marked as incomplete");
+      } else if (result.status === "error") {
+        toast.error(result.message);
+      }
+    });
+  }
+
   // Handle READING Type
   if (data.type === "READING") {
     return (
@@ -111,13 +130,24 @@ export function CourseContent({ data }: iAppProps) {
 
         <div className="px-6 py-4 border-b">
           {data.lessonProgress.length > 0 ? (
-            <Button
-              variant="outline"
-              className="bg-green-500/10 text-green-500 hover:text-green-600"
-            >
-              <CheckCircle className="size-4 mr-2 text-green-500" />
-              Completed
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                className="bg-green-500/10 text-green-500 hover:text-green-600 hover:bg-green-500/20 cursor-default"
+                disabled
+              >
+                <CheckCircle className="size-4 mr-2 text-green-500" />
+                Completed
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleUnmark}
+                disabled={pending}
+              >
+                Mark as incomplete
+              </Button>
+            </div>
           ) : (
             <Button variant="outline" onClick={onSubmit} disabled={pending}>
               <CheckCircle className="size-4 mr-2 text-green-500" />
@@ -135,13 +165,24 @@ export function CourseContent({ data }: iAppProps) {
       <div className="flex flex-col bg-background">
         <div className="px-6 py-4 border-b">
           {data.lessonProgress.length > 0 ? (
-            <Button
-              variant="outline"
-              className="bg-green-500/10 text-green-500 hover:text-green-600"
-            >
-              <CheckCircle className="size-4 mr-2 text-green-500" />
-              Completed
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                className="bg-green-500/10 text-green-500 hover:text-green-600 hover:bg-green-500/20 cursor-default"
+                disabled
+              >
+                <CheckCircle className="size-4 mr-2 text-green-500" />
+                Completed
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleUnmark}
+                disabled={pending}
+              >
+                Mark as incomplete
+              </Button>
+            </div>
           ) : (
             <div className="text-sm text-muted-foreground">
               Complete the quiz to mark this lesson as done
@@ -160,7 +201,12 @@ export function CourseContent({ data }: iAppProps) {
           </div>
 
           {data.quiz && data.quiz.questions.length > 0 ? (
-            <QuizTaker questions={data.quiz.questions} onComplete={onSubmit} />
+            <QuizTaker
+              questions={data.quiz.questions}
+              onComplete={onSubmit}
+              onUncomplete={handleUnmark}
+              isCompleted={data.lessonProgress.length > 0}
+            />
           ) : (
             <div className="aspect-video bg-muted rounded-lg flex flex-col items-center justify-center">
               <BookIcon className="size-16 text-primary mx-auto mb-4" />
@@ -287,13 +333,25 @@ export function CourseContent({ data }: iAppProps) {
 
       <div className="px-6 py-4 border-b">
         {data.lessonProgress.length > 0 ? (
-          <Button
-            variant="outline"
-            className="bg-green-500/10 text-green-500 hover:text-green-600"
-          >
-            <CheckCircle className="size-4 mr-2 text-green-500" />
-            Completed
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              className="bg-green-500/10 text-green-500 hover:text-green-600 hover:bg-green-500/20 cursor-default"
+              disabled
+            >
+              <CheckCircle className="size-4 mr-2 text-green-500" />
+              Completed
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={handleUnmark}
+              disabled={pending}
+              className="text-muted-foreground hover:text-foreground"
+            >
+              Mark as incomplete
+            </Button>
+          </div>
         ) : (
           <Button variant="outline" onClick={onSubmit} disabled={pending}>
             <CheckCircle className="size-4 mr-2 text-green-500" />
