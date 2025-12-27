@@ -71,7 +71,7 @@ export function AdminCourseCard({ data }: iAppProps) {
         alt="Thumbnail Url"
         width={600}
         height={400}
-        className="w-full rounded-t-lg aspect-video h-full object-fill"
+        className="w-full rounded-t-lg aspect-video h-full object-cover"
       />
 
       <CardContent className="p-4">

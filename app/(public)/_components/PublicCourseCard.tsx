@@ -81,9 +81,11 @@ export function PublicCourseCard({ data }: iAppProps) {
             {data.title}
           </Link>
         </div>
-        <p className="line-clamp-2 text-sm text-muted-foreground leading-tight mt-2">
-          {data.smallDescription}
-        </p>
+        <div className="h-10 mt-2">
+          <p className="text-sm text-muted-foreground leading-5 line-clamp-2 wrap-break-word">
+            {data.smallDescription || "\u00A0"}
+          </p>
+        </div>
 
         <div className="mt-4 flex items-center gap-x-5">
           <div className="flex items-center gap-x-2">

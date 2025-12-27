@@ -122,7 +122,7 @@ export default async function SlugPage({ params }: { params: Params }) {
             <h1 className="text-4xl font-bold tracking-tight">
               {course.title}
             </h1>
-            <p className="text-lg text-muted-foreground leading-relaxed line-clamp-2">
+            <p className="text-lg text-muted-foreground leading-relaxed line-clamp-2 wrap-break-word">
               {course.smallDescription}
             </p>
           </div>
