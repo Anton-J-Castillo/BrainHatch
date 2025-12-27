@@ -154,10 +154,8 @@ function CommentItem({
 
   const canDelete = isAdmin || isCreator || comment.user.id === currentUserId;
   const canModerate = isAdmin || isCreator;
-  const hasLiked = comment.likes?.some((l: any) => l.userId === currentUserId);
-  const hasDisliked = comment.dislikes?.some(
-    (d: any) => d.userId === currentUserId
-  );
+  const hasLiked = comment.likes?.some((l) => l.userId === currentUserId);
+  const hasDisliked = comment.dislikes?.some((d) => d.userId === currentUserId);
 
   async function handleReply(e: React.FormEvent) {
     e.preventDefault();
@@ -404,7 +402,7 @@ function CommentItem({
       </div>
 
       <div className="space-y-3 mt-4">
-        {comment.replies.map((reply) => (
+        {comment.replies?.map((reply) => (
           <CommentItem
             key={reply.id}
             comment={reply}
