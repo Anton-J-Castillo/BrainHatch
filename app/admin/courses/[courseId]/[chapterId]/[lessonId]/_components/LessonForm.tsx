@@ -58,11 +58,13 @@ export function LessonForm({ chapterId, data, courseId }: iAppProps) {
       videoSource: (data.videoSource as "UPLOAD" | "YOUTUBE") || "UPLOAD",
       videoKey: data.videoKey ?? undefined,
       videoUrl: data.videoUrl ?? "",
+      title: data.videoTitle ?? undefined, // Use videoTitle for primary
     },
     ...(data.additionalVideos || []).map((v) => ({
       videoSource: (v.videoSource as "UPLOAD" | "YOUTUBE") || "UPLOAD",
       videoKey: v.videoKey ?? undefined,
       videoUrl: v.videoUrl ?? "",
+      title: v.title ?? undefined, // Use title directly as per schema mapping
     })),
   ];
 
@@ -394,6 +396,28 @@ export function LessonForm({ chapterId, data, courseId }: iAppProps) {
                                     />
                                   </TabsContent>
                                 </Tabs>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+
+                          <FormField
+                            control={form.control}
+                            name={`videos.${index}.title`}
+                            render={({ field }) => (
+                              <FormItem className="mt-4">
+                                <FormLabel>
+                                  Video Title{" "}
+                                  <span className="text-muted-foreground font-normal">
+                                    (Optional)
+                                  </span>
+                                </FormLabel>
+                                <FormControl>
+                                  <Input
+                                    placeholder="Introduction..."
+                                    {...field}
+                                  />
+                                </FormControl>
                                 <FormMessage />
                               </FormItem>
                             )}

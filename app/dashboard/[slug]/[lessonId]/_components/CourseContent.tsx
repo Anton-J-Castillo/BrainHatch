@@ -3,10 +3,17 @@
 import { LessonContentType } from "@/app/data/course/get-lesson-content";
 import { RenderDescription } from "@/components/rich-text-editor/RenderDescription";
 import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { tryCatch } from "@/hooks/try-catch";
 import { useConstructUrl } from "@/hooks/use-construct-url";
 import { BookIcon, CheckCircle } from "lucide-react";
-import { useTransition } from "react";
+import { useTransition, useState } from "react";
 import { markLessonComplete } from "../actions";
 import { toast } from "sonner";
 import { useConfetti } from "@/hooks/use-confetti";
@@ -19,6 +26,7 @@ interface iAppProps {
 export function CourseContent({ data }: iAppProps) {
   const [pending, startTransition] = useTransition();
   const { triggerConfetti } = useConfetti();
+  const [activeVideoIndex, setActiveVideoIndex] = useState(0);
 
   function VideoPlayer({
     thumbnailKey,
@@ -177,15 +185,15 @@ export function CourseContent({ data }: iAppProps) {
       videoKey: data.videoKey,
       videoUrl: data.videoUrl,
       thumbnailKey: data.thumbnailKey,
-      title: null,
+      title: data.videoTitle || "Video 1",
     },
-    ...(data.additionalVideos || []).map((v) => ({
+    ...(data.additionalVideos || []).map((v, i) => ({
       id: v.id,
       videoSource: v.videoSource as "UPLOAD" | "YOUTUBE",
       videoKey: v.videoKey,
       videoUrl: v.videoUrl,
       thumbnailKey: null,
-      title: v.title,
+      title: v.title || `Video ${i + 2}`,
     })),
   ].filter(
     (v) =>
@@ -193,22 +201,66 @@ export function CourseContent({ data }: iAppProps) {
       (v.videoSource === "YOUTUBE" && v.videoUrl)
   );
 
+  const activeVideo = allVideos[activeVideoIndex];
+
   return (
     <div className="flex flex-col bg-background">
-      <div className="px-6 pt-6 space-y-8">
+      <div className="px-6 pt-6 space-y-4">
         {allVideos.length > 0 ? (
-          allVideos.map((video, index) => (
-            <div key={video.id} className="space-y-2">
-              {allVideos.length > 1 && (
-                <h3 className="text-lg font-medium">
-                  {video.title || `Video ${index + 1}`}
-                </h3>
-              )}
-              {video.videoSource === "YOUTUBE" && video.videoUrl ? (
+          <div>
+            {allVideos.length > 1 && (
+              <div className="flex items-center justify-between mb-4">
+                <Select
+                  value={activeVideoIndex.toString()}
+                  onValueChange={(value) =>
+                    setActiveVideoIndex(parseInt(value))
+                  }
+                >
+                  <SelectTrigger className="w-[280px]">
+                    <SelectValue placeholder="Select video" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {allVideos.map((video, index) => (
+                      <SelectItem key={video.id} value={index.toString()}>
+                        {index + 1}. {video.title}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+
+                <div className="flex items-center gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() =>
+                      setActiveVideoIndex((prev) => Math.max(0, prev - 1))
+                    }
+                    disabled={activeVideoIndex === 0}
+                  >
+                    Previous
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() =>
+                      setActiveVideoIndex((prev) =>
+                        Math.min(allVideos.length - 1, prev + 1)
+                      )
+                    }
+                    disabled={activeVideoIndex === allVideos.length - 1}
+                  >
+                    Next
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            <div key={activeVideo.id} className="space-y-2">
+              {activeVideo.videoSource === "YOUTUBE" && activeVideo.videoUrl ? (
                 <div className="aspect-video bg-black rounded-lg relative overflow-hidden">
                   <iframe
                     src={`https://www.youtube.com/embed/${getYouTubeID(
-                      video.videoUrl
+                      activeVideo.videoUrl
                     )}`}
                     className="w-full h-full object-cover"
                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
@@ -217,12 +269,12 @@ export function CourseContent({ data }: iAppProps) {
                 </div>
               ) : (
                 <VideoPlayer
-                  thumbnailKey={video.thumbnailKey ?? ""}
-                  videoKey={video.videoKey ?? ""}
+                  thumbnailKey={activeVideo.thumbnailKey ?? ""}
+                  videoKey={activeVideo.videoKey ?? ""}
                 />
               )}
             </div>
-          ))
+          </div>
         ) : (
           <div className="aspect-video bg-muted rounded-lg flex flex-col items-center justify-center">
             <BookIcon className="size-16 text-primary mx-auto mb-4" />

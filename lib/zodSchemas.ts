@@ -101,6 +101,7 @@ export const lessonSchema = z.object({
         videoSource: z.enum(["UPLOAD", "YOUTUBE"]),
         videoKey: z.string().optional(),
         videoUrl: z.string().url().or(z.literal("")).optional(),
+        title: z.string().optional(),
       })
     )
     .optional(),

@@ -20,10 +20,18 @@ export async function getLessonContent(lessonId: string) {
       videoUrl: true,
       videoSource: true,
 
+      videoTitle: true,
       position: true,
       additionalVideos: {
         orderBy: {
           position: "asc",
+        },
+        select: {
+          id: true,
+          videoSource: true,
+          videoKey: true,
+          videoUrl: true,
+          title: true, // Only select needed fields
         },
       },
       lessonProgress: {

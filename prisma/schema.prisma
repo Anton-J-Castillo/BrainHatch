@@ -129,6 +129,7 @@ model Lesson {
   thumbnailKey   String?
   videoKey       String?
   videoUrl       String?
+  videoTitle     String?
   videoSource    VideoSource      @default(UPLOAD)
   createdAt      DateTime         @default(now())
   updatedAt      DateTime         @updatedAt
