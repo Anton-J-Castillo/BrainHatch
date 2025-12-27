@@ -27,6 +27,7 @@ export function RenderDescription({ json }: RenderDescriptionProps) {
       Color,
       FontSize,
       ResizableImage,
+      /*
       Link.configure({
         openOnClick: true,
         HTMLAttributes: {
@@ -34,6 +35,7 @@ export function RenderDescription({ json }: RenderDescriptionProps) {
             "text-blue-600 underline cursor-pointer hover:text-blue-700 transition-colors",
         },
       }),
+      */
       AlignableYoutube.configure({
         controls: true,
         nocookie: true,

@@ -13,6 +13,7 @@ import {
 } from "../ui/dialog";
 import { Paperclip } from "lucide-react";
 import { Uploader } from "../file-uploader/Uploader";
+import { env } from "@/lib/env";
 
 interface AttachFileButtonProps {
   editor: Editor | null;
@@ -24,20 +25,16 @@ export function AttachFileButton({ editor }: AttachFileButtonProps) {
   if (!editor) return null;
 
   const handleUploadSuccess = (key: string) => {
-    if (!key) return;
+    console.log("Upload successful, received key:", key);
+    if (!key) {
+      console.error("Upload key is empty!");
+      return;
+    }
 
-    // We use a small hack here: useConstructUrl is a hook,
-    // but we are in a callback. However, since the URL construction
-    // logic is just string concatenation with env vars,
-    // and we want the final URL for Tiptap.
+    const bucketName = env.NEXT_PUBLIC_S3_BUCKET_NAME_IMAGES;
+    const url = `https://${bucketName}.fly.storage.tigris.dev/${key}`;
 
-    // Actually, it's better to construct it directly using the same logic
-    // or use a utility if available.
-    // Based on Uploader.tsx: fileUrl = useConstructUrl(value || '')
-    // and useConstructUrl usually returns:
-    // `https://${env.NEXT_PUBLIC_S3_BUCKET_NAME_IMAGES}.fly.storage.tigris.dev/${key}`
-
-    const url = `https://brainhatch-images.fly.storage.tigris.dev/${key}`;
+    console.log("Constructed image URL:", url);
 
     editor
       .chain()
@@ -48,6 +45,7 @@ export function AttachFileButton({ editor }: AttachFileButtonProps) {
       })
       .run();
 
+    console.log("setImage command executed on editor");
     setIsOpen(false);
   };
 

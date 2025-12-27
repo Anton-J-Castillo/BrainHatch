@@ -27,13 +27,15 @@ export function RichTextEditor({ field }: RichTextEditorProps) {
       Color,
       FontSize,
       ResizableImage,
+      /* 
       Link.configure({
         openOnClick: false,
         HTMLAttributes: {
           class:
             "text-blue-600 underline underline-offset-4 cursor-pointer hover:text-blue-700 transition-colors",
         },
-      }),
+      }), 
+      */
       AlignableYoutube.configure({
         controls: true,
         nocookie: true,
