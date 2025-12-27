@@ -73,12 +73,17 @@ export function QuizTaker({
   );
   const [answers, setAnswers] = useState<Record<number, boolean>>({}); // Question Index -> Correctness
 
+  const [hasFinished, setHasFinished] = useState(false);
+  const [isRetaking, setIsRetaking] = useState(false);
+
+  // If we are locally retaking, we treat it as not completed regardless of prop
+  const effectiveIsCompleted = isCompleted && !isRetaking;
+
   const question = questions[currentQuestionIndex];
   const isLastQuestion = currentQuestionIndex === questions.length - 1;
   const allAnswered = Object.keys(answers).length === questions.length;
 
-  const showResults =
-    (allAnswered && answers[questions.length - 1] !== undefined) || isCompleted;
+  const showResults = (hasFinished && allAnswered) || effectiveIsCompleted;
 
   // Sync initial score if provided (e.g. data revalidation)
   useEffect(() => {
@@ -97,7 +102,7 @@ export function QuizTaker({
 
   function handleNext() {
     if (isLastQuestion) {
-      onComplete(score);
+      setHasFinished(true); // Trigger results view locally
     } else {
       setCurrentQuestionIndex((prev) => prev + 1);
     }
@@ -143,23 +148,27 @@ export function QuizTaker({
           </div>
 
           <div className="flex flex-col gap-2 w-full">
-            <Button
-              onClick={() => {
-                if (passed && !isCompleted) {
-                  onComplete(score);
-                } else {
-                  // Retry
-                  setCurrentQuestionIndex(0);
-                  setScore(0);
-                  setAnswers({});
-                }
-              }}
-              className="w-full"
-            >
-              {passed && !isCompleted ? "Mark Lesson as Complete" : "Try Again"}
-            </Button>
-
-            {isCompleted && (
+            {!effectiveIsCompleted ? (
+              <Button
+                onClick={() => {
+                  if (passed) {
+                    onComplete(score);
+                    // If we successfully mark complete, we exit retaking mode
+                    // (so it falls back to effectiveIsCompleted=true once prop updates or immediately if prop is true)
+                    setIsRetaking(false);
+                  } else {
+                    // Retry (local only)
+                    setCurrentQuestionIndex(0);
+                    setScore(0);
+                    setAnswers({});
+                    setHasFinished(false);
+                  }
+                }}
+                className="w-full"
+              >
+                {passed ? "Mark Lesson as Complete" : "Try Again"}
+              </Button>
+            ) : (
               <Button
                 variant="outline"
                 onClick={() => {
@@ -167,6 +176,8 @@ export function QuizTaker({
                   setCurrentQuestionIndex(0);
                   setScore(0);
                   setAnswers({});
+                  setHasFinished(false);
+                  setIsRetaking(true);
                 }}
                 className="w-full"
               >
@@ -525,6 +536,52 @@ function QuestionView({
         <div className="bg-muted p-4 rounded-lg text-sm">
           <span className="font-semibold block mb-1">Explanation:</span>
           {question.explanation}
+        </div>
+      )}
+
+      {isAnswered && (
+        <div
+          className={cn(
+            "p-4 rounded-lg mb-4 flex items-start gap-3",
+            userWasCorrect
+              ? "bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-200"
+              : "bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-200"
+          )}
+        >
+          {userWasCorrect ? (
+            <CheckCircle className="size-5 shrink-0 mt-0.5" />
+          ) : (
+            <XCircle className="size-5 shrink-0 mt-0.5" />
+          )}
+          <div className="flex-1">
+            <p className="font-bold">
+              {userWasCorrect ? "Correct!" : "Incorrect"}
+            </p>
+            {!userWasCorrect && type === "ORDER" && (
+              <div className="mt-3 text-sm text-foreground bg-background/50 p-3 rounded border">
+                <p className="font-semibold mb-2">Correct Order:</p>
+                <ol className="list-decimal list-inside space-y-1">
+                  {question.options.map((o) => (
+                    <li key={o.id}>{o.text}</li>
+                  ))}
+                </ol>
+              </div>
+            )}
+            {!userWasCorrect && type === "MATCHING" && (
+              <div className="mt-3 text-sm text-foreground bg-background/50 p-3 rounded border">
+                <p className="font-semibold mb-2">Correct Matches:</p>
+                <ul className="space-y-1">
+                  {question.options.map((o) => (
+                    <li key={o.id} className="flex items-center gap-2">
+                      <span className="font-medium">{o.text}</span>
+                      <span className="text-muted-foreground">→</span>
+                      <span>{o.matchText}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
         </div>
       )}
 
