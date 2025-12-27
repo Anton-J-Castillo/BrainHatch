@@ -31,10 +31,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { tryCatch } from "@/hooks/try-catch";
 import { lessonSchema, LessonSchemaType } from "@/lib/zodSchemas";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Trash, Plus } from "lucide-react";
 import Link from "next/link";
 import { useState, useTransition } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useFieldArray } from "react-hook-form";
 import { updateLesson, saveQuiz } from "../actions";
 import { toast } from "sonner";
 import { QuizBuilder, QuizQuestion } from "./QuizBuilder";
@@ -52,6 +52,19 @@ export function LessonForm({ chapterId, data, courseId }: iAppProps) {
   );
 
   const [quizQuestions, setQuizQuestions] = useState<QuizQuestion[]>([]);
+
+  const initialVideos = [
+    {
+      videoSource: (data.videoSource as "UPLOAD" | "YOUTUBE") || "UPLOAD",
+      videoKey: data.videoKey ?? undefined,
+      videoUrl: data.videoUrl ?? "",
+    },
+    ...(data.additionalVideos || []).map((v) => ({
+      videoSource: (v.videoSource as "UPLOAD" | "YOUTUBE") || "UPLOAD",
+      videoKey: v.videoKey ?? undefined,
+      videoUrl: v.videoUrl ?? "",
+    })),
+  ];
 
   const form = useForm<LessonSchemaType>({
     resolver: zodResolver(lessonSchema),
@@ -79,7 +92,13 @@ export function LessonForm({ chapterId, data, courseId }: iAppProps) {
       thumbnailKey: data.thumbnailKey ?? undefined,
       videoUrl: data.videoUrl ?? "",
       videoSource: (data.videoSource as "UPLOAD" | "YOUTUBE") || "UPLOAD",
+      videos: initialVideos,
     },
+  });
+
+  const { fields, append, remove } = useFieldArray({
+    control: form.control,
+    name: "videos",
   });
 
   function validateQuiz(): boolean {
@@ -268,76 +287,121 @@ export function LessonForm({ chapterId, data, courseId }: iAppProps) {
                     )}
                   />
 
-                  <FormField
-                    control={form.control}
-                    name="videoSource"
-                    render={({ field }) => (
-                      <FormItem className="space-y-4">
-                        <FormLabel>Video Source</FormLabel>
-                        <Tabs
-                          value={field.value}
-                          onValueChange={field.onChange}
-                          className="w-full"
-                        >
-                          <TabsList className="grid w-full grid-cols-2">
-                            <TabsTrigger value="UPLOAD">
-                              Local Upload (S3)
-                            </TabsTrigger>
-                            <TabsTrigger value="YOUTUBE">
-                              YouTube Link
-                            </TabsTrigger>
-                          </TabsList>
-                          <TabsContent
-                            value="UPLOAD"
-                            className="space-y-4 mt-4"
-                          >
-                            <FormField
-                              control={form.control}
-                              name="videoKey"
-                              render={({ field: videoField }) => (
-                                <FormItem>
-                                  <FormLabel>Video File</FormLabel>
-                                  <FormControl>
-                                    <Uploader
-                                      onChange={videoField.onChange}
-                                      value={videoField.value}
-                                      fileTypeAccepted="video"
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between">
+                      <FormLabel>Videos</FormLabel>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() =>
+                          append({
+                            videoSource: "UPLOAD",
+                            videoKey: "",
+                            videoUrl: "",
+                          })
+                        }
+                      >
+                        <Plus className="size-4 mr-2" />
+                        Add Video
+                      </Button>
+                    </div>
+
+                    {fields.map((field, index) => (
+                      <Card key={field.id}>
+                        <CardContent className="pt-6 relative">
+                          <div className="absolute top-2 right-2 flex items-center gap-2">
+                            <div className="bg-muted px-2 py-1 rounded text-xs font-medium">
+                              Video {index + 1}
+                            </div>
+                            {index > 0 && (
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                className="h-6 w-6 text-destructive hover:text-destructive/90"
+                                onClick={() => remove(index)}
+                              >
+                                <Trash className="size-4" />
+                              </Button>
+                            )}
+                          </div>
+
+                          <FormField
+                            control={form.control}
+                            name={`videos.${index}.videoSource`}
+                            render={({ field }) => (
+                              <FormItem className="space-y-4">
+                                <FormLabel>Video Source</FormLabel>
+                                <Tabs
+                                  value={field.value}
+                                  onValueChange={field.onChange}
+                                  className="w-full"
+                                >
+                                  <TabsList className="grid w-full grid-cols-2">
+                                    <TabsTrigger value="UPLOAD">
+                                      Local Upload (S3)
+                                    </TabsTrigger>
+                                    <TabsTrigger value="YOUTUBE">
+                                      YouTube Link
+                                    </TabsTrigger>
+                                  </TabsList>
+                                  <TabsContent
+                                    value="UPLOAD"
+                                    className="space-y-4 mt-4"
+                                  >
+                                    <FormField
+                                      control={form.control}
+                                      name={`videos.${index}.videoKey`}
+                                      render={({ field: videoField }) => (
+                                        <FormItem>
+                                          <FormLabel>Video File</FormLabel>
+                                          <FormControl>
+                                            <Uploader
+                                              onChange={videoField.onChange}
+                                              value={videoField.value}
+                                              fileTypeAccepted="video"
+                                            />
+                                          </FormControl>
+                                          <FormMessage />
+                                        </FormItem>
+                                      )}
                                     />
-                                  </FormControl>
-                                  <FormMessage />
-                                </FormItem>
-                              )}
-                            />
-                          </TabsContent>
-                          <TabsContent
-                            value="YOUTUBE"
-                            className="space-y-4 mt-4"
-                          >
-                            <FormField
-                              control={form.control}
-                              name="videoUrl"
-                              render={({ field: urlField }) => (
-                                <FormItem>
-                                  <FormLabel>YouTube URL</FormLabel>
-                                  <FormControl>
-                                    <Input
-                                      placeholder="https://www.youtube.com/watch?v=..."
-                                      {...urlField}
+                                  </TabsContent>
+                                  <TabsContent
+                                    value="YOUTUBE"
+                                    className="space-y-4 mt-4"
+                                  >
+                                    <FormField
+                                      control={form.control}
+                                      name={`videos.${index}.videoUrl`}
+                                      render={({ field: urlField }) => (
+                                        <FormItem>
+                                          <FormLabel>YouTube URL</FormLabel>
+                                          <FormControl>
+                                            <Input
+                                              placeholder="https://www.youtube.com/watch?v=..."
+                                              {...urlField}
+                                            />
+                                          </FormControl>
+                                          <p className="text-xs text-muted-foreground">
+                                            Paste the full YouTube video URL
+                                            here.
+                                          </p>
+                                          <FormMessage />
+                                        </FormItem>
+                                      )}
                                     />
-                                  </FormControl>
-                                  <p className="text-xs text-muted-foreground">
-                                    Paste the full YouTube video URL here.
-                                  </p>
-                                  <FormMessage />
-                                </FormItem>
-                              )}
-                            />
-                          </TabsContent>
-                        </Tabs>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                                  </TabsContent>
+                                </Tabs>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
                 </>
               ) : lessonType === "QUIZ" ? (
                 <QuizBuilder lessonId={data.id} onChange={setQuizQuestions} />

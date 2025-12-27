@@ -19,7 +19,13 @@ export async function getLessonContent(lessonId: string) {
       videoKey: true,
       videoUrl: true,
       videoSource: true,
+
       position: true,
+      additionalVideos: {
+        orderBy: {
+          position: "asc",
+        },
+      },
       lessonProgress: {
         where: {
           userId: session.id,

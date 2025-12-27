@@ -170,25 +170,66 @@ export function CourseContent({ data }: iAppProps) {
   console.log("Rendering VIDEO view");
 
   // Original Video Lesson
+  const allVideos = [
+    {
+      id: "primary",
+      videoSource: data.videoSource,
+      videoKey: data.videoKey,
+      videoUrl: data.videoUrl,
+      thumbnailKey: data.thumbnailKey,
+      title: null,
+    },
+    ...(data.additionalVideos || []).map((v) => ({
+      id: v.id,
+      videoSource: v.videoSource as "UPLOAD" | "YOUTUBE",
+      videoKey: v.videoKey,
+      videoUrl: v.videoUrl,
+      thumbnailKey: null,
+      title: v.title,
+    })),
+  ].filter(
+    (v) =>
+      (v.videoSource === "UPLOAD" && v.videoKey) ||
+      (v.videoSource === "YOUTUBE" && v.videoUrl)
+  );
+
   return (
     <div className="flex flex-col bg-background">
-      <div className="px-6 pt-6">
-        {data.videoSource === "YOUTUBE" && data.videoUrl ? (
-          <div className="aspect-video bg-black rounded-lg relative overflow-hidden">
-            <iframe
-              src={`https://www.youtube.com/embed/${getYouTubeID(
-                data.videoUrl
-              )}`}
-              className="w-full h-full object-cover"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-              allowFullScreen
-            />
-          </div>
+      <div className="px-6 pt-6 space-y-8">
+        {allVideos.length > 0 ? (
+          allVideos.map((video, index) => (
+            <div key={video.id} className="space-y-2">
+              {allVideos.length > 1 && (
+                <h3 className="text-lg font-medium">
+                  {video.title || `Video ${index + 1}`}
+                </h3>
+              )}
+              {video.videoSource === "YOUTUBE" && video.videoUrl ? (
+                <div className="aspect-video bg-black rounded-lg relative overflow-hidden">
+                  <iframe
+                    src={`https://www.youtube.com/embed/${getYouTubeID(
+                      video.videoUrl
+                    )}`}
+                    className="w-full h-full object-cover"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                  />
+                </div>
+              ) : (
+                <VideoPlayer
+                  thumbnailKey={video.thumbnailKey ?? ""}
+                  videoKey={video.videoKey ?? ""}
+                />
+              )}
+            </div>
+          ))
         ) : (
-          <VideoPlayer
-            thumbnailKey={data.thumbnailKey ?? ""}
-            videoKey={data.videoKey ?? ""}
-          />
+          <div className="aspect-video bg-muted rounded-lg flex flex-col items-center justify-center">
+            <BookIcon className="size-16 text-primary mx-auto mb-4" />
+            <p className="text-muted-foreground">
+              This lesson does not have a video yet
+            </p>
+          </div>
         )}
       </div>
 

@@ -23,28 +23,69 @@ export async function updateLesson(
       };
     }
 
-    await prisma.lesson.update({
-      where: {
-        id: lessonId,
-      },
-      data: {
-        title: result.data.name,
-        description: result.data.description,
-        type: result.data.type,
-        thumbnailKey:
-          result.data.type === "VIDEO" ? result.data.thumbnailKey : null,
-        videoKey:
-          result.data.type === "VIDEO" && result.data.videoSource === "UPLOAD"
-            ? result.data.videoKey
-            : null,
-        videoUrl:
-          result.data.type === "VIDEO" && result.data.videoSource === "YOUTUBE"
-            ? result.data.videoUrl
-            : null,
-        videoSource:
-          result.data.type === "VIDEO" ? result.data.videoSource : "UPLOAD",
-        lessonNumber: result.data.lessonNumber || null,
-      },
+    const videos = result.data.videos || [];
+    const primaryVideo = videos.length > 0 ? videos[0] : null;
+
+    // Prepare data for Lesson update
+    const lessonData: any = {
+      title: result.data.name,
+      description: result.data.description,
+      type: result.data.type,
+      lessonNumber: result.data.lessonNumber || null,
+    };
+
+    if (result.data.type === "VIDEO") {
+      if (primaryVideo) {
+        lessonData.thumbnailKey = result.data.thumbnailKey; // Thumbnail is still shared or top-level? Assuming top-level for now
+        lessonData.videoKey =
+          primaryVideo.videoSource === "UPLOAD" ? primaryVideo.videoKey : null;
+        lessonData.videoUrl =
+          primaryVideo.videoSource === "YOUTUBE" ? primaryVideo.videoUrl : null;
+        lessonData.videoSource = primaryVideo.videoSource;
+      } else {
+        // Fallback to top-level fields if videos array is empty (backward compatibility or empty state)
+        lessonData.thumbnailKey = result.data.thumbnailKey;
+        lessonData.videoKey =
+          result.data.videoSource === "UPLOAD" ? result.data.videoKey : null;
+        lessonData.videoUrl =
+          result.data.videoSource === "YOUTUBE" ? result.data.videoUrl : null;
+        lessonData.videoSource = result.data.videoSource;
+      }
+    }
+
+    await prisma.$transaction(async (tx) => {
+      await tx.lesson.update({
+        where: { id: lessonId },
+        data: lessonData,
+      });
+
+      if (result.data.type === "VIDEO" && videos.length > 1) {
+        // Handle additional videos
+        const additionalVideos = videos.slice(1);
+
+        // Delete existing additional videos
+        await tx.lessonVideo.deleteMany({
+          where: { lessonId: lessonId },
+        });
+
+        // Create new additional videos
+        if (additionalVideos.length > 0) {
+          await tx.lessonVideo.createMany({
+            data: additionalVideos.map((v, idx) => ({
+              lessonId: lessonId,
+              videoSource: v.videoSource,
+              videoKey: v.videoSource === "UPLOAD" ? v.videoKey : null,
+              videoUrl: v.videoSource === "YOUTUBE" ? v.videoUrl : null,
+              position: idx,
+            })),
+          });
+        }
+      } else if (result.data.type === "VIDEO" && videos.length <= 1) {
+        // If only 1 or 0 videos, ensure no additional videos exist (e.g. user deleted them)
+        await tx.lessonVideo.deleteMany({
+          where: { lessonId: lessonId },
+        });
+      }
     });
 
     console.log("Lesson updated successfully"); // Add logging

@@ -95,6 +95,15 @@ export const lessonSchema = z.object({
   videoKey: z.string().optional(),
   videoUrl: z.string().url().or(z.literal("")).optional(),
   videoSource: z.enum(["UPLOAD", "YOUTUBE"]),
+  videos: z
+    .array(
+      z.object({
+        videoSource: z.enum(["UPLOAD", "YOUTUBE"]),
+        videoKey: z.string().optional(),
+        videoUrl: z.string().url().or(z.literal("")).optional(),
+      })
+    )
+    .optional(),
 });
 
 export const quizQuestionSchema = z.object({

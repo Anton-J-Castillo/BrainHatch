@@ -21,6 +21,11 @@ export async function adminGetLesson(id: string) {
       type: true,
       videoUrl: true,
       videoSource: true,
+      additionalVideos: {
+        orderBy: {
+          position: "asc",
+        },
+      },
     },
   });
 
