@@ -266,6 +266,7 @@ model QuizQuestion {
   question String
   position Int
   imageKey String?
+  explanation String? // Optional explanation for the correct answer
   options  QuizOption[]
   quiz     Quiz         @relation(fields: [quizId], references: [id], onDelete: Cascade)
 

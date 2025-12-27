@@ -1,7 +1,7 @@
 // app/dashboard/[slug]/[lessonId]/_components/QuizTaker.tsx
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -14,7 +14,8 @@ import Image from "next/image";
 interface QuizQuestion {
   id: string;
   question: string;
-  imageKey?: string | null; // Add this
+  imageKey?: string | null;
+  explanation?: string | null; // Add explanation
   options: Array<{
     id: string;
     text: string;
@@ -61,6 +62,21 @@ export function QuizTaker({ questions, onComplete }: QuizTakerProps) {
       setIsAnswered(false);
     }
   }
+
+  // Move quiz complete logic to the main return or a separate component
+  // For now, let's keep it here but we need to ensure usage of hooks is consistent
+  // The conditional return below (lines 65-120 in original) causes the hook issue
+  // We will instead return the result view component if quiz is done
+
+  // Move this useEffect/useMemo logic outside of the return
+  const [shuffledOptions, setShuffledOptions] = useState<
+    QuizQuestion["options"]
+  >([]);
+
+  useEffect(() => {
+    // eslint-disable-next-line
+    setShuffledOptions([...question.options].sort(() => Math.random() - 0.5));
+  }, [question.options]);
 
   if (allAnswered && isAnswered) {
     const percentage = Math.round((score / questions.length) * 100);
@@ -137,19 +153,20 @@ export function QuizTaker({ questions, onComplete }: QuizTakerProps) {
       <CardContent className="space-y-6">
         <p className="text-lg font-medium">{question.question}</p>
 
-        {/* Image Display - Add this section */}
+        {/* Image Display */}
         {question.imageKey && (
           <div className="rounded-lg overflow-hidden border">
             <QuestionImage imageKey={question.imageKey} />
           </div>
         )}
 
+        {/* Randomized Options */}
         <RadioGroup
           value={selectedAnswer}
           onValueChange={setSelectedAnswer}
           disabled={isAnswered}
         >
-          {question.options.map((option) => (
+          {shuffledOptions.map((option) => (
             <div
               key={option.id}
               className={cn(
@@ -178,6 +195,14 @@ export function QuizTaker({ questions, onComplete }: QuizTakerProps) {
             </div>
           ))}
         </RadioGroup>
+
+        {/* Explanation Display */}
+        {isAnswered && !answers[currentQuestion] && question.explanation && (
+          <div className="bg-muted p-4 rounded-lg text-sm">
+            <span className="font-semibold block mb-1">Explanation:</span>
+            {question.explanation}
+          </div>
+        )}
 
         {!isAnswered ? (
           <Button

@@ -23,6 +23,7 @@ export interface QuizQuestion {
   id: string;
   question: string;
   imageKey?: string; // Add image support
+  explanation?: string; // Add explanation support
   options: QuizOption[];
 }
 
@@ -30,6 +31,7 @@ interface ExistingQuizQuestion {
   id: string;
   question: string;
   imageKey?: string | null; // Allow null from database
+  explanation?: string | null; // Allow null from database
   position: number;
   options: Array<{
     id: string;
@@ -67,6 +69,7 @@ export function QuizBuilder({ lessonId, onChange }: QuizBuilderProps) {
             id: q.id,
             question: q.question,
             imageKey: q.imageKey ?? undefined, // Convert null to undefined
+            explanation: q.explanation ?? undefined,
             options: q.options.map((opt) => ({
               id: opt.id,
               text: opt.text,
@@ -105,6 +108,13 @@ export function QuizBuilder({ lessonId, onChange }: QuizBuilderProps) {
   const updateQuestion = (questionId: string, text: string) =>
     setQuestions(
       questions.map((q) => (q.id === questionId ? { ...q, question: text } : q))
+    );
+
+  const updateExplanation = (questionId: string, text: string) =>
+    setQuestions(
+      questions.map((q) =>
+        q.id === questionId ? { ...q, explanation: text } : q
+      )
     );
 
   const updateQuestionImage = (questionId: string, imageKey?: string) =>
@@ -279,6 +289,20 @@ export function QuizBuilder({ lessonId, onChange }: QuizBuilderProps) {
             <p className="text-xs text-muted-foreground">
               Check the box next to the correct answer(s)
             </p>
+
+            {/* Explanation Section */}
+            <div>
+              <Label className="mb-2 block">Explanation (Optional)</Label>
+              <textarea
+                className="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                placeholder="Explain why the correct answer is correct..."
+                value={question.explanation || ""}
+                onChange={(e) => updateExplanation(question.id, e.target.value)}
+              />
+              <p className="text-xs text-muted-foreground mt-1">
+                This will be shown to users after they submit a wrong answer
+              </p>
+            </div>
           </CardContent>
         </Card>
       ))}

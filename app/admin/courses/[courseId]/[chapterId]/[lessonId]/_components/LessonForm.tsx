@@ -147,6 +147,7 @@ export function LessonForm({ chapterId, data, courseId }: iAppProps) {
             quizQuestions.map((q) => ({
               question: q.question,
               imageKey: q.imageKey,
+              explanation: q.explanation, // Pass explanation
               options: q.options.map((o) => ({
                 text: o.text,
                 isCorrect: o.isCorrect,

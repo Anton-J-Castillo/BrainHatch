@@ -2,6 +2,7 @@
 
 import { requireAdmin } from "@/app/data/admin/require-admin";
 import { prisma } from "@/lib/db";
+import { Prisma } from "@/lib/generated/prisma";
 import { ApiResponse } from "@/lib/types";
 import { lessonSchema, LessonSchemaType } from "@/lib/zodSchemas";
 
@@ -27,7 +28,7 @@ export async function updateLesson(
     const primaryVideo = videos.length > 0 ? videos[0] : null;
 
     // Prepare data for Lesson update
-    const lessonData: any = {
+    const lessonData: Prisma.LessonUpdateInput = {
       title: result.data.name,
       description: result.data.description,
       type: result.data.type,
@@ -108,6 +109,7 @@ export async function saveQuiz(
   questions: Array<{
     question: string;
     imageKey?: string;
+    explanation?: string; // Add optional explanation
     options: Array<{
       text: string;
       isCorrect: boolean;
@@ -130,6 +132,7 @@ export async function saveQuiz(
           create: questions.map((q, index) => ({
             question: q.question,
             imageKey: q.imageKey,
+            explanation: q.explanation, // Save explanation
             position: index,
             options: {
               create: q.options.map((opt, optIndex) => ({
