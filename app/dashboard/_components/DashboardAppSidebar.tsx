@@ -9,6 +9,7 @@ import {
   IconHelp,
   IconSearch,
   IconSettings,
+  IconUsers,
 } from "@tabler/icons-react";
 import Logo from "@/public/BrainHatchLogo2.png";
 
@@ -116,6 +117,11 @@ export function AppSidebar({
       title: "Dashboard",
       url: "/dashboard",
       icon: IconDashboard,
+    },
+    {
+      title: "Social",
+      url: "/dashboard/social",
+      icon: IconUsers,
     },
     {
       title: "Tutoring",

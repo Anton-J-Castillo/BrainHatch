@@ -1,0 +1,241 @@
+"use client";
+
+import { Card, CardContent } from "@/components/ui/card";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import {
+  IconMessage,
+  IconPlus,
+  IconSearch,
+  IconLoader2,
+} from "@tabler/icons-react";
+import { useState, useTransition } from "react";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { getOrCreateConversation } from "../actions";
+import { toast } from "sonner";
+import { useRouter } from "next/navigation";
+import { cn } from "@/lib/utils";
+
+interface Friend {
+  id: string;
+  friend: {
+    id: string;
+    name: string | null;
+    image: string | null;
+  };
+}
+
+interface Conversation {
+  id: string;
+  hasUnread?: boolean;
+  members: {
+    userId: string;
+    user: {
+      id: string;
+      name: string | null;
+      image: string | null;
+    };
+  }[];
+  messages: {
+    content: string;
+    createdAt: Date;
+  }[];
+}
+
+interface ChatListProps {
+  friends: Friend[];
+  initialConversations: Conversation[];
+  currentUserId: string;
+}
+
+export function ChatList({
+  friends,
+  initialConversations,
+  currentUserId,
+}: ChatListProps) {
+  console.log("[ChatList] currentUserId:", currentUserId);
+  if (initialConversations.length > 0) {
+    console.log(
+      "[ChatList] first conversation members:",
+      initialConversations[0].members.map((m) => ({
+        id: m.user.id,
+        name: m.user.name,
+      }))
+    );
+  }
+  const [isPending, startTransition] = useTransition();
+  const [searchQuery, setSearchQuery] = useState("");
+  const [open, setOpen] = useState(false);
+  const [loadingId, setLoadingId] = useState<string | null>(null);
+  const router = useRouter();
+
+  const filteredFriends = friends.filter((f) =>
+    f.friend.name?.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  const handleStartChat = (friendId: string) => {
+    setLoadingId(friendId);
+    startTransition(async () => {
+      const res = await getOrCreateConversation(friendId);
+      if (res.success) {
+        toast.info("Conversation opened");
+        setOpen(false);
+        router.push(`/dashboard/social/chat/${res.conversationId}`);
+      } else {
+        toast.error(res.error || "Failed to start chat");
+      }
+      setLoadingId(null);
+    });
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex justify-between items-center mb-6">
+        <h2 className="text-lg font-semibold">Conversations</h2>
+        <Dialog open={open} onOpenChange={setOpen}>
+          <DialogTrigger asChild>
+            <Button size="sm" className="gap-2">
+              <IconPlus className="size-4" />
+              New Chat
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle>Start a New Chat</DialogTitle>
+              <DialogDescription>Select a friend to message.</DialogDescription>
+            </DialogHeader>
+            <div className="relative my-4">
+              <IconSearch className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+              <Input
+                placeholder="Search friends..."
+                className="pl-9"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+            </div>
+            <div className="max-h-[300px] overflow-y-auto space-y-2 pr-2">
+              {filteredFriends.map((f) => (
+                <div
+                  key={f.id}
+                  className="flex items-center justify-between p-3 rounded-lg hover:bg-muted/50 transition-colors border border-transparent hover:border-border"
+                >
+                  <div className="flex items-center gap-3">
+                    <Avatar className="size-10">
+                      <AvatarImage src={f.friend.image || ""} />
+                      <AvatarFallback>
+                        {f.friend.name?.charAt(0)}
+                      </AvatarFallback>
+                    </Avatar>
+                    <span className="font-medium">{f.friend.name}</span>
+                  </div>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => handleStartChat(f.friend.id)}
+                    disabled={isPending && loadingId === f.friend.id}
+                  >
+                    {loadingId === f.friend.id ? (
+                      <IconLoader2 className="size-4 animate-spin" />
+                    ) : (
+                      <IconMessage className="size-4" />
+                    )}
+                  </Button>
+                </div>
+              ))}
+              {filteredFriends.length === 0 && (
+                <p className="text-center py-8 text-sm text-muted-foreground">
+                  {friends.length === 0
+                    ? "You don't have any friends yet."
+                    : "No friends found matching your search."}
+                </p>
+              )}
+            </div>
+          </DialogContent>
+        </Dialog>
+      </div>
+
+      <div className="space-y-3">
+        {initialConversations.map((conv) => {
+          const participant = conv.members.find(
+            (m) => m.userId !== currentUserId
+          )?.user;
+          const lastMessage = conv.messages[0];
+
+          return (
+            <Card
+              key={conv.id}
+              className="hover:bg-muted/50 cursor-pointer transition-colors relative group"
+              onClick={() => router.push(`/dashboard/social/chat/${conv.id}`)}
+            >
+              <CardContent className="p-4 flex items-center gap-4">
+                <div className="relative">
+                  <Avatar className="size-12 border-2 border-primary/10 transition-transform group-hover:scale-105">
+                    <AvatarImage src={participant?.image || ""} />
+                    <AvatarFallback>
+                      {participant?.name?.charAt(0)}
+                    </AvatarFallback>
+                  </Avatar>
+                  {conv.hasUnread && (
+                    <div className="absolute -top-0.5 -right-0.5 size-3.5 bg-red-500 border-2 border-background rounded-full animate-bounce shadow-sm" />
+                  )}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center justify-between mb-1">
+                    <h3
+                      className={cn(
+                        "font-semibold truncate",
+                        conv.hasUnread
+                          ? "text-foreground"
+                          : "text-muted-foreground"
+                      )}
+                    >
+                      {participant?.name || "Unknown User"}
+                    </h3>
+                    <span className="text-[10px] text-muted-foreground uppercase font-semibold tracking-wider">
+                      {lastMessage
+                        ? new Date(lastMessage.createdAt).toLocaleTimeString(
+                            [],
+                            { hour: "2-digit", minute: "2-digit" }
+                          )
+                        : "Just now"}
+                    </span>
+                  </div>
+                  <p
+                    className={cn(
+                      "text-sm truncate font-medium",
+                      conv.hasUnread
+                        ? "text-foreground"
+                        : "text-muted-foreground/70"
+                    )}
+                  >
+                    {lastMessage ? lastMessage.content : "No messages yet"}
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+          );
+        })}
+
+        {initialConversations.length === 0 && (
+          <div className="py-16 text-center bg-muted/20 rounded-xl border-2 border-dashed">
+            <IconMessage className="size-12 mx-auto text-muted-foreground/30 mb-4" />
+            <p className="text-muted-foreground font-medium">
+              No conversations yet.
+            </p>
+            <p className="text-xs text-muted-foreground mt-1">
+              Start a new chat to see it here.
+            </p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

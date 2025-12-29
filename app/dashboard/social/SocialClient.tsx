@@ -1,0 +1,194 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  IconUserPlus,
+  IconUsers,
+  IconMessage,
+  IconSchool,
+  IconX,
+} from "@tabler/icons-react";
+import { FriendsList } from "./_components/FriendsList";
+import { ChatList } from "./_components/ChatList";
+import { StudyGroups } from "./_components/StudyGroups";
+import { UserSearch } from "./_components/UserSearch";
+import { Card, CardContent } from "@/components/ui/card";
+import { motion, AnimatePresence } from "framer-motion";
+import { useSearchParams, useRouter } from "next/navigation";
+
+interface Friend {
+  id: string;
+  friend: {
+    id: string;
+    name: string | null;
+    image: string | null;
+  };
+}
+
+interface IncomingRequest {
+  id: string;
+  sender: {
+    id: string;
+    name: string | null;
+    image: string | null;
+  };
+}
+
+interface Conversation {
+  id: string;
+  members: {
+    userId: string;
+    user: {
+      id: string;
+      name: string | null;
+      image: string | null;
+    };
+  }[];
+  messages: {
+    content: string;
+    createdAt: Date;
+  }[];
+}
+
+interface SocialClientProps {
+  socialData: {
+    friends: Friend[];
+    incomingRequests: IncomingRequest[];
+    sentRequests: unknown[];
+    conversations: Conversation[];
+  } | null;
+  currentUserId: string;
+}
+
+export function SocialClient({ socialData, currentUserId }: SocialClientProps) {
+  const [showSearch, setShowSearch] = useState(false);
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const [activeTab, setActiveTab] = useState(
+    searchParams.get("tab") || "friends"
+  );
+
+  const handleTabChange = (value: string) => {
+    setActiveTab(value);
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("tab", value);
+    router.replace(`/dashboard/social?${params.toString()}`, { scroll: false });
+  };
+
+  useEffect(() => {
+    // Polling for live unread updates on the dashboard
+    const interval = setInterval(() => {
+      router.refresh();
+    }, 5000);
+
+    return () => clearInterval(interval);
+  }, [router]);
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">Social</h1>
+          <p className="text-muted-foreground">
+            Connect with friends, chat, and join study groups.
+          </p>
+        </div>
+        <Button
+          onClick={() => setShowSearch(!showSearch)}
+          variant={showSearch ? "secondary" : "default"}
+          className="gap-2"
+        >
+          {showSearch ? (
+            <IconX className="size-4" />
+          ) : (
+            <IconUserPlus className="size-4" />
+          )}
+          {showSearch ? "Close Search" : "Add Friends"}
+        </Button>
+      </div>
+
+      <AnimatePresence>
+        {showSearch && (
+          <motion.div
+            initial={{ opacity: 0, y: -20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -20 }}
+            className="mb-8"
+          >
+            <Card className="border-2 border-primary/20 shadow-xl overflow-hidden bg-card/50 backdrop-blur-sm">
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between mb-4">
+                  <h2 className="text-xl font-bold">Find New Friends</h2>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => setShowSearch(false)}
+                  >
+                    <IconX className="size-5" />
+                  </Button>
+                </div>
+                <UserSearch />
+              </CardContent>
+            </Card>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <Tabs
+        value={activeTab}
+        onValueChange={handleTabChange}
+        className="w-full"
+      >
+        <TabsList className="inline-flex h-auto p-1 bg-muted/50 border gap-4 rounded-xl">
+          <TabsTrigger
+            value="friends"
+            className="flex items-center gap-2 py-2.5 px-6 rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm transition-all"
+          >
+            <IconUsers className="size-4" />
+            Friends
+            {socialData?.incomingRequests?.length ? (
+              <span className="ml-1 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[10px] text-primary-foreground">
+                {socialData.incomingRequests.length}
+              </span>
+            ) : null}
+          </TabsTrigger>
+          <TabsTrigger
+            value="chats"
+            className="flex items-center gap-2 py-2.5 px-6 rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm transition-all"
+          >
+            <IconMessage className="size-4" />
+            Conversations
+          </TabsTrigger>
+          <TabsTrigger
+            value="groups"
+            className="flex items-center gap-2 py-2.5 px-6 rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm transition-all"
+          >
+            <IconSchool className="size-4" />
+            Study Groups
+          </TabsTrigger>
+        </TabsList>
+
+        <div className="mt-8">
+          <TabsContent value="friends" className="focus-visible:outline-none">
+            <FriendsList
+              initialFriends={socialData?.friends || []}
+              incomingRequests={socialData?.incomingRequests || []}
+            />
+          </TabsContent>
+          <TabsContent value="chats" className="focus-visible:outline-none">
+            <ChatList
+              friends={socialData?.friends || []}
+              initialConversations={socialData?.conversations || []}
+              currentUserId={currentUserId}
+            />
+          </TabsContent>
+          <TabsContent value="groups" className="focus-visible:outline-none">
+            <StudyGroups />
+          </TabsContent>
+        </div>
+      </Tabs>
+    </div>
+  );
+}

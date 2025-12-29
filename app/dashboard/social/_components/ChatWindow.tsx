@@ -1,0 +1,242 @@
+"use client";
+
+import {
+  useState,
+  useTransition,
+  useOptimistic,
+  useRef,
+  useEffect,
+} from "react";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Card,
+  CardContent,
+  CardFooter,
+  CardHeader,
+} from "@/components/ui/card";
+import {
+  IconSend,
+  IconLoader2,
+  IconChevronLeft,
+  IconCheck,
+  IconChecks,
+} from "@tabler/icons-react";
+import { sendMessage } from "../actions";
+import { useRouter } from "next/navigation";
+import { cn } from "@/lib/utils";
+
+export interface User {
+  id: string;
+  name: string | null;
+  image: string | null;
+}
+
+export interface Message {
+  id: string;
+  content: string;
+  createdAt: Date;
+  senderId: string;
+  sender: User;
+}
+
+export interface Conversation {
+  id: string;
+  members: {
+    userId: string;
+    lastReadAt: Date;
+    user: User;
+  }[];
+  messages: Message[];
+}
+
+interface ChatWindowProps {
+  initialConversation: Conversation;
+  currentUser: User;
+}
+
+export function ChatWindow({
+  initialConversation,
+  currentUser,
+}: ChatWindowProps) {
+  const [content, setContent] = useState("");
+  const [isPending, startTransition] = useTransition();
+  const router = useRouter();
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const lastMessageIdRef = useRef<string | null>(
+    initialConversation.messages[initialConversation.messages.length - 1]?.id ||
+      null
+  );
+
+  const [optimisticMessages, addOptimisticMessage] = useOptimistic(
+    initialConversation.messages,
+    (state, newMessage: Message) => [...state, newMessage]
+  );
+
+  const otherMember = initialConversation.members.find(
+    (m) => m.userId !== currentUser.id
+  );
+
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  };
+
+  useEffect(() => {
+    scrollToBottom();
+  }, [optimisticMessages]);
+
+  useEffect(() => {
+    // Basic polling for real-time feel
+    const interval = setInterval(() => {
+      router.refresh();
+    }, 3000);
+
+    return () => clearInterval(interval);
+  }, [router]);
+
+  // Handle sound ping
+  useEffect(() => {
+    const lastMsg =
+      initialConversation.messages[initialConversation.messages.length - 1];
+    if (
+      lastMsg &&
+      lastMsg.id !== lastMessageIdRef.current &&
+      lastMsg.senderId !== currentUser.id
+    ) {
+      audioRef.current?.play().catch(() => {});
+      lastMessageIdRef.current = lastMsg.id;
+    }
+  }, [initialConversation.messages, currentUser.id]);
+
+  const handleSend = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!content.trim() || isPending) return;
+
+    const messageContent = content;
+    setContent("");
+
+    const optimisticMsg: Message = {
+      id: Math.random().toString(),
+      content: messageContent,
+      createdAt: new Date(),
+      senderId: currentUser.id,
+      sender: {
+        id: currentUser.id,
+        name: currentUser.name,
+        image: currentUser.image,
+      },
+    };
+
+    addOptimisticMessage(optimisticMsg);
+
+    startTransition(async () => {
+      const res = await sendMessage(initialConversation.id, messageContent);
+      if (!res.success) {
+        // Error handling
+      }
+    });
+  };
+
+  return (
+    <Card className="flex-1 flex flex-col border-none shadow-none bg-background overflow-hidden rounded-none h-full md:h-[calc(100vh-(--spacing(40)))]">
+      <CardHeader className="p-4 border-b flex flex-row items-center gap-4 bg-muted/30">
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={() => router.push("/dashboard/social?tab=chats")}
+        >
+          <IconChevronLeft className="size-5" />
+        </Button>
+        <Avatar className="size-10 border-2 border-primary/20">
+          <AvatarImage src={otherMember?.user.image || ""} />
+          <AvatarFallback>{otherMember?.user.name?.charAt(0)}</AvatarFallback>
+        </Avatar>
+        <div>
+          <h2 className="font-bold text-lg">{otherMember?.user.name}</h2>
+          <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider flex items-center gap-1">
+            <span className="size-1.5 rounded-full bg-green-500 animate-pulse" />
+            Online
+          </p>
+        </div>
+      </CardHeader>
+
+      <CardContent className="flex-1 overflow-y-auto p-6 space-y-6 scrollbar-thin scrollbar-thumb-muted">
+        {optimisticMessages.map((msg) => {
+          const isMe = msg.senderId === currentUser.id;
+          const isRead =
+            otherMember &&
+            new Date(otherMember.lastReadAt) >= new Date(msg.createdAt);
+
+          return (
+            <div
+              key={msg.id}
+              className={cn(
+                "flex flex-col max-w-[80%] space-y-1 transition-all animate-in fade-in slide-in-from-bottom-2",
+                isMe ? "ml-auto items-end" : "mr-auto items-start"
+              )}
+            >
+              <div
+                className={cn(
+                  "p-3.5 rounded-2xl text-sm shadow-sm",
+                  isMe
+                    ? "bg-primary text-primary-foreground rounded-tr-none"
+                    : "bg-muted/80 backdrop-blur-sm rounded-tl-none border border-border/50"
+                )}
+              >
+                {msg.content}
+              </div>
+              <div className="flex items-center gap-1.5 px-1">
+                <span className="text-[10px] text-muted-foreground font-medium uppercase">
+                  {new Date(msg.createdAt).toLocaleTimeString([], {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })}
+                </span>
+                {isMe && (
+                  <span className="text-primary">
+                    {isRead ? (
+                      <IconChecks className="size-3.5" title="Read" />
+                    ) : (
+                      <IconCheck className="size-3.5" title="Sent" />
+                    )}
+                  </span>
+                )}
+              </div>
+            </div>
+          );
+        })}
+        <div ref={messagesEndRef} />
+      </CardContent>
+
+      <CardFooter className="p-4 bg-muted/30 border-t items-center gap-3">
+        <form onSubmit={handleSend} className="flex-1 flex gap-2">
+          <Input
+            placeholder="Type a message..."
+            value={content}
+            onChange={(e) => setContent(e.target.value)}
+            className="rounded-xl border-border/50 bg-background focus-visible:ring-primary h-12"
+          />
+          <Button
+            type="submit"
+            size="icon"
+            className="size-12 rounded-xl shrink-0"
+            disabled={!content.trim() || isPending}
+          >
+            {isPending ? (
+              <IconLoader2 className="size-4 animate-spin" />
+            ) : (
+              <IconSend className="size-5" />
+            )}
+          </Button>
+        </form>
+      </CardFooter>
+      <audio
+        ref={audioRef}
+        src="https://assets.mixkit.co/active_storage/sfx/2358/2358-preview.mp3"
+        preload="auto"
+      />
+    </Card>
+  );
+}
