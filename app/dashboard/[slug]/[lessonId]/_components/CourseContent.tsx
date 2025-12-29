@@ -23,18 +23,21 @@ import { toggleBookmark } from "../notes-actions";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { NotesSection } from "./NotesSection";
 import { useRef } from "react";
+import { cn } from "@/lib/utils";
 
 interface iAppProps {
   data: LessonContentType;
+  comments?: React.ReactNode;
 }
 
-export function CourseContent({ data }: iAppProps) {
+export function CourseContent({ data, comments }: iAppProps) {
   const [pending, startTransition] = useTransition();
   const { triggerConfetti } = useConfetti();
   const [activeVideoIndex, setActiveVideoIndex] = useState(0);
   const [currentTime, setCurrentTime] = useState(0);
   const videoRef = useRef<HTMLVideoElement>(null);
   const [isBookmarked, setIsBookmarked] = useState(data.bookmarks.length > 0);
+  const [showNotes, setShowNotes] = useState(false);
 
   const allVideos = [
     {
@@ -165,13 +168,26 @@ export function CourseContent({ data }: iAppProps) {
   }
 
   const header = (
-    <div className="flex items-center justify-between px-6 py-6 border-b bg-background sticky top-0 z-10">
-      <div className="flex-1">
-        <h1 className="text-3xl font-bold tracking-tight text-foreground line-clamp-1">
+    <div className="flex flex-col lg:flex-row lg:items-center justify-between px-4 py-4 lg:px-6 lg:py-6 border-b bg-background sticky top-0 z-10 transition-all duration-300">
+      <div className="flex-1 min-w-0">
+        <h1 className="text-2xl lg:text-3xl font-bold tracking-tight text-foreground truncate">
           {data.title}
         </h1>
       </div>
-      <div className="flex items-center gap-3 ml-4">
+      <div className="flex items-center gap-3 mt-4 lg:mt-0 lg:ml-4">
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={() => setShowNotes(!showNotes)}
+          className={cn(
+            "hidden lg:flex transition-colors",
+            showNotes ? "text-primary bg-primary/10" : "text-muted-foreground"
+          )}
+          title={showNotes ? "Hide Notes" : "Show Notes"}
+        >
+          <MessageSquare className="size-6" />
+        </Button>
+
         <Button
           variant="ghost"
           size="icon"
@@ -180,7 +196,7 @@ export function CourseContent({ data }: iAppProps) {
           title={isBookmarked ? "Remove Bookmark" : "Add Bookmark"}
         >
           {isBookmarked ? (
-            <BookmarkCheck className="size-6 text-primary" />
+            <BookmarkCheck className="size-6 text-primary fill-primary" />
           ) : (
             <Bookmark className="size-6 text-muted-foreground" />
           )}
@@ -357,6 +373,10 @@ export function CourseContent({ data }: iAppProps) {
                         </div>
                       </div>
                     )}
+
+                    {comments && (
+                      <div className="mt-8 pt-8 border-t">{comments}</div>
+                    )}
                   </div>
                 </TabsContent>
 
@@ -460,15 +480,21 @@ export function CourseContent({ data }: iAppProps) {
                     )}
                   </div>
                 )}
+
+                {comments && (
+                  <div className="mt-12 pt-12 border-t">{comments}</div>
+                )}
               </div>
             </div>
           </div>
         </div>
 
         {/* Desktop Side Panel (LG+) */}
-        <aside className="hidden lg:flex w-[400px] border-l shrink-0 flex-col overflow-hidden bg-background">
-          {notesPanel}
-        </aside>
+        {showNotes && (
+          <aside className="hidden lg:flex w-[400px] border-l shrink-0 flex-col overflow-hidden bg-background">
+            {notesPanel}
+          </aside>
+        )}
       </div>
     </div>
   );

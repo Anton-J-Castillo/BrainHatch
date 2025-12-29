@@ -49,6 +49,9 @@ export function LessonItem({
       })}
     >
       <div className="flex items-center gap-2.5 w-full min-w-0">
+        {bookmarked && (
+          <Bookmark className="size-3.5 text-primary fill-primary shrink-0" />
+        )}
         <div className="shrink-0">
           {completed ? (
             <div className="size-5 rounded-full bg-green-600 dark:bg-green-500 flex items-center justify-center">
@@ -103,9 +106,6 @@ export function LessonItem({
             {displayNumber}. {lesson.title}
             {isQuiz && (
               <span className="ml-1 text-[10px] opacity-60">(Quiz)</span>
-            )}
-            {bookmarked && (
-              <Bookmark className="size-3 text-primary fill-primary shrink-0" />
             )}
           </p>
           {completed && (

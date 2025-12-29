@@ -1,5 +1,6 @@
 import "server-only";
 import { prisma } from "@/lib/db";
+import { courseCategories } from "@/lib/zodSchemas";
 
 interface GetCoursesParams {
   category?: string;
@@ -103,20 +104,13 @@ export async function getAllCourses(params: GetCoursesParams = {}) {
 }
 
 export async function getCourseFilterData() {
-  const [categories, priceAgg] = await Promise.all([
-    prisma.course.findMany({
-      where: { status: "Published" },
-      select: { category: true },
-      distinct: ["category"],
-    }),
-    prisma.course.aggregate({
-      where: { status: "Published" },
-      _max: { price: true },
-    }),
-  ]);
+  const priceAgg = await prisma.course.aggregate({
+    where: { status: "Published" },
+    _max: { price: true },
+  });
 
   return {
-    categories: categories.map((c) => c.category),
+    categories: [...courseCategories],
     maxPrice: priceAgg._max.price || 100,
   };
 }

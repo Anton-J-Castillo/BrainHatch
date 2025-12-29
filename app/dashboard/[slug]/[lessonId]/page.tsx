@@ -21,58 +21,42 @@ export default async function LessonContentPage({
   });
 
   return (
-    <div className="flex flex-col min-h-full">
-      {/* Lesson Content */}
+    <div className="flex flex-col h-full bg-background overflow-hidden">
       <Suspense fallback={<LessonSkeleton />}>
-        <LessonContentLoader lessonId={lessonId} />
+        <LessonContentLoader lessonId={lessonId} session={session} />
       </Suspense>
-
-      {/* Comments Section */}
-      {session && (
-        <div className="px-6 pb-6">
-          <div className="border-t pt-8 mt-8">
-            <Suspense
-              fallback={
-                <div className="text-muted-foreground">Loading comments...</div>
-              }
-            >
-              <CommentsLoader lessonId={lessonId} userId={session.user.id} />
-            </Suspense>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
 
-async function LessonContentLoader({ lessonId }: { lessonId: string }) {
-  const data = await getLessonContent(lessonId);
-  return <CourseContent data={data} />;
-}
-
-async function CommentsLoader({
+async function LessonContentLoader({
   lessonId,
-  userId,
+  session,
 }: {
   lessonId: string;
-  userId: string;
+  session: { user: { id: string; role?: string | null } } | null;
 }) {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
-
-  const comments = await getComments(lessonId, userId);
-  const lesson = await getLessonContent(lessonId);
+  const data = await getLessonContent(lessonId);
+  const comments = session ? await getComments(lessonId, session.user.id) : [];
   const isAdmin = session?.user.role === "admin";
-  const isCreator = lesson.Chapter.Course.userId === userId;
+  const isCreator = session
+    ? data.Chapter.Course.userId === session.user.id
+    : false;
 
   return (
-    <CommentSection
-      lessonId={lessonId}
-      comments={comments}
-      currentUserId={userId}
-      isAdmin={isAdmin}
-      isCreator={isCreator}
+    <CourseContent
+      data={data}
+      comments={
+        session ? (
+          <CommentSection
+            lessonId={lessonId}
+            comments={comments}
+            currentUserId={session.user.id}
+            isAdmin={isAdmin}
+            isCreator={isCreator}
+          />
+        ) : null
+      }
     />
   );
 }

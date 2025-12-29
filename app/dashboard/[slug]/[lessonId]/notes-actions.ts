@@ -31,6 +31,7 @@ export async function toggleBookmark(lessonId: string): Promise<ApiResponse> {
           id: existingBookmark.id,
         },
       });
+      revalidatePath("/dashboard", "layout");
       return { status: "success", message: "Bookmark removed" };
     } else {
       await prisma.bookmark.create({
@@ -39,6 +40,7 @@ export async function toggleBookmark(lessonId: string): Promise<ApiResponse> {
           lessonId,
         },
       });
+      revalidatePath("/dashboard", "layout");
       return { status: "success", message: "Bookmark added" };
     }
   } catch (error) {
@@ -70,7 +72,7 @@ export async function saveNote(
       },
     });
 
-    revalidatePath(`/dashboard/courses/[slug]/${lessonId}`, "page");
+    revalidatePath("/dashboard", "layout");
     return { status: "success", message: "Note saved" };
   } catch (error) {
     console.error("Save note error:", error);
@@ -100,6 +102,7 @@ export async function deleteNote(noteId: string): Promise<ApiResponse> {
       where: { id: noteId },
     });
 
+    revalidatePath("/dashboard", "layout");
     return { status: "success", message: "Note deleted" };
   } catch (error) {
     console.error("Delete note error:", error);

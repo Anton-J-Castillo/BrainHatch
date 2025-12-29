@@ -122,37 +122,39 @@ export function CourseFilters({ categories, maxPrice }: CourseFiltersProps) {
   ].filter(Boolean).length;
 
   return (
-    <Card className="mb-8">
-      <CardContent className="p-6">
-        <div className="flex flex-col gap-6">
+    <Card className="mb-8 overflow-hidden border-none bg-muted/30 shadow-none">
+      <CardContent className="p-4 sm:p-6">
+        <div className="flex flex-col gap-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-semibold flex items-center gap-2">
-              <SlidersHorizontal className="w-5 h-5" />
-              Filters & Sort
+            <h2 className="text-base font-semibold flex items-center gap-2">
+              <SlidersHorizontal className="w-4 h-4 text-primary" />
+              Filter Courses
             </h2>
             {activeFiltersCount > 0 && (
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={clearFilters}
-                className="text-muted-foreground hover:text-foreground"
+                className="h-8 text-xs text-muted-foreground hover:text-foreground hover:bg-background/50"
               >
                 Clear all ({activeFiltersCount})
-                <X className="w-4 h-4 ml-2" />
+                <X className="w-3.5 h-3.5 ml-1.5" />
               </Button>
             )}
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {/* Search Filter */}
-            <div className="space-y-2 lg:col-span-4">
-              <Label>Search Courses</Label>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-4 items-end">
+            {/* Search Filter - Larger span */}
+            <div className="space-y-1.5 lg:col-span-5">
+              <Label className="text-xs font-medium text-muted-foreground">
+                Search
+              </Label>
               <div className="relative">
-                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
                 <Input
                   type="search"
-                  placeholder="Search by title or category..."
-                  className="pl-9"
+                  placeholder="Titles or categories..."
+                  className="pl-8 h-9 text-sm bg-background/50 border-muted-foreground/20 focus-visible:ring-primary/20 transition-all"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                 />
@@ -160,14 +162,16 @@ export function CourseFilters({ categories, maxPrice }: CourseFiltersProps) {
             </div>
 
             {/* Category Filter */}
-            <div className="space-y-2">
-              <Label>Category</Label>
+            <div className="space-y-1.5 lg:col-span-2">
+              <Label className="text-xs font-medium text-muted-foreground">
+                Category
+              </Label>
               <Select value={category} onValueChange={handleCategoryChange}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select Category" />
+                <SelectTrigger className="h-9 text-sm bg-background/50 border-muted-foreground/20">
+                  <SelectValue placeholder="All" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">All Categories</SelectItem>
+                  <SelectItem value="all">All</SelectItem>
                   {categories.map((cat) => (
                     <SelectItem key={cat} value={cat}>
                       {cat}
@@ -177,52 +181,32 @@ export function CourseFilters({ categories, maxPrice }: CourseFiltersProps) {
               </Select>
             </div>
 
-            {/* Type Filter */}
-            <div className="space-y-2">
-              <Label>Course Type</Label>
-              <div className="flex flex-col gap-2 p-1">
-                <div className="flex items-center space-x-2">
-                  <input
-                    type="checkbox"
-                    id="type-original"
-                    className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
-                    checked={selectedTypes.includes("ORIGINAL")}
-                    onChange={(e) =>
-                      handleTypeChange("ORIGINAL", e.target.checked)
-                    }
-                  />
-                  <Label
-                    htmlFor="type-original"
-                    className="font-normal cursor-pointer"
-                  >
-                    Original
-                  </Label>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <input
-                    type="checkbox"
-                    id="type-user-made"
-                    className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
-                    checked={selectedTypes.includes("USER_MADE")}
-                    onChange={(e) =>
-                      handleTypeChange("USER_MADE", e.target.checked)
-                    }
-                  />
-                  <Label
-                    htmlFor="type-user-made"
-                    className="font-normal cursor-pointer"
-                  >
-                    Community
-                  </Label>
-                </div>
-              </div>
+            {/* Sort Filter */}
+            <div className="space-y-1.5 lg:col-span-2">
+              <Label className="text-xs font-medium text-muted-foreground">
+                Sort By
+              </Label>
+              <Select value={sort} onValueChange={handleSortChange}>
+                <SelectTrigger className="h-9 text-sm bg-background/50 border-muted-foreground/20">
+                  <SelectValue placeholder="Sort" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="newest">Newest</SelectItem>
+                  <SelectItem value="price-asc">Price ↑</SelectItem>
+                  <SelectItem value="price-desc">Price ↓</SelectItem>
+                  <SelectItem value="duration-asc">Shortest</SelectItem>
+                  <SelectItem value="duration-desc">Longest</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
 
-            {/* Price Filter */}
-            <div className="space-y-4">
-              <div className="flex justify-between">
-                <Label>Price Range</Label>
-                <span className="text-sm text-muted-foreground">
+            {/* Price Filter - Integrated or compact */}
+            <div className="space-y-3 lg:col-span-3">
+              <div className="flex justify-between items-center">
+                <Label className="text-xs font-medium text-muted-foreground">
+                  Price
+                </Label>
+                <span className="text-[10px] font-mono font-medium px-1.5 py-0.5 rounded bg-primary/10 text-primary">
                   ${priceRange[0]} - ${priceRange[1]}
                 </span>
               </div>
@@ -233,31 +217,50 @@ export function CourseFilters({ categories, maxPrice }: CourseFiltersProps) {
                 value={priceRange}
                 onValueChange={setPriceRange}
                 onValueCommit={handlePriceCommit}
-                className="py-2"
+                className="py-1"
               />
             </div>
+          </div>
 
-            {/* Sort Filter */}
-            <div className="space-y-2">
-              <Label>Sort By</Label>
-              <Select value={sort} onValueChange={handleSortChange}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Sort By" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="newest">Newest First</SelectItem>
-                  <SelectItem value="price-asc">Price: Low to High</SelectItem>
-                  <SelectItem value="price-desc">Price: High to Low</SelectItem>
-                  <SelectItem value="duration-asc">
-                    Duration: Shortest
-                  </SelectItem>
-                  <SelectItem value="duration-desc">
-                    Duration: Longest
-                  </SelectItem>
-                  <SelectItem value="title-asc">Alphabetical (A-Z)</SelectItem>
-                  <SelectItem value="title-desc">Alphabetical (Z-A)</SelectItem>
-                </SelectContent>
-              </Select>
+          <div className="flex flex-wrap gap-4 pt-2 border-t border-muted-foreground/10">
+            <Label className="text-xs font-medium text-muted-foreground self-center">
+              Source:
+            </Label>
+            <div className="flex items-center space-x-4">
+              <div className="flex items-center space-x-2">
+                <input
+                  type="checkbox"
+                  id="type-original"
+                  className="h-3.5 w-3.5 rounded border-muted-foreground/30 text-primary focus:ring-primary/20 bg-background/50"
+                  checked={selectedTypes.includes("ORIGINAL")}
+                  onChange={(e) =>
+                    handleTypeChange("ORIGINAL", e.target.checked)
+                  }
+                />
+                <Label
+                  htmlFor="type-original"
+                  className="text-xs font-normal cursor-pointer text-foreground/80"
+                >
+                  Original
+                </Label>
+              </div>
+              <div className="flex items-center space-x-2">
+                <input
+                  type="checkbox"
+                  id="type-user-made"
+                  className="h-3.5 w-3.5 rounded border-muted-foreground/30 text-primary focus:ring-primary/20 bg-background/50"
+                  checked={selectedTypes.includes("USER_MADE")}
+                  onChange={(e) =>
+                    handleTypeChange("USER_MADE", e.target.checked)
+                  }
+                />
+                <Label
+                  htmlFor="type-user-made"
+                  className="text-xs font-normal cursor-pointer text-foreground/80"
+                >
+                  Community
+                </Label>
+              </div>
             </div>
           </div>
         </div>

@@ -30,13 +30,38 @@ export function NotesSection({
 }: NotesSectionProps) {
   const [newNote, setNewNote] = useState("");
   const [pending, startTransition] = useTransition();
+  const [manualTime, setManualTime] = useState(formatTime(currentTime));
+  const [isEditingTime, setIsEditingTime] = useState(false);
+
+  // Sync with currentTime if not manually editing and currentTime is not 0
+  if (
+    !isEditingTime &&
+    formatTime(currentTime) !== manualTime &&
+    currentTime > 0
+  ) {
+    setManualTime(formatTime(currentTime));
+  }
 
   const handleSaveNote = () => {
     if (!newNote.trim()) return;
 
     startTransition(async () => {
-      const timestamp = Math.floor(currentTime);
-      const res = await saveNote(lessonId, newNote, timestamp);
+      // Parse manualTime (HH:MM:SS, MM:SS, or SS)
+      const parts = manualTime.split(":").map(Number);
+      let seconds = 0;
+      if (parts.length === 3) {
+        seconds = parts[0] * 3600 + parts[1] * 60 + parts[2];
+      } else if (parts.length === 2) {
+        seconds = (parts[0] || 0) * 60 + (parts[1] || 0);
+      } else {
+        seconds = parts[0] || 0;
+      }
+
+      const res = await saveNote(
+        lessonId,
+        newNote,
+        isNaN(seconds) ? 0 : seconds
+      );
 
       if (res.status === "success") {
         toast.success("Note saved");
@@ -77,12 +102,31 @@ export function NotesSection({
             onChange={(e) => setNewNote(e.target.value)}
             className="min-h-[100px] resize-none"
           />
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Clock className="size-4" />
-              <span>Capture at {formatTime(currentTime)}</span>
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-2">
+              <Clock className="size-4 text-muted-foreground" />
+              <div className="flex items-center gap-1.5">
+                <span className="text-sm text-muted-foreground font-medium">
+                  At
+                </span>
+                <input
+                  type="text"
+                  value={manualTime}
+                  onChange={(e) => {
+                    setManualTime(e.target.value);
+                    setIsEditingTime(true);
+                  }}
+                  onBlur={() => setIsEditingTime(false)}
+                  className="w-24 px-2 py-1 text-sm bg-muted rounded border border-transparent focus:border-primary/30 focus:outline-none transition-colors font-mono"
+                  placeholder="00:00"
+                />
+              </div>
             </div>
-            <Button disabled={pending} onClick={handleSaveNote}>
+            <Button
+              disabled={pending}
+              onClick={handleSaveNote}
+              className="w-full sm:w-auto shadow-sm"
+            >
               Save Note
             </Button>
           </div>
@@ -135,11 +179,15 @@ export function NotesSection({
 }
 
 function formatTime(seconds: number) {
+  if (isNaN(seconds) || seconds < 0) return "00:00";
   const h = Math.floor(seconds / 3600);
   const m = Math.floor((seconds % 3600) / 60);
   const s = Math.floor(seconds % 60);
-  return [h > 0 ? h : null, m, s]
-    .filter((v) => v !== null)
-    .map((v) => v!.toString().padStart(2, "0"))
-    .join(":");
+
+  if (h > 0) {
+    return `${h}:${m.toString().padStart(2, "0")}:${s
+      .toString()
+      .padStart(2, "0")}`;
+  }
+  return `${m.toString().padStart(2, "0")}:${s.toString().padStart(2, "0")}`;
 }

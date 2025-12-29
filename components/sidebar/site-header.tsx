@@ -18,6 +18,7 @@ export async function SiteHeader() {
           orientation="vertical"
           className="mx-2 data-[orientation=vertical]:h-4"
         />
+        <div id="header-lesson-toggle" />
         <h1 className="text-base font-medium">BrainHatch</h1>
         <div className="ml-auto flex items-center gap-2">
           {session && <NotificationBell userId={session.user.id} />}
