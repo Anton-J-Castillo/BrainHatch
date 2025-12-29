@@ -65,13 +65,29 @@ export async function getLessonContent(lessonId: string) {
                 select: {
                   id: true,
                   text: true,
-                  matchText: true, // Add matchText
+                  matchText: true,
                   isCorrect: true,
                   position: true,
                 },
               },
             },
           },
+        },
+      },
+      bookmarks: {
+        where: {
+          userId: session.id,
+        },
+        select: {
+          id: true,
+        },
+      },
+      notes: {
+        where: {
+          userId: session.id,
+        },
+        orderBy: {
+          createdAt: "desc",
         },
       },
     },

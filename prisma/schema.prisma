@@ -39,6 +39,8 @@ model User {
   creatorApplication CreatorApplication?
   commentLikes     CommentLike[]
   commentDislikes  CommentDislike[]
+  bookmarks        Bookmark[]
+  notes            Note[]
 
   @@map("user")
 }
@@ -142,6 +144,8 @@ model Lesson {
   lessonProgress LessonProgress[]
   quiz           Quiz?
   additionalVideos LessonVideo[]
+  bookmarks        Bookmark[]
+  notes            Note[]
 }
 
 model LessonVideo {
@@ -498,4 +502,34 @@ enum ApplicationStatus {
 enum VideoSource {
   UPLOAD
   YOUTUBE
+}
+
+model Bookmark {
+  id        String   @id @default(cuid())
+  userId    String
+  lessonId  String
+  createdAt DateTime @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lesson Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, lessonId])
+  @@index([userId])
+  @@index([lessonId])
+}
+
+model Note {
+  id        String   @id @default(cuid())
+  content   String   @db.Text
+  timestamp Int?     // Time in seconds
+  userId    String
+  lessonId  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lesson Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([lessonId])
 }
