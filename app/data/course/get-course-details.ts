@@ -6,6 +6,8 @@ import { notFound, redirect } from "next/navigation";
 export async function getCourseDetails(id: string) {
   const session = await requireCreator();
 
+  console.log("getCourseDetails called with ID:", id); // Debug log
+
   const data = await prisma.course.findUnique({
     where: {
       id: id,

@@ -76,6 +76,7 @@ export function TutorApplicationForm({
         subjects: subjectsArray,
         hourlyRate: values.hourlyRate,
         qualifications: values.qualifications,
+        availability: availability, // Pass availability
       });
 
       if (result.success) {
