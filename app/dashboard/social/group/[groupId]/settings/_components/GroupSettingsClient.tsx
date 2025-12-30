@@ -1,5 +1,7 @@
 "use client";
 
+import { RolesTab } from "./RolesTab";
+
 import { useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -94,6 +96,7 @@ interface Member {
 interface Role {
   id: string;
   name: string;
+  order: number;
 }
 
 interface GroupSettingsClientProps {
@@ -290,6 +293,12 @@ export default function GroupSettingsClient({
           className="data-[state=active]:bg-muted border"
         >
           Members
+        </TabsTrigger>
+        <TabsTrigger
+          value="roles"
+          className="data-[state=active]:bg-muted border"
+        >
+          Roles
         </TabsTrigger>
         <TabsTrigger
           value="calendar"
@@ -650,6 +659,10 @@ export default function GroupSettingsClient({
             ))}
           </CardContent>
         </Card>
+      </TabsContent>
+
+      <TabsContent value="roles">
+        <RolesTab groupId={group.id} initialRoles={roles} />
       </TabsContent>
 
       <TabsContent value="calendar">

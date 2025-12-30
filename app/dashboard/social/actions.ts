@@ -1008,3 +1008,110 @@ export async function deleteStudyGroup(groupId: string) {
     return { error: "Failed to delete group" };
   }
 }
+
+export async function createGroupRole(groupId: string, name: string) {
+  const session = await auth.api.getSession({
+    headers: await headers(),
+  });
+
+  if (!session) return { error: "Unauthorized" };
+
+  try {
+    const group = await prisma.studyGroup.findUnique({
+      where: { id: groupId },
+      include: { members: true },
+    });
+
+    if (!group) return { error: "Group not found" };
+
+    if (group.creatorId !== session.user.id) {
+      return { error: "Only the creator can add roles" };
+    }
+
+    const maxOrderRole = await prisma.groupRole.findFirst({
+      where: { studyGroupId: groupId },
+      orderBy: { order: "desc" },
+    });
+
+    const newOrder = (maxOrderRole?.order || 0) + 1;
+
+    const role = await prisma.groupRole.create({
+      data: {
+        name,
+        studyGroupId: groupId,
+        order: newOrder,
+        permissions: {},
+      },
+    });
+
+    revalidatePath(`/dashboard/social/group/${groupId}/settings`);
+    return { success: true, role };
+  } catch (error) {
+    console.error(error);
+    return { error: "Failed to create role" };
+  }
+}
+
+export async function deleteGroupRole(groupId: string, roleId: string) {
+  const session = await auth.api.getSession({
+    headers: await headers(),
+  });
+
+  if (!session) return { error: "Unauthorized" };
+
+  try {
+    const group = await prisma.studyGroup.findUnique({
+      where: { id: groupId },
+    });
+
+    if (!group || group.creatorId !== session.user.id) {
+      return { error: "Unauthorized" };
+    }
+
+    await prisma.groupRole.delete({
+      where: { id: roleId },
+    });
+
+    revalidatePath(`/dashboard/social/group/${groupId}/settings`);
+    return { success: true };
+  } catch (error) {
+    console.error(error);
+    return { error: "Failed to delete role" };
+  }
+}
+
+export async function updateRoleOrder(
+  groupId: string,
+  orderedRoleIds: string[]
+) {
+  const session = await auth.api.getSession({
+    headers: await headers(),
+  });
+
+  if (!session) return { error: "Unauthorized" };
+
+  try {
+    const group = await prisma.studyGroup.findUnique({
+      where: { id: groupId },
+    });
+
+    if (!group || group.creatorId !== session.user.id) {
+      return { error: "Unauthorized" };
+    }
+
+    await prisma.$transaction(
+      orderedRoleIds.map((id, index) =>
+        prisma.groupRole.update({
+          where: { id },
+          data: { order: index },
+        })
+      )
+    );
+
+    revalidatePath(`/dashboard/social/group/${groupId}/settings`);
+    return { success: true };
+  } catch (error) {
+    console.error(error);
+    return { error: "Failed to reorder roles" };
+  }
+}

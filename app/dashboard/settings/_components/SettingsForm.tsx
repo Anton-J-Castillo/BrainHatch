@@ -4,6 +4,7 @@ import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import {
   Card,
@@ -131,9 +132,8 @@ export function SettingsForm({ hasPassword }: SettingsFormProps) {
           {hasPassword && (
             <div className="space-y-2">
               <Label htmlFor="current">Current Password</Label>
-              <Input
+              <PasswordInput
                 id="current"
-                type="password"
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
                 required
@@ -143,9 +143,8 @@ export function SettingsForm({ hasPassword }: SettingsFormProps) {
           )}
           <div className="space-y-2">
             <Label htmlFor="new">New Password</Label>
-            <Input
+            <PasswordInput
               id="new"
-              type="password"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
               required
@@ -155,9 +154,8 @@ export function SettingsForm({ hasPassword }: SettingsFormProps) {
           </div>
           <div className="space-y-2">
             <Label htmlFor="confirm">Confirm New Password</Label>
-            <Input
+            <PasswordInput
               id="confirm"
-              type="password"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               required
