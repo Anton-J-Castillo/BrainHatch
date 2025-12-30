@@ -10,6 +10,7 @@ import {
   IconSearch,
   IconSettings,
   IconUsers,
+  IconShoppingBag,
 } from "@tabler/icons-react";
 import Logo from "@/public/BrainHatchLogo2.png";
 
@@ -134,6 +135,12 @@ export function AppSidebar({
     title: canCreateCourses ? "Course Creation" : "Apply as a Creator",
     url: "/dashboard/courses",
     icon: IconFileDescription,
+  });
+
+  navMain.push({
+    title: "Shop",
+    url: "/dashboard/shop",
+    icon: IconShoppingBag,
   });
 
   return (

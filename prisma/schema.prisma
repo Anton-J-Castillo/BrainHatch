@@ -24,6 +24,11 @@ model User {
   username         String?           @unique
   displayUsername  String?
   password         String?
+  brainPoints       Int               @default(0)
+  inventory         UserInventory[]
+  equippedBadgeIds  String[]          // Array of up to 5 equipped badge IDs
+  equippedBannerId  String?
+  equippedBorderId  String?
   stripeCustomerId String?           @unique
   lastNameChange   DateTime?
   comments         Comment[]
@@ -670,4 +675,39 @@ model Note {
 
   @@index([userId])
   @@index([lessonId])
+}
+
+enum ShopItemType {
+  BANNER
+  BADGE
+  BORDER
+}
+
+model ShopItem {
+  id          String        @id @default(cuid())
+  name        String
+  description String?
+  price       Int
+  type        ShopItemType
+  imageUrl    String
+  badgeText   String?       // Custom text for badge items
+  isFeatured  Boolean       @default(false)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  
+  inventory   UserInventory[]
+}
+
+model UserInventory {
+  id        String   @id @default(cuid())
+  userId    String
+  itemId    String
+  equipped  Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  item     ShopItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([itemId])
 }

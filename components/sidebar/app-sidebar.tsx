@@ -12,6 +12,7 @@ import {
   IconSearch,
   IconSettings,
   IconUsers,
+  IconShoppingCart,
 } from "@tabler/icons-react";
 import Logo from "@/public/BrainHatchLogo2.png";
 
@@ -60,9 +61,9 @@ const data = {
       icon: IconUsers,
     },
     {
-      title: "Team",
-      url: "#",
-      icon: IconUsers,
+      title: "Manage Shop",
+      url: "/admin/shop",
+      icon: IconShoppingCart,
     },
   ],
   dashboardNav: [

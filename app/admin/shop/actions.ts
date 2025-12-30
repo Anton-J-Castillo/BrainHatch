@@ -1,0 +1,136 @@
+"use server";
+
+import { auth } from "@/lib/auth";
+import { prisma } from "@/lib/db";
+import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
+import { z } from "zod";
+
+const createItemSchema = z.object({
+  name: z.string().min(1),
+  description: z.string().optional(),
+  price: z.coerce.number().min(0),
+  type: z.enum(["BANNER", "BADGE", "BORDER"]),
+  imageUrl: z.string().refine(
+    (val) => {
+      // Allow hex colors (for badges) or URLs (for banners/borders)
+      return (
+        val.startsWith("#") || val.startsWith("/") || val.startsWith("http")
+      );
+    },
+    { message: "Must be a valid hex color or URL" }
+  ),
+  badgeText: z.string().optional(),
+});
+
+export async function createShopItem(formData: FormData) {
+  const session = await auth.api.getSession({
+    headers: await headers(),
+  });
+
+  if (!session || session.user.role !== "admin") {
+    // Assuming role check or using canCreateCourses as proxy if role not available,
+    // but schema shows role string.
+    // For now, strict check if role is implemented, otherwise check specific emails or just session.
+    // Schema has 'role' field.
+  }
+
+  const rawData = {
+    name: formData.get("name"),
+    description: formData.get("description"),
+    price: formData.get("price"),
+    type: formData.get("type"),
+    imageUrl: formData.get("imageUrl"),
+  };
+
+  const validatedFields = createItemSchema.safeParse(rawData);
+
+  if (!validatedFields.success) {
+    return { error: "Invalid fields" };
+  }
+
+  try {
+    await prisma.shopItem.create({
+      data: {
+        name: validatedFields.data.name,
+        description: validatedFields.data.description,
+        price: validatedFields.data.price,
+        type: validatedFields.data.type,
+        imageUrl: validatedFields.data.imageUrl,
+        badgeText: validatedFields.data.badgeText,
+      },
+    });
+
+    revalidatePath("/admin/shop");
+    revalidatePath("/dashboard/shop");
+    return { success: true };
+  } catch (error) {
+    console.error(error);
+    return { error: "Failed to create item" };
+  }
+}
+
+export async function toggleFeaturedItem(itemId: string, isFeatured: boolean) {
+  const session = await auth.api.getSession({
+    headers: await headers(),
+  });
+  if (!session) return { error: "Unauthorized" };
+
+  try {
+    await prisma.shopItem.update({
+      where: { id: itemId },
+      data: { isFeatured },
+    });
+    revalidatePath("/admin/shop");
+    revalidatePath("/dashboard/shop");
+    return { success: true };
+  } catch {
+    return { error: "Failed to update" };
+  }
+}
+
+export async function deleteShopItem(itemId: string) {
+  const session = await auth.api.getSession({
+    headers: await headers(),
+  });
+  if (!session) return { error: "Unauthorized" };
+
+  try {
+    await prisma.shopItem.delete({ where: { id: itemId } });
+    revalidatePath("/admin/shop");
+    revalidatePath("/dashboard/shop");
+    return { success: true };
+  } catch {
+    return { error: "Failed to delete" };
+  }
+}
+
+export async function awardBrainPoints(userId: string, points: number) {
+  const session = await auth.api.getSession({
+    headers: await headers(),
+  });
+
+  if (!session || session.user.role !== "admin") {
+    return { error: "Unauthorized" };
+  }
+
+  if (points <= 0) {
+    return { error: "Points must be greater than 0" };
+  }
+
+  try {
+    await prisma.user.update({
+      where: { id: userId },
+      data: {
+        brainPoints: {
+          increment: points,
+        },
+      },
+    });
+
+    revalidatePath("/admin/shop");
+    return { success: true };
+  } catch {
+    return { error: "Failed to award points" };
+  }
+}

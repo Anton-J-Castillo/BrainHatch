@@ -1,0 +1,129 @@
+"use server";
+
+import { auth } from "@/lib/auth";
+import { headers } from "next/headers";
+import { prisma } from "@/lib/db";
+import { revalidatePath } from "next/cache";
+
+export async function equipItem(
+  itemId: string,
+  itemType: "BADGE" | "BANNER" | "BORDER"
+) {
+  const session = await auth.api.getSession({
+    headers: await headers(),
+  });
+
+  if (!session) {
+    return { error: "Unauthorized" };
+  }
+
+  try {
+    // Check if user owns the item
+    const ownership = await prisma.userInventory.findFirst({
+      where: {
+        userId: session.user.id,
+        itemId: itemId,
+      },
+    });
+
+    if (!ownership) {
+      return { error: "You don't own this item" };
+    }
+
+    // Handle badge array (max 5)
+    if (itemType === "BADGE") {
+      const user = await prisma.user.findUnique({
+        where: { id: session.user.id },
+        select: { equippedBadgeIds: true },
+      });
+
+      const currentBadges = user?.equippedBadgeIds || [];
+
+      // Check if already equipped
+      if (currentBadges.includes(itemId)) {
+        return { error: "Badge already equipped" };
+      }
+
+      // Check if at max capacity
+      if (currentBadges.length >= 5) {
+        return { error: "Maximum 5 badges can be equipped at once" };
+      }
+
+      await prisma.user.update({
+        where: { id: session.user.id },
+        data: {
+          equippedBadgeIds: [...currentBadges, itemId],
+        },
+      });
+    } else {
+      // Handle single banner/border
+      const updateData =
+        itemType === "BANNER"
+          ? { equippedBannerId: itemId }
+          : { equippedBorderId: itemId };
+
+      await prisma.user.update({
+        where: { id: session.user.id },
+        data: updateData,
+      });
+    }
+
+    revalidatePath("/profile");
+    revalidatePath("/dashboard/shop");
+    return { success: true };
+  } catch {
+    return { error: "Failed to equip item" };
+  }
+}
+
+export async function unequipItem(
+  itemType: "BADGE" | "BANNER" | "BORDER",
+  itemId?: string
+) {
+  const session = await auth.api.getSession({
+    headers: await headers(),
+  });
+
+  if (!session) {
+    return { error: "Unauthorized" };
+  }
+
+  try {
+    if (itemType === "BADGE" && itemId) {
+      // Remove specific badge from array
+      const user = await prisma.user.findUnique({
+        where: { id: session.user.id },
+        select: { equippedBadgeIds: true },
+      });
+
+      const currentBadges = user?.equippedBadgeIds || [];
+      const updatedBadges = currentBadges.filter((id) => id !== itemId);
+
+      await prisma.user.update({
+        where: { id: session.user.id },
+        data: {
+          equippedBadgeIds: updatedBadges,
+        },
+      });
+    } else {
+      // Unequip single banner/border
+      const updateData =
+        itemType === "BANNER"
+          ? { equippedBannerId: null }
+          : itemType === "BORDER"
+          ? { equippedBorderId: null }
+          : {};
+
+      await prisma.user.update({
+        where: { id: session.user.id },
+        data: updateData,
+      });
+    }
+
+    revalidatePath("/profile");
+    revalidatePath("/dashboard/shop");
+    return { success: true };
+  } catch {
+    return { error: "Failed to unequip item" };
+  }
+}
