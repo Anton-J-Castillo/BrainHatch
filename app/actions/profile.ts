@@ -2,6 +2,8 @@
 
 import { prisma } from "@/lib/db";
 import { revalidatePath } from "next/cache";
+import { auth } from "@/lib/auth";
+import { headers } from "next/headers";
 
 const TWO_WEEKS_IN_MS = 14 * 24 * 60 * 60 * 1000;
 
@@ -219,7 +221,19 @@ export async function getTimeUntilNextNameChange(userId: string) {
 
 export async function getPublicProfileData(userId: string) {
   try {
-    const [user, tutor, createdCourses, studyGroups] = await Promise.all([
+    const session = await auth.api.getSession({
+      headers: await headers(),
+    });
+
+    const [
+      user,
+      tutor,
+      createdCourses,
+      studyGroups,
+      friendship,
+      sentRequest,
+      receivedRequest,
+    ] = await Promise.all([
       prisma.user.findUnique({
         where: { id: userId },
         select: {
@@ -264,7 +278,7 @@ export async function getPublicProfileData(userId: string) {
         where: {
           OR: [
             { isPublic: true, members: { some: { userId } } },
-            { members: { some: { userId } } }, // In a real app, maybe only show public groups unless viewing self
+            { members: { some: { userId } } },
           ],
         },
         select: {
@@ -277,9 +291,52 @@ export async function getPublicProfileData(userId: string) {
           createdAt: "desc",
         },
       }),
+      session
+        ? prisma.friendship.findUnique({
+            where: {
+              userId_friendId: {
+                userId: session.user.id,
+                friendId: userId,
+              },
+            },
+          })
+        : null,
+      session
+        ? prisma.friendRequest.findUnique({
+            where: {
+              senderId_receiverId: {
+                senderId: session.user.id,
+                receiverId: userId,
+              },
+            },
+          })
+        : null,
+      session
+        ? prisma.friendRequest.findUnique({
+            where: {
+              senderId_receiverId: {
+                senderId: userId,
+                receiverId: session.user.id,
+              },
+            },
+          })
+        : null,
     ]);
 
-    return { user, tutor, createdCourses, studyGroups };
+    return {
+      user,
+      tutor,
+      createdCourses,
+      studyGroups,
+      friendshipStatus: {
+        isFriend: !!friendship,
+        hasSentRequest: sentRequest?.status === "PENDING",
+        hasReceivedRequest: receivedRequest?.status === "PENDING",
+        receivedRequestId:
+          receivedRequest?.status === "PENDING" ? receivedRequest.id : null,
+      },
+      isOwnProfile: session?.user.id === userId,
+    };
   } catch (error) {
     console.error("Failed to fetch public profile data:", error);
     return {

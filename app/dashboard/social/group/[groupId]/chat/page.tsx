@@ -1,7 +1,7 @@
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { getGroupData } from "../../../actions";
+import { getGroupData, getGroupMessages } from "../../../actions";
 import {
   ChatWindow,
   type Conversation,
@@ -20,14 +20,20 @@ export default async function GroupChatPage({
 
   if (!session) redirect("/login");
 
-  const group = await getGroupData(groupId);
+  // These will now run in parallel and getGroupData is cached!
+  const [group, messages] = await Promise.all([
+    getGroupData(groupId),
+    getGroupMessages(groupId),
+  ]);
 
   if (!group || !group.conversation) {
     redirect(`/dashboard/social/group/${groupId}`);
   }
 
-  // No need to map manually anymore, getGroupData returns the correct structure
-  const initialConversation = group.conversation;
+  const initialConversation = {
+    ...group.conversation,
+    messages,
+  };
 
   return (
     <div className="flex-1 flex flex-col h-full overflow-hidden">

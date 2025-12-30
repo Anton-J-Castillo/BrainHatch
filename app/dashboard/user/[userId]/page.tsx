@@ -2,6 +2,7 @@ import { getPublicProfileData } from "@/app/actions/profile";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent } from "@/components/ui/card";
 import { ProfileBadges } from "./_components/ProfileBadges";
+import { ProfileFriendButtons } from "./_components/ProfileFriendButtons";
 import { PublicCourseCard } from "@/app/(public)/_components/PublicCourseCard";
 import { IconUsers, IconCertificate } from "@tabler/icons-react";
 import Link from "next/link";
@@ -13,8 +14,14 @@ export default async function UserProfilePage({
   params: { userId: string };
 }) {
   const { userId } = await params;
-  const { user, tutor, createdCourses, studyGroups } =
-    await getPublicProfileData(userId);
+  const {
+    user,
+    tutor,
+    createdCourses,
+    studyGroups,
+    friendshipStatus,
+    isOwnProfile,
+  } = await getPublicProfileData(userId);
 
   if (!user) {
     return (
@@ -35,7 +42,7 @@ export default async function UserProfilePage({
   const isCreator = user.canCreateCourses;
 
   return (
-    <div className="space-y-10 max-w-6xl mx-auto pb-10">
+    <div className="space-y-10 w-full pb-10">
       {/* Header Profile Section */}
       <div className="flex flex-col md:flex-row gap-8 items-start md:items-center bg-card p-10 rounded-3xl border shadow-sm relative overflow-hidden">
         <div className="absolute top-0 right-0 w-32 h-32 bg-primary/5 rounded-full -mr-16 -mt-16" />
@@ -82,6 +89,14 @@ export default async function UserProfilePage({
                 <IconCertificate className="size-4" />
                 View Tutoring Profile
               </Link>
+            )}
+
+            {!isOwnProfile && (
+              <ProfileFriendButtons
+                targetUserId={userId}
+                targetUserName={user.name}
+                friendshipStatus={friendshipStatus}
+              />
             )}
           </div>
         </div>

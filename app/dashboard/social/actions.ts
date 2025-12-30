@@ -2,8 +2,9 @@
 
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
+import { cache } from "react";
 
 interface GroupPermissions {
   kick?: boolean;
@@ -117,66 +118,86 @@ export async function getSocialData() {
 
   if (!session) return null;
 
-  const [friends, incomingRequests, sentRequests, conversations, studyGroups] =
-    await Promise.all([
-      prisma.friendship.findMany({
-        where: { userId: session.user.id },
-        include: {
-          friend: {
-            select: { id: true, name: true, image: true },
-          },
+  const [
+    friends,
+    incomingRequests,
+    sentRequests,
+    studyGroupsForSync,
+    conversations,
+    studyGroups,
+  ] = await Promise.all([
+    // 0: Friends
+    prisma.friendship.findMany({
+      where: { userId: session.user.id },
+      include: {
+        friend: {
+          select: { id: true, name: true, image: true },
         },
-      }),
-      prisma.friendRequest.findMany({
-        where: { receiverId: session.user.id, status: "PENDING" },
-        include: {
-          sender: {
-            select: { id: true, name: true, image: true },
-          },
+      },
+    }),
+    // 1: Incoming Friend Requests
+    prisma.friendRequest.findMany({
+      where: { receiverId: session.user.id, status: "PENDING" },
+      include: {
+        sender: {
+          select: { id: true, name: true, image: true },
         },
-      }),
-      prisma.friendRequest.findMany({
-        where: { senderId: session.user.id, status: "PENDING" },
-      }),
-      prisma.conversation.findMany({
-        where: {
-          members: { some: { userId: session.user.id } },
+      },
+    }),
+    // 2: Sent Friend Requests
+    prisma.friendRequest.findMany({
+      where: { senderId: session.user.id, status: "PENDING" },
+    }),
+    // 3: Study Group Membership (for syncing chats)
+    prisma.studyGroupMember.findMany({
+      where: { userId: session.user.id },
+      include: {
+        studyGroup: {
+          select: { id: true, conversationId: true },
         },
-        include: {
-          studyGroup: true,
-          members: {
-            include: {
-              user: {
-                select: { id: true, name: true, image: true },
-              },
+      },
+    }),
+    // 4: Conversations
+    prisma.conversation.findMany({
+      where: {
+        members: { some: { userId: session.user.id } },
+      },
+      include: {
+        studyGroup: true,
+        members: {
+          include: {
+            user: {
+              select: { id: true, name: true, image: true },
             },
           },
-          messages: {
-            orderBy: { createdAt: "desc" },
-            take: 1,
-          },
         },
-        orderBy: { updatedAt: "desc" },
-      }),
-      prisma.studyGroup.findMany({
-        where: {
-          members: { some: { userId: session.user.id } },
+        messages: {
+          orderBy: { createdAt: "desc" },
+          take: 1,
         },
-        include: {
-          members: {
-            include: {
-              user: {
-                select: { id: true, name: true, image: true },
-              },
+      },
+      orderBy: { updatedAt: "desc" },
+    }),
+    // 5: Study Groups
+    prisma.studyGroup.findMany({
+      where: {
+        members: { some: { userId: session.user.id } },
+      },
+      include: {
+        members: {
+          include: {
+            user: {
+              select: { id: true, name: true, image: true },
             },
           },
-          roles: {
-            orderBy: { order: "asc" },
-          },
         },
-        orderBy: { updatedAt: "desc" },
-      }),
-    ]);
+        roles: {
+          orderBy: { order: "asc" },
+        },
+      },
+      orderBy: { updatedAt: "desc" },
+    }),
+  ]);
 
   // Add unread check
   const conversationsWithUnread = conversations.map((conv) => {
@@ -188,6 +209,25 @@ export async function getSocialData() {
 
     return { ...conv, hasUnread };
   });
+
+  // Sync missing conversation memberships
+  for (const membership of studyGroupsForSync) {
+    if (membership.studyGroup.conversationId) {
+      await prisma.conversationMember.upsert({
+        where: {
+          conversationId_userId: {
+            conversationId: membership.studyGroup.conversationId,
+            userId: session.user.id,
+          },
+        },
+        create: {
+          conversationId: membership.studyGroup.conversationId,
+          userId: session.user.id,
+        },
+        update: {},
+      });
+    }
+  }
 
   return {
     friends,
@@ -495,14 +535,26 @@ export async function kickGroupMember(groupId: string, targetUserId: string) {
     if (targetUserId === group.creatorId)
       return { error: "Cannot kick creator" };
 
-    await prisma.studyGroupMember.delete({
-      where: {
-        studyGroupId_userId: {
-          studyGroupId: groupId,
-          userId: targetUserId,
+    await prisma.$transaction([
+      prisma.studyGroupMember.delete({
+        where: {
+          studyGroupId_userId: {
+            studyGroupId: groupId,
+            userId: targetUserId,
+          },
         },
-      },
-    });
+      }),
+      ...(group.conversationId
+        ? [
+            prisma.conversationMember.deleteMany({
+              where: {
+                conversationId: group.conversationId,
+                userId: targetUserId,
+              },
+            }),
+          ]
+        : []),
+    ]);
 
     revalidatePath(`/dashboard/social/group/${groupId}`);
     return { success: true };
@@ -597,7 +649,7 @@ export async function updateMemberRole(
   }
 }
 
-export async function getGroupData(groupId: string) {
+export const getGroupData = cache(async (groupId: string) => {
   const session = await auth.api.getSession({
     headers: await headers(),
   });
@@ -628,6 +680,38 @@ export async function getGroupData(groupId: string) {
                 },
               },
             },
+          },
+        },
+      },
+    });
+
+    if (!group) return null;
+
+    // Security check: is user a member?
+    const isMember = group.members.some((m) => m.userId === session.user.id);
+    if (!isMember) return null;
+
+    return group;
+  } catch (error) {
+    console.error("[getGroupData] ERROR:", error);
+    return null;
+  }
+});
+
+export async function getGroupMessages(groupId: string) {
+  const session = await auth.api.getSession({
+    headers: await headers(),
+  });
+
+  if (!session) return [];
+
+  try {
+    const group = await prisma.studyGroup.findUnique({
+      where: { id: groupId },
+      select: {
+        conversation: {
+          select: {
+            id: true,
             messages: {
               include: {
                 sender: {
@@ -642,20 +726,12 @@ export async function getGroupData(groupId: string) {
       },
     });
 
-    if (!group) return null;
+    if (!group?.conversation?.messages) return [];
 
-    // Security check: is user a member?
-    const isMember = group.members.some((m) => m.userId === session.user.id);
-    if (!isMember) return null;
-
-    if (group.conversation?.messages) {
-      group.conversation.messages.reverse();
-    }
-
-    return group;
+    return group.conversation.messages.reverse();
   } catch (error) {
-    console.error("[getGroupData] ERROR:", error);
-    return null;
+    console.error("[getGroupMessages] ERROR:", error);
+    return [];
   }
 }
 
@@ -718,12 +794,35 @@ export async function joinStudyGroup(groupId: string) {
       return { error: "Group not found or not public" };
     }
 
-    // Add user as a member
-    await prisma.studyGroupMember.create({
-      data: {
-        studyGroupId: groupId,
-        userId: session.user.id,
-      },
+    // Add user as a member in a transaction
+    await prisma.$transaction(async (tx) => {
+      await tx.studyGroupMember.create({
+        data: {
+          studyGroupId: groupId,
+          userId: session.user.id,
+        },
+      });
+
+      const linkedGroup = await tx.studyGroup.findUnique({
+        where: { id: groupId },
+        select: { conversationId: true },
+      });
+
+      if (linkedGroup?.conversationId) {
+        await tx.conversationMember.upsert({
+          where: {
+            conversationId_userId: {
+              conversationId: linkedGroup.conversationId,
+              userId: session.user.id,
+            },
+          },
+          create: {
+            conversationId: linkedGroup.conversationId,
+            userId: session.user.id,
+          },
+          update: {}, // Do nothing if already exists
+        });
+      }
     });
 
     revalidatePath("/dashboard/social");
@@ -800,12 +899,35 @@ export async function inviteToGroup(groupId: string, userId: string) {
       return { error: "You are not a member of this group" };
     }
 
-    // Add the user to the group
-    await prisma.studyGroupMember.create({
-      data: {
-        studyGroupId: groupId,
-        userId: userId,
-      },
+    // Add the user to the group and conversation in a transaction
+    await prisma.$transaction(async (tx) => {
+      await tx.studyGroupMember.create({
+        data: {
+          studyGroupId: groupId,
+          userId: userId,
+        },
+      });
+
+      const linkedGroup = await tx.studyGroup.findUnique({
+        where: { id: groupId },
+        select: { conversationId: true },
+      });
+
+      if (linkedGroup?.conversationId) {
+        await tx.conversationMember.upsert({
+          where: {
+            conversationId_userId: {
+              conversationId: linkedGroup.conversationId,
+              userId: userId,
+            },
+          },
+          create: {
+            conversationId: linkedGroup.conversationId,
+            userId: userId,
+          },
+          update: {},
+        });
+      }
     });
 
     // Optional: Create a notification for the invited user
@@ -831,5 +953,44 @@ export async function inviteToGroup(groupId: string, userId: string) {
     return { success: true };
   } catch {
     return { error: "Failed to invite user" };
+  }
+}
+
+export async function deleteStudyGroup(groupId: string) {
+  const session = await auth.api.getSession({
+    headers: await headers(),
+  });
+
+  if (!session) return { error: "Unauthorized" };
+
+  try {
+    const group = await prisma.studyGroup.findUnique({
+      where: { id: groupId },
+      select: { creatorId: true, conversationId: true },
+    });
+
+    if (!group) return { error: "Group not found" };
+    if (group.creatorId !== session.user.id)
+      return { error: "Only the creator can delete the group" };
+
+    await prisma.$transaction(async (tx) => {
+      // 1. Delete the group (cascades to members, roles)
+      await tx.studyGroup.delete({
+        where: { id: groupId },
+      });
+
+      // 2. Delete linked conversation (cascades to members, messages)
+      if (group.conversationId) {
+        await tx.conversation.delete({
+          where: { id: group.conversationId },
+        });
+      }
+    });
+
+    revalidatePath("/dashboard/social");
+    return { success: true };
+  } catch (error) {
+    console.error("[deleteStudyGroup] ERROR:", error);
+    return { error: "Failed to delete group" };
   }
 }

@@ -49,7 +49,20 @@ import {
   kickGroupMember,
   searchUsersForInvite,
   inviteToGroup,
+  deleteStudyGroup,
 } from "../../../../actions";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { useRouter } from "next/navigation";
 
 interface GroupEvent {
   title: string;
@@ -103,7 +116,9 @@ export default function GroupSettingsClient({
   group,
   roles,
 }: GroupSettingsClientProps) {
+  const router = useRouter();
   const [isSavingSettings, setIsSavingSettings] = useState(false);
+  const [isDeletingGroup, setIsDeletingGroup] = useState(false);
   const [kickingUserId, setKickingUserId] = useState<string | null>(null);
   const [inviteDialogOpen, setInviteDialogOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -244,6 +259,23 @@ export default function GroupSettingsClient({
     handleSaveResources(next);
   };
 
+  const handleDeleteGroup = async () => {
+    setIsDeletingGroup(true);
+    try {
+      const res = await deleteStudyGroup(group.id);
+      if (res.error) {
+        toast.error(res.error);
+      } else {
+        toast.success("Group deleted successfully");
+        router.push("/dashboard/social?tab=groups");
+      }
+    } catch {
+      toast.error("Failed to delete group");
+    } finally {
+      setIsDeletingGroup(false);
+    }
+  };
+
   return (
     <Tabs defaultValue="general" className="space-y-6">
       <TabsList className="gap-2 bg-transparent h-auto p-0">
@@ -370,6 +402,62 @@ export default function GroupSettingsClient({
                 Save Changes
               </Button>
             </form>
+          </CardContent>
+        </Card>
+
+        {/* Danger Zone */}
+        <Card className="border-destructive/20 bg-destructive/5 mt-6">
+          <CardHeader>
+            <CardTitle className="text-destructive">Danger Zone</CardTitle>
+            <CardDescription>
+              Irreversible actions related to your group.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="font-semibold">Delete Group</p>
+                <p className="text-sm text-muted-foreground">
+                  This will permanently delete the group, its messages, and all
+                  resources.
+                </p>
+              </div>
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button variant="destructive" className="gap-2">
+                    <IconTrash className="size-4" />
+                    Delete Group
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>
+                      Are you absolutely sure?
+                    </AlertDialogTitle>
+                    <AlertDialogDescription>
+                      This action cannot be undone. This will permanently delete
+                      the study group &quot;{group.name}&quot; and remove all
+                      members.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction
+                      onClick={handleDeleteGroup}
+                      disabled={isDeletingGroup}
+                      className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                    >
+                      {isDeletingGroup ? (
+                        <IconLoader2 className="size-4 animate-spin mr-2" />
+                      ) : (
+                        <IconTrash className="size-4 mr-2" />
+                      )}
+                      Delete Permanently
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            </div>
           </CardContent>
         </Card>
       </TabsContent>

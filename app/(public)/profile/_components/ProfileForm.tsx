@@ -72,7 +72,9 @@ export function ProfileForm({
     },
   });
 
-  const watchedName = form.watch("name");
+  const watchedValues = form.watch();
+  const watchedName = watchedValues.name;
+  const watchedBio = watchedValues.bio;
   const debouncedName = useDebounce(watchedName, 500);
 
   // Check name change availability on mount
@@ -346,7 +348,7 @@ export function ProfileForm({
                 (!nameAvailability.available || nameAvailability.checking)) ||
               (watchedName === currentName &&
                 !pendingImage &&
-                form.getValues("bio") === (currentBio || ""))
+                watchedBio === (currentBio || ""))
             }
           >
             {isSubmitting ? "Saving..." : "Save Changes"}
