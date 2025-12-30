@@ -23,8 +23,10 @@ export const auth = betterAuth({
           return {
             data: {
               ...user,
-              name: user.name || user.email.split("@")[0],
-              image: user.image || `https://avatar.vercel.sh/${user.email}`,
+              name: user.name || user.email?.split("@")[0] || "User",
+              image:
+                user.image ||
+                `https://avatar.vercel.sh/${user.email || "default"}`,
             },
           };
         },

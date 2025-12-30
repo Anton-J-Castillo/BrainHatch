@@ -20,7 +20,6 @@ export function SignUpForm() {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [formData, setFormData] = useState({
-    name: "",
     username: "",
     email: "",
     password: "",
@@ -40,7 +39,7 @@ export function SignUpForm() {
         {
           email: formData.email,
           password: formData.password,
-          name: formData.name,
+          name: formData.username,
           username: formData.username,
           callbackURL: "/dashboard",
         },
@@ -67,16 +66,6 @@ export function SignUpForm() {
       </CardHeader>
       <CardContent className="px-0 space-y-4">
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="grid gap-2">
-            <Label htmlFor="name">Full Name</Label>
-            <Input
-              id="name"
-              placeholder="John Doe"
-              value={formData.name}
-              onChange={handleChange}
-              required
-            />
-          </div>
           <div className="grid gap-2">
             <Label htmlFor="username">Username</Label>
             <Input

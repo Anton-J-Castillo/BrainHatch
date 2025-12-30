@@ -41,6 +41,29 @@ export function LoginForm() {
     });
   }
 
+  async function sendOTP() {
+    if (!email || !email.includes("@")) {
+      toast.error("Please enter a valid email for OTP login");
+      return;
+    }
+
+    startEmailTransition(async () => {
+      await authClient.emailOtp.sendVerificationOtp({
+        email: email,
+        type: "sign-in",
+        fetchOptions: {
+          onSuccess: () => {
+            toast.success("Validation code sent to your email");
+            router.push(`/verify-request?email=${email}`);
+          },
+          onError: (ctx) => {
+            toast.error(ctx.error.message || "Error sending email");
+          },
+        },
+      });
+    });
+  }
+
   async function handleContinue() {
     if (!email) {
       toast.error("Please enter your email or username");
@@ -161,19 +184,37 @@ export function LoginForm() {
             />
           </div>
 
-          <Button onClick={handleContinue} disabled={emailPending}>
-            {emailPending ? (
-              <>
+          <div className="grid grid-cols-2 gap-3 mt-2">
+            <Button
+              onClick={handleContinue}
+              disabled={emailPending}
+              className="w-full"
+            >
+              {emailPending ? (
                 <Loader2 className="size-4 animate-spin" />
-                <span>Loading...</span>
-              </>
-            ) : (
-              <>
-                <Send className="size-4" />
-                <span>Continue</span>
-              </>
-            )}
-          </Button>
+              ) : (
+                <>
+                  <Send className="size-4 mr-2" />
+                  <span>Sign In</span>
+                </>
+              )}
+            </Button>
+            <Button
+              variant="outline"
+              onClick={sendOTP}
+              disabled={emailPending}
+              className="w-full"
+            >
+              {emailPending ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <>
+                  <Send className="size-4 mr-2 text-muted-foreground" />
+                  <span>Send Code</span>
+                </>
+              )}
+            </Button>
+          </div>
         </div>
       </CardContent>
     </Card>

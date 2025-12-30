@@ -7,7 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 
 export function AuthTabs() {
   return (
-    <Card className="w-full max-w-md mx-auto">
+    <Card className="w-full max-w-2xl mx-auto">
       <CardContent className="pt-6">
         <Tabs defaultValue="login" className="w-full">
           <TabsList className="grid w-full grid-cols-2 mb-4">
