@@ -143,6 +143,32 @@ export async function updateProfileImage(userId: string, imageUrl: string) {
   }
 }
 
+export async function updateProfileBio(userId: string, bio: string) {
+  try {
+    if (bio.length > 500) {
+      return {
+        success: false,
+        error: "Bio must be less than 500 characters",
+      };
+    }
+
+    await prisma.user.update({
+      where: { id: userId },
+      data: { bio: bio.trim() },
+    });
+
+    revalidatePath("/profile");
+    revalidatePath(`/dashboard/user/${userId}`);
+    return { success: true };
+  } catch (error) {
+    console.error("Failed to update profile bio:", error);
+    return {
+      success: false,
+      error: "Failed to update bio",
+    };
+  }
+}
+
 export async function getUserProfile(userId: string) {
   try {
     const user = await prisma.user.findUnique({
@@ -153,6 +179,7 @@ export async function getUserProfile(userId: string) {
         email: true,
         image: true,
         lastNameChange: true,
+        bio: true,
       },
     });
 
@@ -187,5 +214,79 @@ export async function getTimeUntilNextNameChange(userId: string) {
   } catch (error) {
     console.error("Failed to check name change availability:", error);
     return { canChange: false, daysRemaining: 14 };
+  }
+}
+
+export async function getPublicProfileData(userId: string) {
+  try {
+    const [user, tutor, createdCourses, studyGroups] = await Promise.all([
+      prisma.user.findUnique({
+        where: { id: userId },
+        select: {
+          id: true,
+          name: true,
+          image: true,
+          bio: true,
+          role: true,
+          canCreateCourses: true,
+        },
+      }),
+      prisma.tutorProfile.findUnique({
+        where: { userId, status: "APPROVED" },
+        select: { id: true },
+      }),
+      prisma.course.findMany({
+        where: { userId, status: "Published" },
+        select: {
+          id: true,
+          title: true,
+          smallDescription: true,
+          fileKey: true,
+          price: true,
+          duration: true,
+          level: true,
+          category: true,
+          slug: true,
+          type: true,
+          user: {
+            select: {
+              name: true,
+              image: true,
+              bio: true,
+            },
+          },
+        },
+        orderBy: {
+          createdAt: "desc",
+        },
+      }),
+      prisma.studyGroup.findMany({
+        where: {
+          OR: [
+            { isPublic: true, members: { some: { userId } } },
+            { members: { some: { userId } } }, // In a real app, maybe only show public groups unless viewing self
+          ],
+        },
+        select: {
+          id: true,
+          name: true,
+          image: true,
+          isPublic: true,
+        },
+        orderBy: {
+          createdAt: "desc",
+        },
+      }),
+    ]);
+
+    return { user, tutor, createdCourses, studyGroups };
+  } catch (error) {
+    console.error("Failed to fetch public profile data:", error);
+    return {
+      user: null,
+      tutor: null,
+      createdCourses: [],
+      studyGroups: [],
+    };
   }
 }

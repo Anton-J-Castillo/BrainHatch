@@ -134,14 +134,23 @@ export default async function TutoringDashboardPage() {
                     <div className="flex flex-col md:flex-row justify-between gap-4">
                       <div className="space-y-3">
                         <div className="flex items-center gap-3">
-                          <Avatar>
-                            <AvatarImage src={req.student.image || ""} />
-                            <AvatarFallback>
-                              {req.student.name.charAt(0)}
-                            </AvatarFallback>
-                          </Avatar>
+                          <Link href={`/dashboard/user/${req.studentId}`}>
+                            <Avatar className="hover:opacity-80 transition-opacity">
+                              <AvatarImage src={req.student.image || ""} />
+                              <AvatarFallback>
+                                {req.student.name.charAt(0)}
+                              </AvatarFallback>
+                            </Avatar>
+                          </Link>
                           <div>
-                            <p className="font-semibold">{req.student.name}</p>
+                            <Link
+                              href={`/dashboard/user/${req.studentId}`}
+                              className="hover:underline"
+                            >
+                              <p className="font-semibold">
+                                {req.student.name}
+                              </p>
+                            </Link>
                             <p className="text-sm text-muted-foreground">
                               {req.subject}
                             </p>

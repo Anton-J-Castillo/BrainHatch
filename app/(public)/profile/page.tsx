@@ -39,6 +39,7 @@ export default async function ProfilePage() {
           currentName={userProfile.name}
           currentEmail={userProfile.email}
           currentImage={userProfile.image}
+          currentBio={userProfile.bio}
         />
       </div>
     </div>

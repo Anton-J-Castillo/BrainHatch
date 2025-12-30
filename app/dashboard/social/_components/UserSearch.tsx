@@ -12,6 +12,7 @@ import {
 import { searchUsers, sendFriendRequest } from "../actions";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { toast } from "sonner";
+import Link from "next/link";
 
 interface SearchUser {
   id: string;
@@ -92,12 +93,19 @@ export function UserSearch() {
               className="flex items-center justify-between p-4 rounded-lg bg-muted/30 border border-transparent hover:border-primary/20 transition-all"
             >
               <div className="flex items-center gap-4">
-                <Avatar className="size-10">
-                  <AvatarImage src={user.image || ""} />
-                  <AvatarFallback>{user.name?.charAt(0)}</AvatarFallback>
-                </Avatar>
+                <Link href={`/dashboard/user/${user.id}`}>
+                  <Avatar className="size-10 hover:opacity-80 transition-opacity">
+                    <AvatarImage src={user.image || ""} />
+                    <AvatarFallback>{user.name?.charAt(0)}</AvatarFallback>
+                  </Avatar>
+                </Link>
                 <div>
-                  <p className="font-medium">{user.name}</p>
+                  <Link
+                    href={`/dashboard/user/${user.id}`}
+                    className="hover:underline"
+                  >
+                    <p className="font-medium">{user.name}</p>
+                  </Link>
                   <p className="text-xs text-muted-foreground truncate">
                     {user.email}
                   </p>

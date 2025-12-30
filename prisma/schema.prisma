@@ -20,6 +20,7 @@ model User {
   banReason        String?
   banned           Boolean?          @default(false)
   role             String?
+  bio              String?           @db.Text
   stripeCustomerId String?           @unique
   lastNameChange   DateTime?
   comments         Comment[]
@@ -50,6 +51,7 @@ model User {
   messages               Message[]
   conversations          ConversationMember[]
   studyGroups            StudyGroupMember[]
+  createdGroups          StudyGroup[]    @relation("GroupCreator")
 
   @@map("user")
 }
@@ -96,8 +98,9 @@ model Conversation {
   isGroup   Boolean              @default(false)
   createdAt DateTime             @default(now())
   updatedAt DateTime             @updatedAt
-  messages  Message[]
-  members   ConversationMember[]
+  messages   Message[]
+  members    ConversationMember[]
+  studyGroup StudyGroup?
 }
 
 model ConversationMember {
@@ -127,30 +130,54 @@ model Message {
 }
 
 model StudyGroup {
-  id          String             @id @default(cuid())
-  name        String
-  description String?            @db.Text
-  image       String?
-  createdAt   DateTime           @default(now())
-  updatedAt   DateTime           @updatedAt
-  members     StudyGroupMember []
+  id             String             @id @default(cuid())
+  name           String
+  description    String?            @db.Text
+  image          String?
+  zoomLink       String?
+  creatorId      String
+  conversationId String?            @unique
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+  isPublic       Boolean            @default(false)
+  
+  events         Json?              // Array of { title, date, description }
+  resources      Json?              // Array of { name, url, category }
+  
+  creator        User               @relation("GroupCreator", fields: [creatorId], references: [id])
+  conversation   Conversation?      @relation(fields: [conversationId], references: [id])
+  members        StudyGroupMember[]
+  roles          GroupRole[]
 }
 
 model StudyGroupMember {
   id           String     @id @default(cuid())
   studyGroupId String
   userId       String
-  role         GroupRole  @default(MEMBER)
+  roleId       String?
   joinedAt     DateTime   @default(now())
+  
   studyGroup   StudyGroup @relation(fields: [studyGroupId], references: [id], onDelete: Cascade)
   user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role         GroupRole? @relation(fields: [roleId], references: [id], onDelete: SetNull)
 
   @@unique([studyGroupId, userId])
 }
 
-enum GroupRole {
-  ADMIN
-  MEMBER
+model GroupRole {
+  id           String             @id @default(cuid())
+  name         String
+  studyGroupId String
+  order        Int                @default(0)
+  permissions  Json?              // e.g. { "kick": true, "manageRoles": true }
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+
+  studyGroup   StudyGroup         @relation(fields: [studyGroupId], references: [id], onDelete: Cascade)
+  members      StudyGroupMember[]
+
+  @@unique([studyGroupId, name])
+  @@index([studyGroupId])
 }
 
 model Session {

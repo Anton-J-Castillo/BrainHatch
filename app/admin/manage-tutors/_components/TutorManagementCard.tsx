@@ -21,6 +21,7 @@ import { IconTrash } from "@tabler/icons-react";
 import { deleteTutor } from "@/app/actions/tutoring";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 
 interface TutorManagementCardProps {
   tutor: {
@@ -60,7 +61,7 @@ export function TutorManagementCard({ tutor }: TutorManagementCardProps) {
       } else {
         toast.error(result.error || "Failed to delete tutor");
       }
-    } catch (error) {
+    } catch {
       toast.error("Failed to delete tutor");
     } finally {
       setIsDeleting(false);
@@ -72,12 +73,22 @@ export function TutorManagementCard({ tutor }: TutorManagementCardProps) {
       <CardHeader>
         <div className="flex items-start justify-between">
           <div className="flex items-center gap-4">
-            <Avatar className="h-16 w-16">
-              <AvatarImage src={tutor.user.image || ""} alt={tutor.user.name} />
-              <AvatarFallback>{tutor.user.name.charAt(0)}</AvatarFallback>
-            </Avatar>
+            <Link href={`/dashboard/user/${tutor.user.id}`}>
+              <Avatar className="h-16 w-16 hover:opacity-80 transition-opacity">
+                <AvatarImage
+                  src={tutor.user.image || ""}
+                  alt={tutor.user.name}
+                />
+                <AvatarFallback>{tutor.user.name.charAt(0)}</AvatarFallback>
+              </Avatar>
+            </Link>
             <div>
-              <CardTitle className="text-xl">{tutor.user.name}</CardTitle>
+              <Link
+                href={`/dashboard/user/${tutor.user.id}`}
+                className="hover:underline"
+              >
+                <CardTitle className="text-xl">{tutor.user.name}</CardTitle>
+              </Link>
               <p className="text-sm text-muted-foreground">
                 {tutor.user.email}
               </p>

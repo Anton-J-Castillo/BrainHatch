@@ -15,10 +15,12 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import {
   updateProfileName,
   updateProfileImage,
+  updateProfileBio,
   checkNameAvailability,
   getTimeUntilNextNameChange,
 } from "@/app/actions/profile";
@@ -32,6 +34,7 @@ const formSchema = z.object({
     .string()
     .min(2, "Name must be at least 2 characters")
     .max(50, "Name must be less than 50 characters"),
+  bio: z.string().max(500, "Bio must be less than 500 characters").optional(),
 });
 
 interface ProfileFormProps {
@@ -39,6 +42,7 @@ interface ProfileFormProps {
   currentName: string;
   currentEmail: string;
   currentImage: string | null;
+  currentBio: string | null;
 }
 
 export function ProfileForm({
@@ -46,6 +50,7 @@ export function ProfileForm({
   currentName,
   currentEmail,
   currentImage,
+  currentBio,
 }: ProfileFormProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
@@ -63,6 +68,7 @@ export function ProfileForm({
     resolver: zodResolver(formSchema),
     defaultValues: {
       name: currentName,
+      bio: currentBio || "",
     },
   });
 
@@ -137,12 +143,20 @@ export function ProfileForm({
           return;
         }
       }
-
       // Update image if there's a pending image
       if (pendingImage) {
         const imageResult = await updateProfileImage(userId, pendingImage);
         if (!imageResult.success) {
           toast.error(imageResult.error || "Failed to update profile image");
+          return;
+        }
+      }
+
+      // Update bio if changed
+      if (values.bio !== (currentBio || "")) {
+        const bioResult = await updateProfileBio(userId, values.bio || "");
+        if (!bioResult.success) {
+          toast.error(bioResult.error || "Failed to update bio");
           return;
         }
       }
@@ -301,6 +315,28 @@ export function ProfileForm({
             )}
           />
 
+          <FormField
+            control={form.control}
+            name="bio"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Bio</FormLabel>
+                <FormControl>
+                  <Textarea
+                    {...field}
+                    placeholder="Tell us a bit about yourself..."
+                    className="resize-none h-32"
+                  />
+                </FormControl>
+                <FormDescription>
+                  Your bio will be visible on your public profile. Max 500
+                  characters.
+                </FormDescription>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
           <Button
             type="submit"
             disabled={
@@ -308,7 +344,9 @@ export function ProfileForm({
               (!canChangeName && watchedName !== currentName) ||
               (watchedName !== currentName &&
                 (!nameAvailability.available || nameAvailability.checking)) ||
-              (watchedName === currentName && !pendingImage)
+              (watchedName === currentName &&
+                !pendingImage &&
+                form.getValues("bio") === (currentBio || ""))
             }
           >
             {isSubmitting ? "Saving..." : "Save Changes"}

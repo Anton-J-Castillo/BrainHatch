@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Separator } from "@/components/ui/separator";
 import {
   IconUserPlus,
   IconUsers,
@@ -36,8 +37,45 @@ interface IncomingRequest {
   };
 }
 
+interface GroupPermissions {
+  kick: boolean;
+  manageRoles: boolean;
+  editGroup: boolean;
+}
+
+interface GroupRole {
+  id: string;
+  name: string;
+  order: number;
+  permissions: GroupPermissions;
+}
+
+interface StudyGroup {
+  id: string;
+  name: string;
+  description: string | null;
+  image: string | null;
+  members: {
+    user: {
+      id: string;
+      name: string | null;
+      image: string | null;
+    };
+  }[];
+  roles: GroupRole[];
+}
+
 interface Conversation {
   id: string;
+  isGroup?: boolean;
+  name?: string | null;
+  image?: string | null;
+  studyGroupId?: string | null;
+  studyGroup?: {
+    id: string;
+    name: string;
+    image: string | null;
+  } | null;
   members: {
     userId: string;
     user: {
@@ -58,11 +96,17 @@ interface SocialClientProps {
     incomingRequests: IncomingRequest[];
     sentRequests: unknown[];
     conversations: Conversation[];
+    studyGroups: StudyGroup[];
   } | null;
+  publicGroups: StudyGroup[];
   currentUserId: string;
 }
 
-export function SocialClient({ socialData, currentUserId }: SocialClientProps) {
+export function SocialClient({
+  socialData,
+  publicGroups,
+  currentUserId,
+}: SocialClientProps) {
   const [showSearch, setShowSearch] = useState(false);
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -81,7 +125,7 @@ export function SocialClient({ socialData, currentUserId }: SocialClientProps) {
     // Polling for live unread updates on the dashboard
     const interval = setInterval(() => {
       router.refresh();
-    }, 5000);
+    }, 15000);
 
     return () => clearInterval(interval);
   }, [router]);
@@ -141,7 +185,7 @@ export function SocialClient({ socialData, currentUserId }: SocialClientProps) {
         onValueChange={handleTabChange}
         className="w-full"
       >
-        <TabsList className="inline-flex h-auto p-1 bg-muted/50 border gap-4 rounded-xl">
+        <TabsList className="inline-flex h-auto p-0 bg-transparent border-none gap-4 rounded-xl">
           <TabsTrigger
             value="friends"
             className="flex items-center gap-2 py-2.5 px-6 rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm transition-all"
@@ -169,6 +213,7 @@ export function SocialClient({ socialData, currentUserId }: SocialClientProps) {
             Study Groups
           </TabsTrigger>
         </TabsList>
+        <Separator className="mt-4" />
 
         <div className="mt-8">
           <TabsContent value="friends" className="focus-visible:outline-none">
@@ -185,7 +230,10 @@ export function SocialClient({ socialData, currentUserId }: SocialClientProps) {
             />
           </TabsContent>
           <TabsContent value="groups" className="focus-visible:outline-none">
-            <StudyGroups />
+            <StudyGroups
+              initialGroups={socialData?.studyGroups || []}
+              publicGroups={publicGroups}
+            />
           </TabsContent>
         </div>
       </Tabs>

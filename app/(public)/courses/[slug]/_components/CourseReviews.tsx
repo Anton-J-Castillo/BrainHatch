@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { formatDistanceToNow } from "date-fns";
 import { cn } from "@/lib/utils";
 import { Star } from "lucide-react";
+import Link from "next/link";
 
 interface Review {
   id: string;
@@ -165,13 +166,22 @@ export function CourseReviews({
           filteredReviews.map((review) => (
             <div key={review.id} className="border-b pb-6 last:border-0">
               <div className="flex items-start gap-4">
-                <Avatar>
-                  <AvatarImage src={review.user.image || ""} />
-                  <AvatarFallback>{review.user.name.charAt(0)}</AvatarFallback>
-                </Avatar>
+                <Link href={`/dashboard/user/${review.user.id}`}>
+                  <Avatar className="hover:opacity-80 transition-opacity">
+                    <AvatarImage src={review.user.image || ""} />
+                    <AvatarFallback>
+                      {review.user.name.charAt(0)}
+                    </AvatarFallback>
+                  </Avatar>
+                </Link>
                 <div className="flex-1 space-y-1">
                   <div className="flex items-center justify-between">
-                    <p className="font-semibold">{review.user.name}</p>
+                    <Link
+                      href={`/dashboard/user/${review.user.id}`}
+                      className="hover:underline"
+                    >
+                      <p className="font-semibold">{review.user.name}</p>
+                    </Link>
                     <span className="text-sm text-muted-foreground">
                       {formatDistanceToNow(new Date(review.createdAt), {
                         addSuffix: true,

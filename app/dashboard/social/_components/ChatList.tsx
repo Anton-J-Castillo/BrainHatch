@@ -36,6 +36,15 @@ interface Friend {
 interface Conversation {
   id: string;
   hasUnread?: boolean;
+  isGroup?: boolean;
+  name?: string | null;
+  image?: string | null;
+  studyGroupId?: string | null;
+  studyGroup?: {
+    id: string;
+    name: string;
+    image: string | null;
+  } | null;
   members: {
     userId: string;
     user: {
@@ -173,14 +182,36 @@ export function ChatList({
             <Card
               key={conv.id}
               className="hover:bg-muted/50 cursor-pointer transition-colors relative group"
-              onClick={() => router.push(`/dashboard/social/chat/${conv.id}`)}
+              onClick={() => {
+                if (
+                  conv.isGroup &&
+                  (conv.studyGroupId || conv.studyGroup?.id)
+                ) {
+                  router.push(
+                    `/dashboard/social/group/${
+                      conv.studyGroupId || conv.studyGroup?.id
+                    }/chat`
+                  );
+                } else {
+                  router.push(`/dashboard/social/chat/${conv.id}`);
+                }
+              }}
             >
               <CardContent className="p-4 flex items-center gap-4">
                 <div className="relative">
                   <Avatar className="size-12 border-2 border-primary/10 transition-transform group-hover:scale-105">
-                    <AvatarImage src={participant?.image || ""} />
+                    <AvatarImage
+                      src={
+                        (conv.isGroup
+                          ? conv.image || conv.studyGroup?.image
+                          : participant?.image) || ""
+                      }
+                    />
                     <AvatarFallback>
-                      {participant?.name?.charAt(0)}
+                      {(conv.isGroup
+                        ? conv.name || conv.studyGroup?.name
+                        : participant?.name || "U"
+                      )?.charAt(0)}
                     </AvatarFallback>
                   </Avatar>
                   {conv.hasUnread && (
@@ -189,16 +220,25 @@ export function ChatList({
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between mb-1">
-                    <h3
-                      className={cn(
-                        "font-semibold truncate",
-                        conv.hasUnread
-                          ? "text-foreground"
-                          : "text-muted-foreground"
+                    <div className="flex items-center gap-2 min-w-0">
+                      <h3
+                        className={cn(
+                          "font-semibold truncate",
+                          conv.hasUnread
+                            ? "text-foreground"
+                            : "text-muted-foreground"
+                        )}
+                      >
+                        {conv.isGroup
+                          ? conv.name || conv.studyGroup?.name || "Group Chat"
+                          : participant?.name || "Unknown User"}
+                      </h3>
+                      {conv.isGroup && (
+                        <span className="shrink-0 px-1.5 py-0.5 rounded-full bg-primary/10 text-primary text-[10px] font-bold uppercase tracking-wider border border-primary/20">
+                          Group
+                        </span>
                       )}
-                    >
-                      {participant?.name || "Unknown User"}
-                    </h3>
+                    </div>
                     <span className="text-[10px] text-muted-foreground uppercase font-semibold tracking-wider">
                       {lastMessage
                         ? new Date(lastMessage.createdAt).toLocaleTimeString(

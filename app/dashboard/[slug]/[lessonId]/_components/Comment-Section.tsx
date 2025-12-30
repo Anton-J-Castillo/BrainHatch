@@ -16,6 +16,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { formatDistanceToNow } from "date-fns";
+import Link from "next/link";
 import {
   MessageSquare,
   Reply,
@@ -222,32 +223,37 @@ function CommentItem({
       )}
     >
       <div className="flex gap-3">
-        <Avatar className="size-8">
-          <AvatarImage src={comment.user.image || undefined} />
-          <AvatarFallback className="text-xs">
-            {comment.user.name?.[0]?.toUpperCase() || "U"}
-          </AvatarFallback>
-        </Avatar>
+        <Link href={`/dashboard/user/${comment.user.id}`}>
+          <Avatar className="size-8 hover:opacity-80 transition-opacity">
+            <AvatarImage src={comment.user.image || undefined} />
+            <AvatarFallback className="text-xs">
+              {comment.user.name?.[0]?.toUpperCase() || "U"}
+            </AvatarFallback>
+          </Avatar>
+        </Link>
 
         <div className="flex-1 space-y-2">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <span className="font-semibold text-sm">
+              <Link
+                href={`/dashboard/user/${comment.user.id}`}
+                className="font-semibold text-sm hover:underline hover:text-primary transition-colors"
+              >
                 {comment.user.name ||
                   comment.user.email?.split("@")[0] ||
                   "Anonymous"}
-                {comment.user.role === "admin" && (
-                  <span className="ml-2 px-1.5 py-0.5 text-[10px] font-bold text-white bg-primary rounded uppercase tracking-wider">
-                    Staff
-                  </span>
-                )}
-                {comment.isPinned && (
-                  <span className="ml-2 inline-flex items-center gap-1 text-[10px] font-bold text-primary uppercase tracking-wider">
-                    <Pin className="size-3 fill-current" />
-                    Pinned
-                  </span>
-                )}
-              </span>
+              </Link>
+              {comment.user.role === "admin" && (
+                <span className="ml-2 px-1.5 py-0.5 text-[10px] font-bold text-white bg-primary rounded uppercase tracking-wider">
+                  Staff
+                </span>
+              )}
+              {comment.isPinned && (
+                <span className="ml-2 inline-flex items-center gap-1 text-[10px] font-bold text-primary uppercase tracking-wider">
+                  <Pin className="size-3 fill-current" />
+                  Pinned
+                </span>
+              )}
               <span className="text-[10px] text-muted-foreground uppercase tracking-tight">
                 {formatDistanceToNow(new Date(comment.createdAt), {
                   addSuffix: true,

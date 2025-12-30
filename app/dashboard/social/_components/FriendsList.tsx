@@ -112,7 +112,10 @@ export function FriendsList({
             {incomingRequests.map((req) => (
               <Card key={req.id} className="bg-primary/5 border-primary/20">
                 <CardContent className="p-4 flex items-center justify-between">
-                  <div className="flex items-center gap-3">
+                  <Link
+                    href={`/dashboard/user/${req.sender.id}`}
+                    className="flex items-center gap-3 hover:opacity-80 transition-opacity"
+                  >
                     <Avatar className="size-10">
                       <AvatarImage src={req.sender.image || ""} />
                       <AvatarFallback>
@@ -120,7 +123,7 @@ export function FriendsList({
                       </AvatarFallback>
                     </Avatar>
                     <p className="font-medium text-sm">{req.sender.name}</p>
-                  </div>
+                  </Link>
                   <div className="flex items-center gap-1">
                     <Button
                       size="icon"
@@ -156,16 +159,23 @@ export function FriendsList({
             <Card key={friendship.id} className="overflow-hidden group">
               <CardContent className="p-4">
                 <div className="flex items-center gap-4">
-                  <Avatar className="size-12 border-2 border-primary/10 transition-transform group-hover:scale-105">
-                    <AvatarImage src={friendship.friend.image || ""} />
-                    <AvatarFallback>
-                      {friendship.friend.name?.charAt(0)}
-                    </AvatarFallback>
-                  </Avatar>
+                  <Link href={`/dashboard/user/${friendship.friend.id}`}>
+                    <Avatar className="size-12 border-2 border-primary/10 transition-transform hover:scale-105">
+                      <AvatarImage src={friendship.friend.image || ""} />
+                      <AvatarFallback>
+                        {friendship.friend.name?.charAt(0)}
+                      </AvatarFallback>
+                    </Avatar>
+                  </Link>
                   <div className="flex-1 min-w-0">
-                    <h3 className="font-semibold truncate">
-                      {friendship.friend.name}
-                    </h3>
+                    <Link
+                      href={`/dashboard/user/${friendship.friend.id}`}
+                      className="hover:underline"
+                    >
+                      <h3 className="font-semibold truncate">
+                        {friendship.friend.name}
+                      </h3>
+                    </Link>
                     <p className="text-xs text-muted-foreground flex items-center gap-1">
                       <span className="size-2 rounded-full bg-green-500" />
                       Active

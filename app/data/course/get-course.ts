@@ -20,6 +20,7 @@ export async function getIndividualCourse(slug: string) {
       type: true,
       user: {
         select: {
+          id: true,
           name: true,
           image: true,
         },

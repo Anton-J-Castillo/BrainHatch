@@ -20,6 +20,7 @@ import { IconTrash } from "@tabler/icons-react";
 import { removeCreator } from "@/app/actions/manage-users";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 
 interface CreatorManagementCardProps {
   creator: {
@@ -66,21 +67,28 @@ export function CreatorManagementCard({ creator }: CreatorManagementCardProps) {
       <CardHeader>
         <div className="flex items-start justify-between">
           <div className="flex items-center gap-4">
-            <Avatar className="h-16 w-16">
-              <AvatarImage
-                src={creator.image || ""}
-                alt={creator.name || creator.email}
-              />
-              <AvatarFallback>
-                {(creator.name || creator.email.split("@")[0])
-                  .charAt(0)
-                  .toUpperCase()}
-              </AvatarFallback>
-            </Avatar>
+            <Link href={`/dashboard/user/${creator.id}`}>
+              <Avatar className="h-16 w-16 hover:opacity-80 transition-opacity">
+                <AvatarImage
+                  src={creator.image || ""}
+                  alt={creator.name || creator.email}
+                />
+                <AvatarFallback>
+                  {(creator.name || creator.email.split("@")[0])
+                    .charAt(0)
+                    .toUpperCase()}
+                </AvatarFallback>
+              </Avatar>
+            </Link>
             <div>
-              <CardTitle className="text-xl">
-                {creator.name || creator.email.split("@")[0]}
-              </CardTitle>
+              <Link
+                href={`/dashboard/user/${creator.id}`}
+                className="hover:underline"
+              >
+                <CardTitle className="text-xl">
+                  {creator.name || creator.email.split("@")[0]}
+                </CardTitle>
+              </Link>
               <p className="text-sm text-muted-foreground">{creator.email}</p>
               <p className="text-xs text-muted-foreground mt-1">
                 Creator since {new Date(creator.createdAt).toLocaleDateString()}

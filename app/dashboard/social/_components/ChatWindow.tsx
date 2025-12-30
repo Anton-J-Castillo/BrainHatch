@@ -6,10 +6,12 @@ import {
   useOptimistic,
   useRef,
   useEffect,
+  useMemo,
 } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import Link from "next/link";
 import {
   Card,
   CardContent,
@@ -54,24 +56,36 @@ export interface Conversation {
 interface ChatWindowProps {
   initialConversation: Conversation;
   currentUser: User;
+  isGroupChat?: boolean;
+  title?: string;
+  image?: string | null;
 }
 
 export function ChatWindow({
   initialConversation,
   currentUser,
+  isGroupChat = false,
+  title,
+  image,
 }: ChatWindowProps) {
   const [content, setContent] = useState("");
   const [isPending, startTransition] = useTransition();
   const router = useRouter();
   const messagesEndRef = useRef<HTMLDivElement>(null);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const receiveAudioRef = useRef<HTMLAudioElement | null>(null);
+  const sendAudioRef = useRef<HTMLAudioElement | null>(null);
+
+  const messages = useMemo(
+    () => initialConversation.messages || [],
+    [initialConversation.messages]
+  );
+
   const lastMessageIdRef = useRef<string | null>(
-    initialConversation.messages[initialConversation.messages.length - 1]?.id ||
-      null
+    messages[messages.length - 1]?.id || null
   );
 
   const [optimisticMessages, addOptimisticMessage] = useOptimistic(
-    initialConversation.messages,
+    messages,
     (state, newMessage: Message) => [...state, newMessage]
   );
 
@@ -91,24 +105,23 @@ export function ChatWindow({
     // Basic polling for real-time feel
     const interval = setInterval(() => {
       router.refresh();
-    }, 3000);
+    }, 8000);
 
     return () => clearInterval(interval);
   }, [router]);
 
   // Handle sound ping
   useEffect(() => {
-    const lastMsg =
-      initialConversation.messages[initialConversation.messages.length - 1];
+    const lastMsg = messages[messages.length - 1];
     if (
       lastMsg &&
       lastMsg.id !== lastMessageIdRef.current &&
       lastMsg.senderId !== currentUser.id
     ) {
-      audioRef.current?.play().catch(() => {});
+      receiveAudioRef.current?.play().catch(() => {});
       lastMessageIdRef.current = lastMsg.id;
     }
-  }, [initialConversation.messages, currentUser.id]);
+  }, [messages, currentUser.id]);
 
   const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -130,6 +143,7 @@ export function ChatWindow({
     };
 
     addOptimisticMessage(optimisticMsg);
+    sendAudioRef.current?.play().catch(() => {});
 
     startTransition(async () => {
       const res = await sendMessage(initialConversation.id, messageContent);
@@ -140,7 +154,12 @@ export function ChatWindow({
   };
 
   return (
-    <Card className="flex-1 flex flex-col border-none shadow-none bg-background overflow-hidden rounded-none h-full md:h-[calc(100vh-(--spacing(40)))]">
+    <Card
+      className={cn(
+        "flex-1 flex flex-col border-none shadow-none bg-background overflow-hidden rounded-none h-full",
+        !isGroupChat && "md:h-[calc(100vh-var(--spacing-40))]"
+      )}
+    >
       <CardHeader className="p-4 border-b flex flex-row items-center gap-4 bg-muted/30">
         <Button
           variant="ghost"
@@ -149,17 +168,55 @@ export function ChatWindow({
         >
           <IconChevronLeft className="size-5" />
         </Button>
-        <Avatar className="size-10 border-2 border-primary/20">
-          <AvatarImage src={otherMember?.user.image || ""} />
-          <AvatarFallback>{otherMember?.user.name?.charAt(0)}</AvatarFallback>
-        </Avatar>
-        <div>
-          <h2 className="font-bold text-lg">{otherMember?.user.name}</h2>
-          <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider flex items-center gap-1">
-            <span className="size-1.5 rounded-full bg-green-500 animate-pulse" />
-            Online
-          </p>
-        </div>
+        {!isGroupChat && otherMember ? (
+          <Link
+            href={`/dashboard/user/${otherMember.userId}`}
+            className="flex items-center gap-4 hover:opacity-90 transition-opacity"
+          >
+            <Avatar className="size-10 border-2 border-primary/20">
+              <AvatarImage src={image || otherMember?.user.image || ""} />
+              <AvatarFallback>
+                {(title || otherMember?.user.name)?.charAt(0)}
+              </AvatarFallback>
+            </Avatar>
+            <div>
+              <div className="flex items-center gap-2">
+                <h2 className="font-bold text-lg leading-tight hover:underline">
+                  {title || otherMember?.user.name || "Unknown User"}
+                </h2>
+              </div>
+              <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider flex items-center gap-1">
+                <span className="size-1.5 rounded-full bg-green-500 animate-pulse" />
+                Online
+              </p>
+            </div>
+          </Link>
+        ) : (
+          <div className="flex items-center gap-4">
+            <Avatar className="size-10 border-2 border-primary/20">
+              <AvatarImage src={image || otherMember?.user.image || ""} />
+              <AvatarFallback>
+                {(title || otherMember?.user.name)?.charAt(0)}
+              </AvatarFallback>
+            </Avatar>
+            <div>
+              <div className="flex items-center gap-2">
+                <h2 className="font-bold text-lg leading-tight">
+                  {title || otherMember?.user.name || "Unknown User"}
+                </h2>
+                {isGroupChat && (
+                  <span className="px-1.5 py-0.5 rounded-full bg-primary/10 text-primary text-[9px] font-bold uppercase tracking-wider border border-primary/20">
+                    Study Group
+                  </span>
+                )}
+              </div>
+              <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider flex items-center gap-1">
+                <span className="size-1.5 rounded-full bg-green-500 animate-pulse" />
+                {isGroupChat ? "Group Active" : "Online"}
+              </p>
+            </div>
+          </div>
+        )}
       </CardHeader>
 
       <CardContent className="flex-1 overflow-y-auto p-6 space-y-6 scrollbar-thin scrollbar-thumb-muted">
@@ -177,12 +234,21 @@ export function ChatWindow({
                 isMe ? "ml-auto items-end" : "mr-auto items-start"
               )}
             >
+              {/* Name for group chats */}
+              {isGroupChat && !isMe && (
+                <Link
+                  href={`/dashboard/user/${msg.senderId}`}
+                  className="text-[10px] font-bold text-muted-foreground ml-1 mb-1 block hover:underline hover:text-primary transition-colors"
+                >
+                  {msg.sender.name}
+                </Link>
+              )}
               <div
                 className={cn(
-                  "p-3.5 rounded-2xl text-sm shadow-sm",
+                  "px-4 py-2 rounded-2xl text-sm max-w-sm wrap-break-word",
                   isMe
                     ? "bg-primary text-primary-foreground rounded-tr-none"
-                    : "bg-muted/80 backdrop-blur-sm rounded-tl-none border border-border/50"
+                    : "bg-muted rounded-tl-none border shadow-sm"
                 )}
               >
                 {msg.content}
@@ -232,11 +298,8 @@ export function ChatWindow({
           </Button>
         </form>
       </CardFooter>
-      <audio
-        ref={audioRef}
-        src="https://assets.mixkit.co/active_storage/sfx/2358/2358-preview.mp3"
-        preload="auto"
-      />
+      <audio ref={receiveAudioRef} src="/sounds/receive.mp3" preload="auto" />
+      <audio ref={sendAudioRef} src="/sounds/send.mp3" preload="auto" />
     </Card>
   );
 }

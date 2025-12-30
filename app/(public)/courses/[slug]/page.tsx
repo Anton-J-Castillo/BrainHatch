@@ -129,23 +129,25 @@ export default async function SlugPage({ params }: { params: Params }) {
 
           <div className="flex flex-wrap gap-3">
             {course.type === "USER_MADE" && course.user && (
-              <Badge
-                variant="secondary"
-                className="flex items-center gap-1.5 px-2 py-1 rounded-full border-primary/20 bg-primary/5"
-              >
-                <Avatar className="size-5 border border-primary/20 shrink-0">
-                  <AvatarImage
-                    src={course.user.image ?? "/default-avatar.png"}
-                    alt={course.user.name ?? "Author"}
-                  />
-                  <AvatarFallback className="text-[6px] font-bold">
-                    {course.user.name?.charAt(0) ?? "A"}
-                  </AvatarFallback>
-                </Avatar>
-                <span className="text-xs font-medium text-primary">
-                  By {course.user.name}
-                </span>
-              </Badge>
+              <Link href={`/dashboard/user/${course.user.id}`}>
+                <Badge
+                  variant="secondary"
+                  className="flex items-center gap-1.5 px-2 py-1 rounded-full border-primary/20 bg-primary/5 hover:bg-primary/10 transition-colors cursor-pointer"
+                >
+                  <Avatar className="size-5 border border-primary/20 shrink-0">
+                    <AvatarImage
+                      src={course.user.image ?? "/default-avatar.png"}
+                      alt={course.user.name ?? "Author"}
+                    />
+                    <AvatarFallback className="text-[6px] font-bold">
+                      {course.user.name?.charAt(0) ?? "A"}
+                    </AvatarFallback>
+                  </Avatar>
+                  <span className="text-xs font-medium text-primary">
+                    By {course.user.name}
+                  </span>
+                </Badge>
+              </Link>
             )}
             <Badge className="flex items-center gap-1 px-3 py-1">
               <IconChartBar className="size-4" />
