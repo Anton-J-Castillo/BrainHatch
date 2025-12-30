@@ -50,7 +50,10 @@ export async function createShopItem(formData: FormData) {
 
   if (!validatedFields.success) {
     console.error("Validation error:", validatedFields.error);
-    return { error: `Invalid fields: ${validatedFields.error.errors.map(e => e.message).join(", ")}` };
+    const issues = validatedFields.error.issues
+      .map((issue) => issue.message)
+      .join(", ");
+    return { error: `Invalid fields: ${issues}` };
   }
 
   try {
@@ -62,12 +65,12 @@ export async function createShopItem(formData: FormData) {
       imageUrl: validatedFields.data.imageUrl,
       badgeText: validatedFields.data.badgeText,
     };
-    
+
     // Only include badgeIcon if it's provided (and migration has been run)
     if (validatedFields.data.badgeIcon) {
       createData.badgeIcon = validatedFields.data.badgeIcon;
     }
-    
+
     await prisma.shopItem.create({
       data: createData,
     });
@@ -77,7 +80,8 @@ export async function createShopItem(formData: FormData) {
     return { success: true };
   } catch (error) {
     console.error("Error creating shop item:", error);
-    const errorMessage = error instanceof Error ? error.message : "Failed to create item";
+    const errorMessage =
+      error instanceof Error ? error.message : "Failed to create item";
     return { error: errorMessage };
   }
 }
