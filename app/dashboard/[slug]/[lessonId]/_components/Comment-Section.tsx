@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -35,6 +34,8 @@ import {
 } from "../actions";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { UserAvatarWithBorder } from "@/components/cosmetics/UserAvatarWithBorder";
+import { UserBadge } from "@/components/cosmetics/UserBadge";
 
 interface Comment {
   id: string;
@@ -47,6 +48,8 @@ interface Comment {
     image: string | null;
     email: string | null;
     role?: string | null;
+    equippedBadges?: Array<{ imageUrl: string; badgeText: string | null; badgeIcon: string | null }>;
+    equippedBorder?: string | null;
   };
   replies?: Comment[];
   _count: {
@@ -224,17 +227,18 @@ function CommentItem({
     >
       <div className="flex gap-3">
         <Link href={`/dashboard/user/${comment.user.id}`}>
-          <Avatar className="size-8 hover:opacity-80 transition-opacity">
-            <AvatarImage src={comment.user.image || undefined} />
-            <AvatarFallback className="text-xs">
-              {comment.user.name?.[0]?.toUpperCase() || "U"}
-            </AvatarFallback>
-          </Avatar>
+          <UserAvatarWithBorder
+            src={comment.user.image || undefined}
+            alt={comment.user.name || "User"}
+            borderUrl={comment.user.equippedBorder || null}
+            className="size-8 hover:opacity-80 transition-opacity"
+            fallback={comment.user.name?.[0]?.toUpperCase() || "U"}
+          />
         </Link>
 
         <div className="flex-1 space-y-2">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
               <Link
                 href={`/dashboard/user/${comment.user.id}`}
                 className="font-semibold text-sm hover:underline hover:text-primary transition-colors"
@@ -243,6 +247,19 @@ function CommentItem({
                   comment.user.email?.split("@")[0] ||
                   "Anonymous"}
               </Link>
+              {comment.user.equippedBadges && comment.user.equippedBadges.length > 0 && (
+                <div className="flex gap-1 items-center">
+                  {comment.user.equippedBadges.map((badge, idx) => (
+                    <UserBadge
+                      key={idx}
+                      badgeUrl={badge.imageUrl}
+                      badgeText={badge.badgeText || undefined}
+                      badgeIcon={badge.badgeIcon || null}
+                      className="scale-75"
+                    />
+                  ))}
+                </div>
+              )}
               {comment.user.role === "admin" && (
                 <span className="ml-2 px-1.5 py-0.5 text-[10px] font-bold text-white bg-primary rounded uppercase tracking-wider">
                   Staff

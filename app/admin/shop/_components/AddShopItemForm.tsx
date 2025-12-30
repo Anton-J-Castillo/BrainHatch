@@ -22,6 +22,7 @@ import { toast } from "sonner";
 import { useState, useRef } from "react";
 import { IconLoader2, IconUpload } from "@tabler/icons-react";
 import Image from "next/image";
+import { badgeIcons, getBadgeIcon } from "@/lib/badge-icons";
 
 export function AddShopItemForm() {
   const [isLoading, setIsLoading] = useState(false);
@@ -30,6 +31,7 @@ export function AddShopItemForm() {
   const [itemType, setItemType] = useState<string>("BORDER");
   const [badgeColor, setBadgeColor] = useState<string>("#3b82f6");
   const [badgeText, setBadgeText] = useState<string>("");
+  const [badgeIcon, setBadgeIcon] = useState<string>("");
   const fileInputRef = useRef<HTMLInputElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
 
@@ -87,9 +89,14 @@ export function AddShopItemForm() {
       // Add the image URL (or color for badges) to formData
       formData.set("imageUrl", finalImageUrl);
 
-      // Add badge text if it's a badge type
-      if (itemType === "BADGE" && badgeText) {
-        formData.set("badgeText", badgeText);
+      // Add badge text and icon if it's a badge type
+      if (itemType === "BADGE") {
+        if (badgeText) {
+          formData.set("badgeText", badgeText);
+        }
+        if (badgeIcon && badgeIcon !== "none") {
+          formData.set("badgeIcon", badgeIcon);
+        }
       }
 
       const res = await createShopItem(formData);
@@ -103,6 +110,7 @@ export function AddShopItemForm() {
         setPreviewUrl("");
         setBadgeColor("#3b82f6");
         setBadgeText("");
+        setBadgeIcon("");
         setItemType("BORDER");
       }
     } catch {
@@ -182,6 +190,32 @@ export function AddShopItemForm() {
               </div>
 
               <div className="space-y-2">
+                <Label>Badge Icon (Optional)</Label>
+                <Select
+                  value={badgeIcon || "none"}
+                  onValueChange={(value) => setBadgeIcon(value === "none" ? "" : value)}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select an icon" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {badgeIcons.map((icon) => {
+                      const IconComponent = icon.value ? getBadgeIcon(icon.value) : null;
+                      const itemValue = icon.value || "none";
+                      return (
+                        <SelectItem key={itemValue} value={itemValue}>
+                          <div className="flex items-center gap-2">
+                            {IconComponent && <IconComponent className="size-4" />}
+                            <span>{icon.name}</span>
+                          </div>
+                        </SelectItem>
+                      );
+                    })}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-2">
                 <Label>Badge Color</Label>
                 <div className="flex gap-2 items-center">
                   <input
@@ -202,13 +236,17 @@ export function AddShopItemForm() {
                     Preview:
                   </span>
                   <div
-                    className="px-3 py-1 rounded-full text-xs font-bold text-white"
+                    className="px-3 py-1 rounded-full text-xs font-bold text-white inline-flex items-center gap-1"
                     style={{
                       backgroundColor: badgeColor,
                       textShadow:
                         "0 0 2px rgba(0,0,0,0.8), 0 0 4px rgba(0,0,0,0.6)",
                     }}
                   >
+                    {badgeIcon && (() => {
+                      const IconComponent = getBadgeIcon(badgeIcon);
+                      return IconComponent ? <IconComponent className="size-3" /> : null;
+                    })()}
                     {badgeText || "Badge"}
                   </div>
                 </div>

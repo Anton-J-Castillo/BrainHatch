@@ -167,6 +167,9 @@ export async function getComments(lessonId: string, userId?: string) {
           image: true,
           email: true,
           role: true,
+          equippedBadgeIds: true,
+          equippedBannerId: true,
+          equippedBorderId: true,
         },
       },
       _count: {
@@ -194,6 +197,9 @@ export async function getComments(lessonId: string, userId?: string) {
               image: true,
               email: true,
               role: true,
+              equippedBadgeIds: true,
+              equippedBannerId: true,
+              equippedBorderId: true,
             },
           },
           _count: {
@@ -221,7 +227,113 @@ export async function getComments(lessonId: string, userId?: string) {
     orderBy: [{ isPinned: "desc" }, { createdAt: "desc" }],
   });
 
-  return comments;
+  // Fetch equipped cosmetics for all unique user IDs
+  const userIds = new Set<string>();
+  comments.forEach((comment) => {
+    userIds.add(comment.user.id);
+    comment.replies?.forEach((reply) => {
+      userIds.add(reply.user.id);
+    });
+  });
+
+  // Fetch equipped items for all users
+  const usersWithCosmetics = await prisma.user.findMany({
+    where: {
+      id: { in: Array.from(userIds) },
+    },
+    select: {
+      id: true,
+      equippedBadgeIds: true,
+      equippedBannerId: true,
+      equippedBorderId: true,
+    },
+  });
+
+  // Fetch all equipped badges
+  const allBadgeIds = new Set<string>();
+  usersWithCosmetics.forEach((user) => {
+    user.equippedBadgeIds?.forEach((badgeId) => allBadgeIds.add(badgeId));
+  });
+
+  const equippedBadgesMap = new Map<string, { imageUrl: string; badgeText: string | null; badgeIcon: string | null }>();
+  if (allBadgeIds.size > 0) {
+    const badges = await prisma.shopItem.findMany({
+      where: { id: { in: Array.from(allBadgeIds) } },
+      select: {
+        id: true,
+        imageUrl: true,
+        badgeText: true,
+        badgeIcon: true,
+      },
+    });
+    badges.forEach((badge) => {
+      equippedBadgesMap.set(badge.id, {
+        imageUrl: badge.imageUrl,
+        badgeText: badge.badgeText,
+        badgeIcon: badge.badgeIcon,
+      });
+    });
+  }
+
+  // Fetch all equipped borders
+  const borderIds = usersWithCosmetics
+    .map((u) => u.equippedBorderId)
+    .filter((id): id is string => !!id);
+  const equippedBordersMap = new Map<string, string>();
+  if (borderIds.length > 0) {
+    const borders = await prisma.shopItem.findMany({
+      where: { id: { in: borderIds } },
+      select: {
+        id: true,
+        imageUrl: true,
+      },
+    });
+    borders.forEach((border) => {
+      equippedBordersMap.set(border.id, border.imageUrl);
+    });
+  }
+
+  // Attach cosmetics to comments
+  const commentsWithCosmetics = comments.map((comment) => {
+    const userCosmetics = usersWithCosmetics.find((u) => u.id === comment.user.id);
+    const equippedBadges =
+      userCosmetics?.equippedBadgeIds
+        ?.map((badgeId) => equippedBadgesMap.get(badgeId))
+        .filter((badge): badge is { imageUrl: string; badgeText: string | null; badgeIcon: string | null } => !!badge) || [];
+    const equippedBorder = userCosmetics?.equippedBorderId
+      ? equippedBordersMap.get(userCosmetics.equippedBorderId) || null
+      : null;
+
+    return {
+      ...comment,
+      user: {
+        ...comment.user,
+        equippedBadges,
+        equippedBorder,
+      },
+      replies: comment.replies?.map((reply) => {
+        const replyUserCosmetics = usersWithCosmetics.find((u) => u.id === reply.user.id);
+        const replyEquippedBadges =
+          replyUserCosmetics?.equippedBadgeIds
+            ?.map((badgeId) => equippedBadgesMap.get(badgeId))
+            .filter((badge): badge is { imageUrl: string; badgeText: string | null; badgeIcon: string | null } => !!badge) || [];
+        const replyEquippedBorder = replyUserCosmetics?.equippedBorderId
+          ? equippedBordersMap.get(replyUserCosmetics.equippedBorderId) || null
+          : null;
+
+        return {
+          ...reply,
+          user: {
+            ...reply.user,
+            equippedBadges: replyEquippedBadges,
+            equippedBorder: replyEquippedBorder,
+          },
+        };
+      }),
+    };
+  });
+
+  return commentsWithCosmetics;
 }
 
 export async function toggleLikeComment(commentId: string) {

@@ -243,6 +243,9 @@ export async function getPublicProfileData(userId: string) {
           bio: true,
           role: true,
           canCreateCourses: true,
+          equippedBadgeIds: true,
+          equippedBannerId: true,
+          equippedBorderId: true,
         },
       }),
       prisma.tutorProfile.findUnique({
@@ -323,11 +326,48 @@ export async function getPublicProfileData(userId: string) {
         : null,
     ]);
 
+    // Fetch equipped cosmetics
+    const equippedBadges =
+      user?.equippedBadgeIds && user.equippedBadgeIds.length > 0
+        ? await prisma.shopItem.findMany({
+            where: { id: { in: user.equippedBadgeIds } },
+            select: {
+              id: true,
+              imageUrl: true,
+              badgeText: true,
+              badgeIcon: true,
+            },
+          })
+        : [];
+
+    const equippedBanner = user?.equippedBannerId
+      ? await prisma.shopItem.findUnique({
+          where: { id: user.equippedBannerId },
+          select: {
+            id: true,
+            imageUrl: true,
+          },
+        })
+      : null;
+
+    const equippedBorder = user?.equippedBorderId
+      ? await prisma.shopItem.findUnique({
+          where: { id: user.equippedBorderId },
+          select: {
+            id: true,
+            imageUrl: true,
+          },
+        })
+      : null;
+
     return {
       user,
       tutor,
       createdCourses,
       studyGroups,
+      equippedBadges,
+      equippedBanner,
+      equippedBorder,
       friendshipStatus: {
         isFriend: !!friendship,
         hasSentRequest: sentRequest?.status === "PENDING",

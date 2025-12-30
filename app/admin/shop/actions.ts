@@ -21,6 +21,7 @@ const createItemSchema = z.object({
     { message: "Must be a valid hex color or URL" }
   ),
   badgeText: z.string().optional(),
+  badgeIcon: z.string().optional(),
 });
 
 export async function createShopItem(formData: FormData) {
@@ -41,32 +42,43 @@ export async function createShopItem(formData: FormData) {
     price: formData.get("price"),
     type: formData.get("type"),
     imageUrl: formData.get("imageUrl"),
+    badgeText: formData.get("badgeText") || undefined,
+    badgeIcon: formData.get("badgeIcon") || undefined,
   };
 
   const validatedFields = createItemSchema.safeParse(rawData);
 
   if (!validatedFields.success) {
-    return { error: "Invalid fields" };
+    console.error("Validation error:", validatedFields.error);
+    return { error: `Invalid fields: ${validatedFields.error.errors.map(e => e.message).join(", ")}` };
   }
 
   try {
+    const createData: any = {
+      name: validatedFields.data.name,
+      description: validatedFields.data.description,
+      price: validatedFields.data.price,
+      type: validatedFields.data.type,
+      imageUrl: validatedFields.data.imageUrl,
+      badgeText: validatedFields.data.badgeText,
+    };
+    
+    // Only include badgeIcon if it's provided (and migration has been run)
+    if (validatedFields.data.badgeIcon) {
+      createData.badgeIcon = validatedFields.data.badgeIcon;
+    }
+    
     await prisma.shopItem.create({
-      data: {
-        name: validatedFields.data.name,
-        description: validatedFields.data.description,
-        price: validatedFields.data.price,
-        type: validatedFields.data.type,
-        imageUrl: validatedFields.data.imageUrl,
-        badgeText: validatedFields.data.badgeText,
-      },
+      data: createData,
     });
 
     revalidatePath("/admin/shop");
     revalidatePath("/dashboard/shop");
     return { success: true };
   } catch (error) {
-    console.error(error);
-    return { error: "Failed to create item" };
+    console.error("Error creating shop item:", error);
+    const errorMessage = error instanceof Error ? error.message : "Failed to create item";
+    return { error: errorMessage };
   }
 }
 

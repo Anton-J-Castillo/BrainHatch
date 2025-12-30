@@ -61,7 +61,10 @@ export function ShopItemCard({
     setIsLoading(true);
     try {
       const res = isEquipped
-        ? await unequipItem(item.type)
+        ? await unequipItem(
+            item.type,
+            item.type === "BADGE" ? item.id : undefined
+          )
         : await equipItem(item.id, item.type);
       if ("error" in res) toast.error(res.error);
       else toast.success(isEquipped ? "Item unequipped" : "Item equipped!");

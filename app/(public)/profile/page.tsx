@@ -68,6 +68,7 @@ export default async function ProfilePage() {
           type: true,
           imageUrl: true,
           badgeText: true,
+          badgeIcon: true,
         },
       },
     },

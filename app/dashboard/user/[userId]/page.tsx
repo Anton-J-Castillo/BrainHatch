@@ -1,5 +1,4 @@
 import { getPublicProfileData } from "@/app/actions/profile";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent } from "@/components/ui/card";
 import { ProfileBadges } from "./_components/ProfileBadges";
 import { ProfileFriendButtons } from "./_components/ProfileFriendButtons";
@@ -7,6 +6,9 @@ import { PublicCourseCard } from "@/app/(public)/_components/PublicCourseCard";
 import { IconUsers, IconCertificate } from "@tabler/icons-react";
 import Link from "next/link";
 import Image from "next/image";
+import { UserAvatarWithBorder } from "@/components/cosmetics/UserAvatarWithBorder";
+import { UserBadge } from "@/components/cosmetics/UserBadge";
+import { UserBanner } from "@/components/cosmetics/UserBanner";
 
 export default async function UserProfilePage({
   params,
@@ -21,6 +23,9 @@ export default async function UserProfilePage({
     studyGroups,
     friendshipStatus,
     isOwnProfile,
+    equippedBadges,
+    equippedBanner,
+    equippedBorder,
   } = await getPublicProfileData(userId);
 
   if (!user) {
@@ -44,63 +49,80 @@ export default async function UserProfilePage({
   return (
     <div className="space-y-10 w-full pb-10">
       {/* Header Profile Section */}
-      <div className="flex flex-col md:flex-row gap-8 items-start md:items-center bg-card p-10 rounded-3xl border shadow-sm relative overflow-hidden">
+      <UserBanner
+        bannerUrl={equippedBanner?.imageUrl || null}
+        className="bg-card p-10 rounded-3xl border shadow-sm relative overflow-hidden"
+      >
         <div className="absolute top-0 right-0 w-32 h-32 bg-primary/5 rounded-full -mr-16 -mt-16" />
         <div className="absolute bottom-0 left-0 w-24 h-24 bg-primary/5 rounded-full -ml-12 -mb-12" />
+        <div className="flex flex-col md:flex-row gap-8 items-start md:items-center relative z-10">
+          <UserAvatarWithBorder
+            src={user.image || ""}
+            alt={user.name}
+            borderUrl={equippedBorder?.imageUrl || null}
+            className="size-40 border-8 border-primary/5 shadow-xl"
+            fallback={user.name.charAt(0)}
+          />
 
-        <Avatar className="size-40 border-8 border-primary/5 shadow-xl">
-          <AvatarImage src={user.image || ""} alt={user.name} />
-          <AvatarFallback className="text-5xl font-black bg-primary/10 text-primary">
-            {user.name.charAt(0)}
-          </AvatarFallback>
-        </Avatar>
+          <div className="flex-1 space-y-6 text-center md:text-left">
+            <div className="space-y-2">
+              <div className="flex flex-col md:flex-row md:items-center gap-3 flex-wrap">
+                <h1 className="text-4xl md:text-5xl font-black tracking-tight">
+                  {user.name}
+                </h1>
+                <ProfileBadges
+                  isAdmin={isAdmin}
+                  isTutor={isTutor}
+                  isCreator={isCreator}
+                  className="justify-center md:justify-start"
+                />
+                {equippedBadges && equippedBadges.length > 0 && (
+                  <>
+                    {equippedBadges.map((badge) => (
+                      <UserBadge
+                        key={badge.id}
+                        badgeUrl={badge.imageUrl}
+                        badgeText={badge.badgeText || undefined}
+                        badgeIcon={badge.badgeIcon || null}
+                      />
+                    ))}
+                  </>
+                )}
+              </div>
+            </div>
 
-        <div className="flex-1 space-y-6 text-center md:text-left relative z-10">
-          <div className="space-y-2">
-            <div className="flex flex-col md:flex-row md:items-center gap-3">
-              <h1 className="text-4xl md:text-5xl font-black tracking-tight">
-                {user.name}
-              </h1>
-              <ProfileBadges
-                isAdmin={isAdmin}
-                isTutor={isTutor}
-                isCreator={isCreator}
-                className="justify-center md:justify-start"
-              />
+            {user.bio ? (
+              <p className="text-muted-foreground text-lg max-w-2xl leading-relaxed italic">
+                &quot;{user.bio}&quot;
+              </p>
+            ) : (
+              <p className="text-muted-foreground italic opacity-50">
+                No bio provided yet.
+              </p>
+            )}
+
+            <div className="flex flex-wrap gap-4 pt-4 justify-center md:justify-start">
+              {isTutor && (
+                <Link
+                  href={`/tutoring/${tutor!.id}`}
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-full h-10 bg-primary text-primary-foreground text-sm font-bold hover:opacity-90 transition-opacity shadow-lg shadow-primary/20"
+                >
+                  <IconCertificate className="size-4" />
+                  View Tutoring Profile
+                </Link>
+              )}
+
+              {!isOwnProfile && (
+                <ProfileFriendButtons
+                  targetUserId={userId}
+                  targetUserName={user.name}
+                  friendshipStatus={friendshipStatus}
+                />
+              )}
             </div>
           </div>
-
-          {user.bio ? (
-            <p className="text-muted-foreground text-lg max-w-2xl leading-relaxed italic">
-              &quot;{user.bio}&quot;
-            </p>
-          ) : (
-            <p className="text-muted-foreground italic opacity-50">
-              No bio provided yet.
-            </p>
-          )}
-
-          <div className="flex flex-wrap gap-4 pt-4 justify-center md:justify-start">
-            {isTutor && (
-              <Link
-                href={`/tutoring/${tutor!.id}`}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-full h-10 bg-primary text-primary-foreground text-sm font-bold hover:opacity-90 transition-opacity shadow-lg shadow-primary/20"
-              >
-                <IconCertificate className="size-4" />
-                View Tutoring Profile
-              </Link>
-            )}
-
-            {!isOwnProfile && (
-              <ProfileFriendButtons
-                targetUserId={userId}
-                targetUserName={user.name}
-                friendshipStatus={friendshipStatus}
-              />
-            )}
-          </div>
         </div>
-      </div>
+      </UserBanner>
 
       {/* Communities Section - Horizontal Scroll */}
       <div className="space-y-6">

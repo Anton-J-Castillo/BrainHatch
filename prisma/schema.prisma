@@ -691,6 +691,7 @@ model ShopItem {
   type        ShopItemType
   imageUrl    String
   badgeText   String?       // Custom text for badge items
+  badgeIcon   String?       // Icon name for badge items (e.g., "IconShield")
   isFeatured  Boolean       @default(false)
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
