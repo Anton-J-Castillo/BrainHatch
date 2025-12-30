@@ -6,6 +6,7 @@ import { prisma } from "@/lib/db";
 import { ApiResponse } from "@/lib/types";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
+import { emitNotification } from "@/app/actions/notifications";
 
 export async function markLessonComplete(
   lessonId: string,
@@ -122,7 +123,7 @@ export async function createComment(
       });
 
       if (lesson) {
-        await prisma.notification.create({
+        const notification = await prisma.notification.create({
           data: {
             userId: parentComment.userId,
             type: "COMMENT_REPLY",
@@ -134,6 +135,7 @@ export async function createComment(
             read: false,
           },
         });
+        await emitNotification(notification);
       }
     }
   }

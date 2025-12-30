@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { cache } from "react";
+import { emitNotification } from "@/app/actions/notifications";
 
 interface GroupPermissions {
   kick?: boolean;
@@ -937,7 +938,7 @@ export async function inviteToGroup(groupId: string, userId: string) {
     });
 
     if (group) {
-      await prisma.notification.create({
+      const notification = await prisma.notification.create({
         data: {
           userId: userId,
           type: "GLOBAL_ANNOUNCEMENT",
@@ -946,6 +947,7 @@ export async function inviteToGroup(groupId: string, userId: string) {
           link: `/dashboard/social/group/${groupId}`,
         },
       });
+      await emitNotification(notification);
     }
 
     revalidatePath("/dashboard/social");

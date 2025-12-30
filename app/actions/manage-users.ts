@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
+import { emitNotification } from "@/app/actions/notifications";
 
 export async function getCreators() {
   const session = await auth.api.getSession({
@@ -66,7 +67,7 @@ export async function removeCreator(userId: string, reason: string) {
     });
 
     // Send notification to user
-    await prisma.notification.create({
+    const notification = await prisma.notification.create({
       data: {
         userId: userId,
         type: "GLOBAL_ANNOUNCEMENT",
@@ -75,6 +76,7 @@ export async function removeCreator(userId: string, reason: string) {
         link: "/dashboard/courses",
       },
     });
+    await emitNotification(notification);
 
     revalidatePath("/admin/manage-users");
     return {

@@ -5,6 +5,7 @@ import { auth } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
+import { emitNotification } from "@/app/actions/notifications";
 
 // Helper to generate slug
 function generateSlug(title: string): string {
@@ -215,7 +216,7 @@ export async function createPost(
       });
 
       if (threadForNotif) {
-        await prisma.notification.create({
+        const notification = await prisma.notification.create({
           data: {
             userId: parentPost.authorId,
             type: "FORUM_REPLY",
@@ -225,6 +226,7 @@ export async function createPost(
             read: false,
           },
         });
+        await emitNotification(notification);
       }
     }
   }

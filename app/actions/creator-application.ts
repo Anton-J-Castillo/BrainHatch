@@ -5,6 +5,7 @@ import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
+import { emitNotification } from "@/app/actions/notifications";
 
 const applicationSchema = z.object({
   bio: z.string().min(50, "Bio must be at least 50 characters"),
@@ -82,15 +83,22 @@ export async function submitCreatorApplication(
 
     // Create notifications for admins
     if (admins.length > 0) {
+      const notificationsData = admins.map((admin) => ({
+        userId: admin.id,
+        type: "CREATOR_APPLICATION" as const,
+        title: "New Creator Application",
+        message: `${session.user.name} has applied to be a creator.`,
+        link: "/admin/applications",
+        read: false,
+      }));
+
       await prisma.notification.createMany({
-        data: admins.map((admin) => ({
-          userId: admin.id,
-          type: "CREATOR_APPLICATION",
-          title: "New Creator Application",
-          message: `${session.user.name} has applied to be a creator.`,
-          link: "/admin/applications",
-        })),
+        data: notificationsData,
       });
+
+      for (const notification of notificationsData) {
+        await emitNotification(notification);
+      }
     }
 
     revalidatePath("/dashboard/courses");
@@ -135,7 +143,7 @@ export async function reviewCreatorApplication(
         data: { canCreateCourses: true },
       });
 
-      await prisma.notification.create({
+      const notification = await prisma.notification.create({
         data: {
           userId: application.userId,
           type: "GLOBAL_ANNOUNCEMENT", // Or a generic system notification
@@ -143,10 +151,12 @@ export async function reviewCreatorApplication(
           message:
             "Congratulations! You have been approved as a course creator.",
           link: "/dashboard/courses",
+          read: false,
         },
       });
+      await emitNotification(notification);
     } else if (status === "REJECTED") {
-      await prisma.notification.create({
+      const notification = await prisma.notification.create({
         data: {
           userId: application.userId,
           type: "GLOBAL_ANNOUNCEMENT",
@@ -154,8 +164,10 @@ export async function reviewCreatorApplication(
           message:
             "Your application to become a course creator was not approved at this time.",
           link: "/dashboard/courses",
+          read: false,
         },
       });
+      await emitNotification(notification);
     }
 
     revalidatePath("/admin/applications");

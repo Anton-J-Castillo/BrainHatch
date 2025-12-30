@@ -2,6 +2,7 @@
 
 import { prisma } from "@/lib/db";
 import { revalidatePath } from "next/cache";
+import { emitNotification } from "@/app/actions/notifications";
 
 export async function applyToBeTutor(data: {
   userId: string;
@@ -219,7 +220,7 @@ export async function requestTutoring(data: {
     });
 
     // Notify Tutor
-    await prisma.notification.create({
+    const notification = await prisma.notification.create({
       data: {
         userId: request.tutor.userId,
         type: "TUTORING_UPDATE",
@@ -228,6 +229,7 @@ export async function requestTutoring(data: {
         link: "/dashboard/tutoring",
       },
     });
+    await emitNotification(notification);
 
     revalidatePath(`/tutoring/${data.tutorId}`);
     return { success: true };
@@ -271,7 +273,7 @@ export async function acceptTutoringRequest(requestId: string) {
     });
 
     // Notify student
-    await prisma.notification.create({
+    const notification = await prisma.notification.create({
       data: {
         userId: request.studentId,
         type: "TUTORING_UPDATE",
@@ -280,6 +282,7 @@ export async function acceptTutoringRequest(requestId: string) {
         link: `/tutoring/${request.tutorId}`,
       },
     });
+    await emitNotification(notification);
 
     revalidatePath("/dashboard/tutoring");
     return { success: true };
@@ -298,7 +301,7 @@ export async function declineTutoringRequest(requestId: string) {
     });
 
     // Notify student
-    await prisma.notification.create({
+    const notification = await prisma.notification.create({
       data: {
         userId: request.studentId,
         type: "TUTORING_UPDATE",
@@ -307,6 +310,7 @@ export async function declineTutoringRequest(requestId: string) {
         link: `/tutoring/${request.tutorId}`,
       },
     });
+    await emitNotification(notification);
 
     revalidatePath("/dashboard/tutoring");
     return { success: true };
@@ -417,7 +421,7 @@ export async function deleteTutor(tutorId: string, message: string) {
     });
 
     // Send notification to the user
-    await prisma.notification.create({
+    const notification = await prisma.notification.create({
       data: {
         userId: tutor.userId,
         type: "GLOBAL_ANNOUNCEMENT",
@@ -425,6 +429,7 @@ export async function deleteTutor(tutorId: string, message: string) {
         message: message,
       },
     });
+    await emitNotification(notification);
 
     revalidatePath("/admin/manage-tutors");
     revalidatePath("/tutoring");

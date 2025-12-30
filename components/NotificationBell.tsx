@@ -53,9 +53,56 @@ export function NotificationBell({ userId }: { userId: string }) {
     };
     init();
 
-    // Poll every minute
-    const interval = setInterval(fetchNotifications, 60000);
-    return () => clearInterval(interval);
+    // SSE for real-time updates
+    const eventSource = new EventSource("/api/notifications/stream");
+
+    eventSource.onopen = () => {
+      console.log("[SSE] Connection established");
+    };
+
+    eventSource.onmessage = (event) => {
+      try {
+        const rawData = JSON.parse(event.data);
+        const newNotification: Notification = {
+          ...rawData,
+          createdAt: new Date(rawData.createdAt),
+        };
+
+        setNotifications((prev) => {
+          // Check if notification already exists to avoid duplicates
+          if (prev.some((n) => n.id === newNotification.id)) return prev;
+
+          // Add new notification to the top
+          const updated = [newNotification, ...prev];
+
+          // Optional: sound or toast for new notification
+          if (!newNotification.read) {
+            toast.info(newNotification.title, {
+              description: newNotification.message,
+            });
+          }
+
+          return updated;
+        });
+      } catch (error) {
+        console.error("Error parsing notification event", error);
+      }
+    };
+
+    eventSource.onerror = (error) => {
+      console.error("SSE Connection Error", error);
+      toast.error(
+        "Real-time notifications disconnected. Falling back to polling."
+      );
+      eventSource.close();
+      // Fallback: poll if SSE fails
+      const interval = setInterval(fetchNotifications, 60000);
+      return () => clearInterval(interval);
+    };
+
+    return () => {
+      eventSource.close();
+    };
   }, [fetchNotifications]);
 
   const unreadCount = notifications.filter((n) => !n.read).length;
