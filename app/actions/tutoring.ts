@@ -220,16 +220,28 @@ export async function requestTutoring(data: {
     });
 
     // Notify Tutor
-    const notification = await prisma.notification.create({
+    const notificationData = {
+      userId: request.tutor.userId,
+      type: "TUTORING_UPDATE" as const,
+      title: "New Tutoring Request",
+      message: `${request.student.name} requested a session for ${data.subject}.`,
+      link: "/dashboard/tutoring",
+      read: false,
+      id: `temp-${Date.now()}-${request.tutor.userId}`,
+      createdAt: new Date(),
+    };
+
+    await prisma.notification.create({
       data: {
-        userId: request.tutor.userId,
-        type: "TUTORING_UPDATE",
-        title: "New Tutoring Request",
-        message: `${request.student.name} requested a session for ${data.subject}.`,
-        link: "/dashboard/tutoring",
+        userId: notificationData.userId,
+        type: notificationData.type,
+        title: notificationData.title,
+        message: notificationData.message,
+        link: notificationData.link,
+        read: notificationData.read,
       },
     });
-    await emitNotification(notification);
+    await emitNotification(notificationData);
 
     revalidatePath(`/tutoring/${data.tutorId}`);
     return { success: true };
@@ -273,16 +285,28 @@ export async function acceptTutoringRequest(requestId: string) {
     });
 
     // Notify student
-    const notification = await prisma.notification.create({
+    const notificationData = {
+      userId: request.studentId,
+      type: "TUTORING_UPDATE" as const,
+      title: "Tutoring Request Accepted",
+      message: `${request.tutor.user.name} accepted your request for ${request.subject}.`,
+      link: `/tutoring/${request.tutorId}`,
+      read: false,
+      id: `temp-${Date.now()}-${request.studentId}`,
+      createdAt: new Date(),
+    };
+
+    await prisma.notification.create({
       data: {
-        userId: request.studentId,
-        type: "TUTORING_UPDATE",
-        title: "Tutoring Request Accepted",
-        message: `${request.tutor.user.name} accepted your request for ${request.subject}.`,
-        link: `/tutoring/${request.tutorId}`,
+        userId: notificationData.userId,
+        type: notificationData.type,
+        title: notificationData.title,
+        message: notificationData.message,
+        link: notificationData.link,
+        read: notificationData.read,
       },
     });
-    await emitNotification(notification);
+    await emitNotification(notificationData);
 
     revalidatePath("/dashboard/tutoring");
     return { success: true };
@@ -301,16 +325,28 @@ export async function declineTutoringRequest(requestId: string) {
     });
 
     // Notify student
-    const notification = await prisma.notification.create({
+    const notificationData = {
+      userId: request.studentId,
+      type: "TUTORING_UPDATE" as const,
+      title: "Tutoring Request Declined",
+      message: `${request.tutor.user.name} declined your request for ${request.subject}.`,
+      link: `/tutoring/${request.tutorId}`,
+      read: false,
+      id: `temp-${Date.now()}-${request.studentId}`,
+      createdAt: new Date(),
+    };
+
+    await prisma.notification.create({
       data: {
-        userId: request.studentId,
-        type: "TUTORING_UPDATE",
-        title: "Tutoring Request Declined",
-        message: `${request.tutor.user.name} declined your request for ${request.subject}.`,
-        link: `/tutoring/${request.tutorId}`,
+        userId: notificationData.userId,
+        type: notificationData.type,
+        title: notificationData.title,
+        message: notificationData.message,
+        link: notificationData.link,
+        read: notificationData.read,
       },
     });
-    await emitNotification(notification);
+    await emitNotification(notificationData);
 
     revalidatePath("/dashboard/tutoring");
     return { success: true };
@@ -421,15 +457,26 @@ export async function deleteTutor(tutorId: string, message: string) {
     });
 
     // Send notification to the user
-    const notification = await prisma.notification.create({
+    const notificationData = {
+      userId: tutor.userId,
+      type: "GLOBAL_ANNOUNCEMENT" as const,
+      title: "Tutor Profile Removed",
+      message: message,
+      read: false,
+      id: `temp-${Date.now()}-${tutor.userId}`,
+      createdAt: new Date(),
+    };
+
+    await prisma.notification.create({
       data: {
-        userId: tutor.userId,
-        type: "GLOBAL_ANNOUNCEMENT",
-        title: "Tutor Profile Removed",
-        message: message,
+        userId: notificationData.userId,
+        type: notificationData.type,
+        title: notificationData.title,
+        message: notificationData.message,
+        read: notificationData.read,
       },
     });
-    await emitNotification(notification);
+    await emitNotification(notificationData);
 
     revalidatePath("/admin/manage-tutors");
     revalidatePath("/tutoring");

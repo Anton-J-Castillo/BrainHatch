@@ -123,19 +123,28 @@ export async function createComment(
       });
 
       if (lesson) {
-        const notification = await prisma.notification.create({
+        const notificationData = {
+          userId: parentComment.userId,
+          type: "COMMENT_REPLY" as const,
+          title: "New Reply",
+          message: `${session.user.name || "Someone"} replied to your comment`,
+          link: `/dashboard/${lesson.Chapter.Course.slug}/${lessonId}`,
+          read: false,
+          id: `temp-${Date.now()}-${parentComment.userId}`,
+          createdAt: new Date(),
+        };
+
+        await prisma.notification.create({
           data: {
-            userId: parentComment.userId,
-            type: "COMMENT_REPLY",
-            title: "New Reply",
-            message: `${
-              session.user.name || "Someone"
-            } replied to your comment`,
-            link: `/dashboard/${lesson.Chapter.Course.slug}/${lessonId}`,
-            read: false,
+            userId: notificationData.userId,
+            type: notificationData.type,
+            title: notificationData.title,
+            message: notificationData.message,
+            link: notificationData.link,
+            read: notificationData.read,
           },
         });
-        await emitNotification(notification);
+        await emitNotification(notificationData);
       }
     }
   }

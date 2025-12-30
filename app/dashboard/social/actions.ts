@@ -938,16 +938,28 @@ export async function inviteToGroup(groupId: string, userId: string) {
     });
 
     if (group) {
-      const notification = await prisma.notification.create({
+      const notificationData = {
+        userId: userId,
+        type: "GLOBAL_ANNOUNCEMENT" as const,
+        title: "Study Group Invitation",
+        message: `You've been added to the study group "${group.name}"`,
+        link: `/dashboard/social/group/${groupId}`,
+        read: false,
+        id: `temp-${Date.now()}-${userId}`,
+        createdAt: new Date(),
+      };
+
+      await prisma.notification.create({
         data: {
-          userId: userId,
-          type: "GLOBAL_ANNOUNCEMENT",
-          title: "Study Group Invitation",
-          message: `You've been added to the study group "${group.name}"`,
-          link: `/dashboard/social/group/${groupId}`,
+          userId: notificationData.userId,
+          type: notificationData.type,
+          title: notificationData.title,
+          message: notificationData.message,
+          link: notificationData.link,
+          read: notificationData.read,
         },
       });
-      await emitNotification(notification);
+      await emitNotification(notificationData);
     }
 
     revalidatePath("/dashboard/social");

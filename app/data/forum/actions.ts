@@ -216,17 +216,28 @@ export async function createPost(
       });
 
       if (threadForNotif) {
-        const notification = await prisma.notification.create({
+        const notificationData = {
+          userId: parentPost.authorId,
+          type: "FORUM_REPLY" as const,
+          title: "New Forum Reply",
+          message: `${session.user.name || "Someone"} replied to your post`,
+          link: `/forums/${threadForNotif.category.slug}/${threadForNotif.slug}`,
+          read: false,
+          id: `temp-${Date.now()}-${parentPost.authorId}`,
+          createdAt: new Date(),
+        };
+
+        await prisma.notification.create({
           data: {
-            userId: parentPost.authorId,
-            type: "FORUM_REPLY",
-            title: "New Forum Reply",
-            message: `${session.user.name || "Someone"} replied to your post`,
-            link: `/forums/${threadForNotif.category.slug}/${threadForNotif.slug}`,
-            read: false,
+            userId: notificationData.userId,
+            type: notificationData.type,
+            title: notificationData.title,
+            message: notificationData.message,
+            link: notificationData.link,
+            read: notificationData.read,
           },
         });
-        await emitNotification(notification);
+        await emitNotification(notificationData);
       }
     }
   }

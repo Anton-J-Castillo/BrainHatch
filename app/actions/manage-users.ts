@@ -67,16 +67,28 @@ export async function removeCreator(userId: string, reason: string) {
     });
 
     // Send notification to user
-    const notification = await prisma.notification.create({
+    const notificationData = {
+      userId: userId,
+      type: "GLOBAL_ANNOUNCEMENT" as const,
+      title: "Creator Status Removed",
+      message: `Your creator status has been removed. Reason: ${reason}`,
+      link: "/dashboard/courses",
+      read: false,
+      id: `temp-${Date.now()}-${userId}`,
+      createdAt: new Date(),
+    };
+
+    await prisma.notification.create({
       data: {
-        userId: userId,
-        type: "GLOBAL_ANNOUNCEMENT",
-        title: "Creator Status Removed",
-        message: `Your creator status has been removed. Reason: ${reason}`,
-        link: "/dashboard/courses",
+        userId: notificationData.userId,
+        type: notificationData.type,
+        title: notificationData.title,
+        message: notificationData.message,
+        link: notificationData.link,
+        read: notificationData.read,
       },
     });
-    await emitNotification(notification);
+    await emitNotification(notificationData);
 
     revalidatePath("/admin/manage-users");
     return {

@@ -21,6 +21,8 @@ model User {
   banned           Boolean?          @default(false)
   role             String?
   bio              String?           @db.Text
+  username         String?           @unique
+  password         String?
   stripeCustomerId String?           @unique
   lastNameChange   DateTime?
   comments         Comment[]

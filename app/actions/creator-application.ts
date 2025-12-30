@@ -84,12 +84,14 @@ export async function submitCreatorApplication(
     // Create notifications for admins
     if (admins.length > 0) {
       const notificationsData = admins.map((admin) => ({
+        id: `temp-${Date.now()}-${admin.id}`,
         userId: admin.id,
         type: "CREATOR_APPLICATION" as const,
         title: "New Creator Application",
         message: `${session.user.name} has applied to be a creator.`,
         link: "/admin/applications",
         read: false,
+        createdAt: new Date(),
       }));
 
       await prisma.notification.createMany({
@@ -143,31 +145,52 @@ export async function reviewCreatorApplication(
         data: { canCreateCourses: true },
       });
 
-      const notification = await prisma.notification.create({
+      const notificationData = {
+        userId: application.userId,
+        type: "GLOBAL_ANNOUNCEMENT" as const, // Or a generic system notification
+        title: "Creator Application Approved",
+        message: "Congratulations! You have been approved as a course creator.",
+        link: "/dashboard/courses",
+        read: false,
+        id: `temp-${Date.now()}-${application.userId}`,
+        createdAt: new Date(),
+      };
+
+      await prisma.notification.create({
         data: {
-          userId: application.userId,
-          type: "GLOBAL_ANNOUNCEMENT", // Or a generic system notification
-          title: "Creator Application Approved",
-          message:
-            "Congratulations! You have been approved as a course creator.",
-          link: "/dashboard/courses",
-          read: false,
+          userId: notificationData.userId,
+          type: notificationData.type,
+          title: notificationData.title,
+          message: notificationData.message,
+          link: notificationData.link,
+          read: notificationData.read,
         },
       });
-      await emitNotification(notification);
+      await emitNotification(notificationData);
     } else if (status === "REJECTED") {
-      const notification = await prisma.notification.create({
+      const notificationData = {
+        userId: application.userId,
+        type: "GLOBAL_ANNOUNCEMENT" as const,
+        title: "Creator Application Update",
+        message:
+          "Your application to become a course creator was not approved at this time.",
+        link: "/dashboard/courses",
+        read: false,
+        id: `temp-${Date.now()}-${application.userId}`,
+        createdAt: new Date(),
+      };
+
+      await prisma.notification.create({
         data: {
-          userId: application.userId,
-          type: "GLOBAL_ANNOUNCEMENT",
-          title: "Creator Application Update",
-          message:
-            "Your application to become a course creator was not approved at this time.",
-          link: "/dashboard/courses",
-          read: false,
+          userId: notificationData.userId,
+          type: notificationData.type,
+          title: notificationData.title,
+          message: notificationData.message,
+          link: notificationData.link,
+          read: notificationData.read,
         },
       });
-      await emitNotification(notification);
+      await emitNotification(notificationData);
     }
 
     revalidatePath("/admin/applications");
