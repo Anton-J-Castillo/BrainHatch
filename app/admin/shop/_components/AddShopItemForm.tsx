@@ -23,6 +23,8 @@ import { useState, useRef } from "react";
 import { IconLoader2, IconUpload } from "@tabler/icons-react";
 import Image from "next/image";
 import { IconPicker } from "@/components/cosmetics/IconPicker";
+import { EffectPicker } from "@/components/cosmetics/EffectPicker";
+import { Crown } from "lucide-react";
 import { getBadgeIcon } from "@/lib/badge-icons";
 import { cn } from "@/lib/utils";
 
@@ -41,7 +43,7 @@ export function AddShopItemForm() {
   const [borderRadius, setBorderRadius] = useState<string>("9999px");
   const [borderColor, setBorderColor] = useState<string>("transparent");
   const [borderSize, setBorderSize] = useState<string>("0px");
-  const [effect, setEffect] = useState<string>("none");
+  const [effect, setEffect] = useState<string[]>(["none"]);
   const shadowColor = "rgba(0,0,0,0.5)";
   const glowColor = "rgba(59, 130, 246, 0.5)";
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -135,6 +137,7 @@ export function AddShopItemForm() {
         setBadgeColor("#3b82f6");
         setBadgeText("");
         setBadgeIcon("");
+        setEffect(["none"]);
         setItemType("BORDER");
       }
     } catch {
@@ -342,17 +345,7 @@ export function AddShopItemForm() {
 
                   <div className="space-y-2">
                     <Label>Special Effect</Label>
-                    <Select value={effect} onValueChange={setEffect}>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="none">None</SelectItem>
-                        <SelectItem value="rgb">RGB Animation</SelectItem>
-                        <SelectItem value="glow">Glow</SelectItem>
-                        <SelectItem value="shadow">Deep Shadow</SelectItem>
-                      </SelectContent>
-                    </Select>
+                    <EffectPicker value={effect} onChange={setEffect} />
                   </div>
                 </div>
 
@@ -363,22 +356,60 @@ export function AddShopItemForm() {
 
                   <div
                     className={cn(
-                      "px-4 py-1.5 text-sm font-bold inline-flex items-center gap-2 transition-all duration-300",
-                      effect === "rgb" &&
+                      "px-4 py-1.5 text-sm font-bold inline-flex items-center gap-2 transition-all duration-300 relative",
+                      effect.includes("rgb") &&
                         "animate-gradient-x p-[2px] rounded-full",
-                      effect === "glow" &&
-                        "shadow-[0_0_15px_rgba(59,130,246,0.5)]"
+                      effect.includes("radiant") && "animate-radiant",
+                      effect.includes("shiny") && "animate-shiny",
+                      effect.includes("pulse") && "animate-pulse-slow",
+                      effect.includes("enlarge") && "animate-enlarge-shrink",
+                      effect.includes("glitch") && "animate-glitch",
+                      effect.includes("holographic") && "animate-holographic",
+                      effect.includes("pixelated") && "pixelated-badge",
+                      effect.includes("fire") && "badge-fire",
+                      effect.includes("water") && "badge-water",
+                      effect.includes("ice") && "badge-ice",
+                      effect.includes("lightning") && "badge-lightning"
                     )}
                     style={{
                       borderRadius: borderRadius,
-                      background:
-                        effect === "rgb"
-                          ? "linear-gradient(to right, #ef4444, #eab308, #22c55e, #3b82f6, #ef4444)"
-                          : undefined,
+                      background: effect.includes("rgb")
+                        ? "linear-gradient(to right, #ef4444, #eab308, #22c55e, #3b82f6, #ef4444)"
+                        : undefined,
                     }}
                   >
+                    {effect.includes("crowned") && (
+                      <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 z-10 text-amber-400 drop-shadow-[0_0_8px_rgba(251,191,36,0.6)]">
+                        <Crown className="size-4 rotate-12" />
+                      </div>
+                    )}
+                    {effect.includes("stars") && (
+                      <div className="absolute inset-0 pointer-events-none overflow-hidden rounded-[inherit]">
+                        {[
+                          { t: "10%", l: "20%", d: "0.2s" },
+                          { t: "80%", l: "10%", d: "0.8s" },
+                          { t: "40%", l: "85%", d: "1.4s" },
+                          { l: "50%", t: "5%", d: "1.1s" },
+                        ].map((s, i) => (
+                          <span
+                            key={i}
+                            className="absolute text-yellow-300 animate-star-fade size-1"
+                            style={{
+                              top: s.t,
+                              left: s.l,
+                              animationDelay: s.d,
+                            }}
+                          >
+                            ✦
+                          </span>
+                        ))}
+                      </div>
+                    )}
                     <div
-                      className="px-4 py-1.5 inline-flex items-center gap-2 w-full h-full"
+                      className={cn(
+                        "px-4 py-1.5 inline-flex items-center gap-2 w-full h-full relative z-1",
+                        effect.includes("stripe") && "animate-stripe"
+                      )}
                       style={{
                         backgroundColor: badgeColor,
                         color: textColor,
@@ -393,12 +424,11 @@ export function AddShopItemForm() {
                           outlineColor !== "transparent"
                             ? `0 0 2px ${outlineColor}, 0 0 4px ${outlineColor}`
                             : "none",
-                        boxShadow:
-                          effect === "glow"
-                            ? `0 0 15px ${glowColor}`
-                            : effect === "shadow"
-                            ? `0 4px 6px -1px ${shadowColor}`
-                            : "none",
+                        boxShadow: effect.includes("glow")
+                          ? `0 0 15px ${glowColor}`
+                          : effect.includes("shadow")
+                          ? `0 4px 6px -1px ${shadowColor}`
+                          : "none",
                       }}
                     >
                       {badgeIcon &&
@@ -408,13 +438,26 @@ export function AddShopItemForm() {
                             <IconComponent className="size-4" />
                           ) : null;
                         })()}
-                      {badgeText || "Badge Preview"}
+                      <span className="relative">
+                        {badgeText || "Badge Preview"}
+                        {effect.includes("glitch") && (
+                          <>
+                            <span className="absolute inset-0 text-[#ff00c1] opacity-70 animate-glitch-1 -z-1 translate-x-1">
+                              {badgeText || "Badge Preview"}
+                            </span>
+                            <span className="absolute inset-0 text-[#00fff0] opacity-70 animate-glitch-2 -z-1 -translate-x-1">
+                              {badgeText || "Badge Preview"}
+                            </span>
+                          </>
+                        )}
+                      </span>
                     </div>
                   </div>
 
-                  {effect === "rgb" && (
-                    <p className="text-[10px] text-primary animate-pulse">
-                      RGB Animation will be applied! ✨
+                  {effect.some((e) => e !== "none") && (
+                    <p className="text-[10px] text-primary animate-pulse uppercase font-black tracking-widest">
+                      {effect.filter((e) => e !== "none").join(" + ")} Active!
+                      ✨
                     </p>
                   )}
                 </div>

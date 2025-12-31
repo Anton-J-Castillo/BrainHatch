@@ -9,6 +9,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { IconUser } from "@tabler/icons-react";
+import { type BadgeConfig } from "@/components/cosmetics/UserBadge";
+import { type InventoryItem } from "../../dashboard/settings/_components/CosmeticsTab";
 
 export default async function ProfilePage() {
   const session = await auth.api.getSession({
@@ -43,22 +45,31 @@ export default async function ProfilePage() {
   });
 
   // Fetch equipped badges (up to 5)
-  const equippedBadges =
+  const equippedBadgesRaw =
     user?.equippedBadgeIds && user.equippedBadgeIds.length > 0
       ? await prisma.shopItem.findMany({
           where: { id: { in: user.equippedBadgeIds } },
         })
       : [];
 
-  const equippedBanner = user?.equippedBannerId
+  // Map to include typed badgeConfig
+  const equippedBadges = equippedBadgesRaw.map((item) => ({
+    ...item,
+    badgeConfig: item.badgeConfig as unknown as BadgeConfig,
+  }));
+
+  const equippedBannerRaw = user?.equippedBannerId
     ? await prisma.shopItem.findUnique({ where: { id: user.equippedBannerId } })
     : null;
-  const equippedBorder = user?.equippedBorderId
+  const equippedBorderRaw = user?.equippedBorderId
     ? await prisma.shopItem.findUnique({ where: { id: user.equippedBorderId } })
     : null;
 
+  const equippedBanner = equippedBannerRaw;
+  const equippedBorder = equippedBorderRaw;
+
   // Fetch user inventory
-  const inventory = await prisma.userInventory.findMany({
+  const inventoryRaw = await prisma.userInventory.findMany({
     where: { userId: session.user.id },
     include: {
       item: {
@@ -69,10 +80,20 @@ export default async function ProfilePage() {
           imageUrl: true,
           badgeText: true,
           badgeIcon: true,
+          badgeConfig: true,
         },
       },
     },
   });
+
+  const inventory: InventoryItem[] = inventoryRaw.map((inv) => ({
+    ...inv,
+    item: {
+      ...inv.item,
+      badgeConfig:
+        (inv.item.badgeConfig as unknown as BadgeConfig) || undefined,
+    },
+  })) as unknown as InventoryItem[];
 
   return (
     <div className="container mx-auto py-10">

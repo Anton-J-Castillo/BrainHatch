@@ -11,19 +11,19 @@ import { IconLoader2, IconCheck, IconTrash } from "@tabler/icons-react";
 import { UserBadge } from "@/components/cosmetics/UserBadge";
 import { cn } from "@/lib/utils";
 
-interface BadgeConfig {
+export interface BadgeConfig {
   textColor?: string;
   outlineColor?: string;
   borderRadius?: string;
   borderColor?: string;
   borderSize?: string;
-  effect?: string;
+  effect?: string | string[];
   shadowColor?: string;
   glowColor?: string;
   badgeIcon?: string | null;
 }
 
-interface InventoryItem {
+export interface InventoryItem {
   id: string;
   itemId: string;
   item: {
