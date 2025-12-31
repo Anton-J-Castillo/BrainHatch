@@ -16,6 +16,17 @@ import { approveTutor, rejectTutor } from "@/app/actions/tutoring";
 import { toast } from "sonner";
 import { IconCheck, IconX, IconClock } from "@tabler/icons-react";
 import { formatDistanceToNow } from "date-fns";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 interface TutorData {
   id: string;
@@ -147,24 +158,61 @@ export function PendingTutorCard({ tutor }: PendingTutorCardProps) {
       </CardContent>
 
       <CardFooter className="flex gap-2">
-        <Button
-          onClick={handleApprove}
-          disabled={isApproving || isRejecting}
-          className="flex-1"
-          variant="default"
-        >
-          <IconCheck className="mr-2 h-4 w-4" />
-          {isApproving ? "Approving..." : "Approve"}
-        </Button>
-        <Button
-          onClick={handleReject}
-          disabled={isApproving || isRejecting}
-          className="flex-1"
-          variant="destructive"
-        >
-          <IconX className="mr-2 h-4 w-4" />
-          {isRejecting ? "Rejecting..." : "Reject"}
-        </Button>
+        <AlertDialog>
+          <AlertDialogTrigger asChild>
+            <Button disabled={isApproving || isRejecting} className="flex-1">
+              <IconCheck className="mr-2 h-4 w-4" />
+              {isApproving ? "Approving..." : "Approve"}
+            </Button>
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Approve Tutor</AlertDialogTitle>
+              <AlertDialogDescription>
+                Are you sure you want to approve &quot;{tutor.user.name}&quot;
+                as a tutor? They will be able to list courses and accept
+                students.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction onClick={handleApprove}>
+                Approve Tutor
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+
+        <AlertDialog>
+          <AlertDialogTrigger asChild>
+            <Button
+              disabled={isApproving || isRejecting}
+              className="flex-1"
+              variant="destructive"
+            >
+              <IconX className="mr-2 h-4 w-4" />
+              {isRejecting ? "Rejecting..." : "Reject"}
+            </Button>
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Reject Application</AlertDialogTitle>
+              <AlertDialogDescription>
+                Are you sure you want to reject &quot;{tutor.user.name}
+                &quot;&apos;s application? This action cannot be undone.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={handleReject}
+                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              >
+                Reject Application
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </CardFooter>
     </Card>
   );

@@ -11,6 +11,17 @@ import {
 import Image from "next/image";
 import { toast } from "sonner";
 import { useState } from "react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 interface ShopItem {
   id: string;
@@ -46,7 +57,6 @@ export function ShopItemRow({ item }: { item: ShopItem }) {
   };
 
   const handleDelete = async () => {
-    if (!confirm("Are you sure you want to delete this item?")) return;
     setIsDeleting(true);
     try {
       const res = await deleteShopItem(item.id);
@@ -110,19 +120,41 @@ export function ShopItemRow({ item }: { item: ShopItem }) {
           )}
         </Button>
 
-        <Button
-          size="icon"
-          variant="ghost"
-          className="text-destructive hover:text-destructive"
-          onClick={handleDelete}
-          disabled={isDeleting}
-        >
-          {isDeleting ? (
-            <IconLoader2 className="size-4 animate-spin" />
-          ) : (
-            <IconTrash className="size-4" />
-          )}
-        </Button>
+        <AlertDialog>
+          <AlertDialogTrigger asChild>
+            <Button
+              size="icon"
+              variant="ghost"
+              className="text-destructive hover:text-destructive"
+              disabled={isDeleting}
+            >
+              {isDeleting ? (
+                <IconLoader2 className="size-4 animate-spin" />
+              ) : (
+                <IconTrash className="size-4" />
+              )}
+            </Button>
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+              <AlertDialogDescription>
+                This action cannot be undone. This will permanently delete the
+                item &quot;{item.name}&quot; and remove it from all users&apos;
+                inventories.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={handleDelete}
+                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              >
+                Delete Item
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </div>
     </div>
   );

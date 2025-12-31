@@ -2,11 +2,8 @@ import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
-import { Input } from "@/components/ui/input";
-import { Search } from "lucide-react";
 import Image from "next/image";
-
-import { ShopItemCard } from "./_components/ShopItemCard";
+import { ShopClient, type ShopItem } from "./_components/ShopClient";
 
 export default async function ShopPage() {
   const session = await auth.api.getSession({
@@ -25,8 +22,6 @@ export default async function ShopPage() {
     },
   });
 
-  const userBalance = user?.brainPoints || 0;
-
   // Fetch shop items
   const items = await prisma.shopItem.findMany({
     orderBy: { createdAt: "desc" },
@@ -40,108 +35,60 @@ export default async function ShopPage() {
 
   const ownedItemIds = new Set(userInventory.map((inv) => inv.itemId));
 
-  const featuredItems = items.filter((item) => item.isFeatured);
-  const allItems = items.filter((item) => !item.isFeatured);
-
   return (
-    <div className="p-6 w-full space-y-8">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold">Item Shop</h1>
-          <p className="text-muted-foreground">
-            Customize your profile with exclusive items.
-          </p>
-        </div>
+    <div className="p-4 md:p-12 lg:p-16 w-full mx-auto space-y-12">
+      {/* Premium Hero Header */}
+      <div className="relative overflow-hidden rounded-4xl bg-foreground text-background p-8 md:p-12 shadow-2xl">
+        {/* Abstract Background Patterns */}
+        <div className="absolute top-0 right-0 w-1/2 h-full bg-linear-to-l from-primary/20 to-transparent pointer-events-none" />
+        <div className="absolute -bottom-24 -right-24 size-96 bg-primary/10 blur-[100px] rounded-full pointer-events-none" />
 
-        {/* Brain Points Display */}
-        <div className="flex items-center gap-2 bg-primary/10 px-4 py-2 rounded-full border border-primary/20">
-          <div className="relative size-8">
-            <Image
-              src="/BrainPoints.png"
-              alt="BP"
-              fill
-              className="object-contain"
-            />
-          </div>
-          <span className="font-bold text-xl text-primary">
-            {user?.brainPoints || 0} BP
-          </span>
-        </div>
-      </div>
-
-      {/* Hero / Featured */}
-      {featuredItems.length > 0 && (
-        <section>
-          <h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
-            <span role="img" aria-label="star">
-              ⭐
-            </span>{" "}
-            Featured Items
-          </h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {featuredItems.map((item) => {
-              const isOwned = ownedItemIds.has(item.id);
-              const isEquipped =
-                item.type === "BADGE"
-                  ? user?.equippedBadgeIds?.includes(item.id) || false
-                  : item.type === "BANNER"
-                  ? user?.equippedBannerId === item.id
-                  : user?.equippedBorderId === item.id;
-
-              return (
-                <ShopItemCard
-                  key={item.id}
-                  item={item}
-                  isFeatured
-                  isOwned={isOwned}
-                  isEquipped={isEquipped}
-                  userBalance={userBalance}
-                />
-              );
-            })}
-          </div>
-        </section>
-      )}
-
-      {/* Filters & Search */}
-      <div className="flex gap-4">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
-          <Input placeholder="Search items..." className="pl-10" />
-        </div>
-        {/* Add basic category filters later */}
-      </div>
-
-      {/* All Items Grid */}
-      <section>
-        <h2 className="text-xl font-semibold mb-4">All Items</h2>
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
-          {allItems.map((item) => {
-            const isOwned = ownedItemIds.has(item.id);
-            const isEquipped =
-              item.type === "BADGE"
-                ? user?.equippedBadgeIds?.includes(item.id) || false
-                : item.type === "BANNER"
-                ? user?.equippedBannerId === item.id
-                : user?.equippedBorderId === item.id;
-
-            return (
-              <ShopItemCard
-                key={item.id}
-                item={item}
-                isOwned={isOwned}
-                isEquipped={isEquipped}
-                userBalance={user?.brainPoints || 0}
-              />
-            );
-          })}
-          {allItems.length === 0 && (
-            <p className="text-muted-foreground col-span-full">
-              No other items available.
+        <div className="relative z-10 flex flex-col md:flex-row justify-between items-start md:items-center gap-8">
+          <div className="space-y-2">
+            <h1 className="text-4xl md:text-6xl font-black tracking-tighter">
+              BRAIN<span className="text-primary">HATCH</span> STORE
+            </h1>
+            <p className="text-muted-foreground text-lg font-medium max-w-2xl">
+              Unlock exclusive identity cosmetics and personalize your learning
+              journey with Brain Points.
             </p>
-          )}
+          </div>
+
+          {/* Brain Points Card */}
+          <div className="bg-background/10 backdrop-blur-xl p-6 rounded-2xl border border-white/10 flex items-center gap-6 shadow-xl">
+            <div className="relative size-14 drop-shadow-[0_0_15px_rgba(255,255,255,0.3)]">
+              <Image
+                src="/BrainPoints.png"
+                alt="BP"
+                fill
+                className="object-contain"
+              />
+            </div>
+            <div>
+              <p className="text-xs font-black text-primary uppercase tracking-[0.2em] mb-1">
+                Available Balance
+              </p>
+              <div className="flex items-baseline gap-1">
+                <span className="text-4xl font-black tabular-nums">
+                  {user?.brainPoints?.toLocaleString() || 0}
+                </span>
+                <span className="text-lg font-bold opacity-50">BP</span>
+              </div>
+            </div>
+          </div>
         </div>
-      </section>
+      </div>
+
+      <ShopClient
+        items={items as ShopItem[]}
+        user={{
+          brainPoints: user?.brainPoints || 0,
+          equippedBadgeIds: user?.equippedBadgeIds || [],
+          equippedBannerId: user?.equippedBannerId || null,
+          equippedBorderId: user?.equippedBorderId || null,
+        }}
+        ownedItemIds={ownedItemIds}
+      />
     </div>
   );
 }

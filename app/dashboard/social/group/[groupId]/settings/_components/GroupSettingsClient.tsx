@@ -174,7 +174,6 @@ export default function GroupSettingsClient({
   };
 
   const handleKick = async (userId: string) => {
-    if (!confirm("Are you sure you want to kick this member?")) return;
     setKickingUserId(userId);
     try {
       const res = await kickGroupMember(group.id, userId);
@@ -633,19 +632,40 @@ export default function GroupSettingsClient({
                         </SelectContent>
                       </Select>
 
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="text-destructive hover:bg-destructive/10"
-                        onClick={() => handleKick(member.userId)}
-                        disabled={kickingUserId === member.userId}
-                      >
-                        {kickingUserId === member.userId ? (
-                          <IconLoader2 className="size-4 animate-spin" />
-                        ) : (
-                          <IconTrash className="size-4" />
-                        )}
-                      </Button>
+                      <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="text-destructive hover:bg-destructive/10"
+                            disabled={kickingUserId === member.userId}
+                          >
+                            {kickingUserId === member.userId ? (
+                              <IconLoader2 className="size-4 animate-spin" />
+                            ) : (
+                              <IconTrash className="size-4" />
+                            )}
+                          </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>Kick Member</AlertDialogTitle>
+                            <AlertDialogDescription>
+                              Are you sure you want to kick &quot;
+                              {member.user.name}&quot; from the group?
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                            <AlertDialogAction
+                              onClick={() => handleKick(member.userId)}
+                              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                            >
+                              Kick Member
+                            </AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
                     </>
                   )}
                   {member.userId === group.creatorId && (

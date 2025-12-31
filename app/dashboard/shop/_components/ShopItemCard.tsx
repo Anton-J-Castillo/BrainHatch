@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { purchaseItem } from "../actions";
 import { equipItem, unequipItem } from "../equip-actions";
@@ -10,6 +10,8 @@ import { useState } from "react";
 import Image from "next/image";
 import { IconLoader2, IconCheck } from "@tabler/icons-react";
 import { PurchaseDialog } from "./PurchaseDialog";
+import { cn } from "@/lib/utils";
+import { UserBadge, type BadgeConfig } from "@/components/cosmetics/UserBadge";
 
 interface ShopItem {
   id: string;
@@ -19,6 +21,8 @@ interface ShopItem {
   imageUrl: string;
   type: "BADGE" | "BANNER" | "BORDER";
   badgeText?: string | null;
+  badgeIcon?: string | null;
+  badgeConfig?: BadgeConfig;
 }
 
 interface ShopItemCardProps {
@@ -75,153 +79,119 @@ export function ShopItemCard({
     }
   };
 
-  if (isFeatured) {
-    return (
-      <>
-        <Card className="overflow-hidden border-primary/20 bg-primary/5 h-full flex flex-col">
-          <div className="aspect-video relative bg-muted/50 flex items-center justify-center">
+  const isBadge = item.type === "BADGE";
+
+  return (
+    <>
+      <Card
+        className={cn(
+          "group relative flex flex-col overflow-hidden transition-all duration-500 h-full",
+          "bg-card/30 backdrop-blur-md border-primary/5 hover:border-primary/20",
+          "rounded-3xl hover:shadow-2xl hover:shadow-primary/5 hover:-translate-y-1",
+          isFeatured && "ring-1 ring-primary/30 bg-primary/5"
+        )}
+      >
+        <div className="aspect-video relative flex items-center justify-center bg-muted/20 overflow-hidden">
+          {/* Subtle Background Pattern */}
+          <div className="absolute inset-0 opacity-10 group-hover:opacity-20 transition-opacity duration-700 bg-[radial-gradient(circle_at_center,var(--primary)_0%,transparent_100%)]" />
+
+          {/* Floating Price Badge */}
+          <div className="absolute top-3 right-3 z-20">
+            <div className="bg-background/80 backdrop-blur-xl border border-primary/20 px-3 py-1.5 rounded-2xl shadow-xl flex items-center gap-1.5">
+              <div className="size-2 rounded-full bg-primary animate-pulse" />
+              <span className="font-black text-[10px] tracking-tight text-foreground uppercase">
+                {item.price} BP
+              </span>
+            </div>
+          </div>
+
+          <div className="absolute top-3 left-3 z-20 flex flex-col gap-2">
             {isOwned && (
-              <Badge className="absolute top-2 right-2 bg-green-600">
+              <Badge className="bg-emerald-500/90 backdrop-blur-md border-none shadow-lg shadow-emerald-500/10 text-[9px] uppercase font-black px-2 py-0.5 rounded-lg">
                 Owned
               </Badge>
             )}
-            {item.imageUrl.startsWith("#") ? (
-              <div
-                className="px-4 py-2 rounded-full text-sm font-bold text-white"
-                style={{
-                  backgroundColor: item.imageUrl,
-                  textShadow:
-                    "0 0 2px rgba(0,0,0,0.8), 0 0 4px rgba(0,0,0,0.6)",
-                }}
-              >
-                {item.badgeText || "Badge"}
-              </div>
-            ) : (
+            {isFeatured && (
+              <Badge className="bg-linear-to-r from-amber-400 to-orange-500 border-none shadow-lg shadow-orange-500/10 text-[9px] uppercase font-black px-2 py-0.5 rounded-lg">
+                Featured
+              </Badge>
+            )}
+          </div>
+
+          {isBadge ? (
+            <div className="scale-125 transform transition-all duration-700 group-hover:scale-150">
+              <UserBadge
+                badgeUrl={item.imageUrl}
+                badgeText={item.badgeText || undefined}
+                badgeIcon={item.badgeIcon}
+                badgeConfig={item.badgeConfig}
+              />
+            </div>
+          ) : (
+            <div className="relative w-full h-full p-8 transition-all duration-700 group-hover:scale-110">
               <Image
                 src={item.imageUrl}
                 alt={item.name}
                 fill
-                className="object-cover"
+                className="object-contain drop-shadow-2xl"
               />
-            )}
-          </div>
-          <CardHeader>
-            <CardTitle className="flex justify-between items-center">
-              {item.name}
-              <span className="text-sm bg-background px-2 py-1 rounded border font-bold text-primary">
-                {item.price} BP
-              </span>
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="mt-auto">
-            <p className="text-sm text-muted-foreground mb-4 line-clamp-2">
-              {item.description}
-            </p>
-            {isOwned ? (
-              <Button
-                className="w-full font-bold"
-                onClick={handleEquip}
-                disabled={isLoading}
-                variant={isEquipped ? "secondary" : "default"}
-              >
-                {isLoading && (
-                  <IconLoader2 className="mr-2 size-4 animate-spin" />
-                )}
-                {isEquipped && <IconCheck className="mr-2 size-4" />}
-                {isEquipped ? "Equipped" : "Equip"}
-              </Button>
-            ) : (
-              <Button
-                className="w-full font-bold"
-                onClick={handleBuyClick}
-                disabled={isLoading}
-              >
-                {isLoading && (
-                  <IconLoader2 className="mr-2 size-4 animate-spin" />
-                )}
-                Purchase
-              </Button>
-            )}
-          </CardContent>
-        </Card>
-
-        <PurchaseDialog
-          open={showPurchaseDialog}
-          onOpenChange={setShowPurchaseDialog}
-          onConfirm={handleConfirmPurchase}
-          item={item}
-          userBalance={userBalance}
-        />
-      </>
-    );
-  }
-
-  return (
-    <>
-      <Card className="h-full flex flex-col">
-        <div className="aspect-video relative bg-muted/50 flex items-center justify-center">
-          {isOwned && (
-            <Badge className="absolute top-2 right-2 bg-green-600">Owned</Badge>
-          )}
-          {item.imageUrl.startsWith("#") ? (
-            <div
-              className="px-3 py-1 rounded-full text-xs font-bold text-white"
-              style={{
-                backgroundColor: item.imageUrl,
-                textShadow: "0 0 2px rgba(0,0,0,0.8), 0 0 4px rgba(0,0,0,0.6)",
-              }}
-            >
-              {item.badgeText || "Badge"}
             </div>
-          ) : (
-            <Image
-              src={item.imageUrl}
-              alt={item.name}
-              fill
-              className="object-contain p-4"
-            />
           )}
         </div>
-        <CardHeader className="p-4">
-          <CardTitle className="text-lg truncate">{item.name}</CardTitle>
-        </CardHeader>
-        <CardContent className="p-4 pt-0 mt-auto">
-          <div className="flex justify-between items-center gap-2">
-            <span className="font-bold text-primary">{item.price} BP</span>
+
+        <div className="p-5 flex flex-col flex-1">
+          <div className="space-y-1.5 mb-4">
+            <div className="flex items-center gap-2">
+              <h3 className="text-base font-black tracking-tight group-hover:text-primary transition-colors line-clamp-1 uppercase">
+                {item.name}
+              </h3>
+              <div className="h-px flex-1 bg-linear-to-r from-primary/20 to-transparent" />
+            </div>
+            <p className="text-[11px] leading-relaxed text-muted-foreground line-clamp-2 italic">
+              {item.description ||
+                "Transform your profile with this exclusive cosmetic enhancement."}
+            </p>
+          </div>
+
+          <div className="mt-auto flex items-center gap-3">
             {isOwned ? (
               <Button
                 size="sm"
+                className={cn(
+                  "flex-1 h-9 rounded-xl font-black text-[10px] uppercase tracking-widest transition-all duration-500 border-none",
+                  isEquipped
+                    ? "bg-secondary text-secondary-foreground hover:bg-secondary/80"
+                    : "bg-primary text-primary-foreground hover:shadow-lg hover:shadow-primary/30"
+                )}
                 onClick={handleEquip}
                 disabled={isLoading}
-                variant={isEquipped ? "secondary" : "outline"}
               >
                 {isLoading ? (
-                  <IconLoader2 className="size-4 animate-spin" />
+                  <IconLoader2 className="size-3 animate-spin" />
                 ) : isEquipped ? (
                   <>
-                    <IconCheck className="mr-1 size-3" />
+                    <IconCheck className="mr-1.5 size-3" />
                     Equipped
                   </>
                 ) : (
-                  "Equip"
+                  "Equip Now"
                 )}
               </Button>
             ) : (
               <Button
                 size="sm"
-                variant="outline"
+                className="flex-1 h-9 rounded-xl font-black text-[10px] uppercase tracking-widest bg-foreground text-background hover:bg-foreground/80 transition-all duration-500 shadow-xl"
                 onClick={handleBuyClick}
                 disabled={isLoading}
               >
                 {isLoading ? (
-                  <IconLoader2 className="size-4 animate-spin" />
-                ) : (
-                  "Buy"
-                )}
+                  <IconLoader2 className="size-3 animate-spin mr-1.5" />
+                ) : null}
+                Purchase Item
               </Button>
             )}
           </div>
-        </CardContent>
+        </div>
       </Card>
 
       <PurchaseDialog

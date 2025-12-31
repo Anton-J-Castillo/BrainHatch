@@ -16,6 +16,17 @@ import {
   IconTrash,
   IconLoader2,
 } from "@tabler/icons-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
 import {
   DndContext,
@@ -88,8 +99,6 @@ export function RolesTab({ groupId, initialRoles }: RolesTabProps) {
   };
 
   const handleDeleteRole = async (roleId: string) => {
-    if (!confirm("Delete this role? Members with this role will lose it."))
-      return;
     try {
       const res = await deleteGroupRole(groupId, roleId);
       if (res.error) {
@@ -211,14 +220,35 @@ function SortableRoleItem({
         </button>
         <span className="font-medium">{role.name}</span>
       </div>
-      <Button
-        variant="ghost"
-        size="icon"
-        className="text-destructive hover:bg-destructive/10"
-        onClick={onDelete}
-      >
-        <IconTrash className="size-4" />
-      </Button>
+      <AlertDialog>
+        <AlertDialogTrigger asChild>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="text-destructive hover:bg-destructive/10"
+          >
+            <IconTrash className="size-4" />
+          </Button>
+        </AlertDialogTrigger>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Role</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete the role &quot;{role.name}&quot;?
+              Members with this role will lose it.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={onDelete}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Delete Role
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

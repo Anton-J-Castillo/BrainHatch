@@ -132,17 +132,19 @@ export function SocialClient({
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Social</h1>
-          <p className="text-muted-foreground">
+      <div className="flex flex-col sm:flex-row items-center sm:items-start justify-between gap-4">
+        <div className="text-center sm:text-left">
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
+            Social
+          </h1>
+          <p className="text-sm sm:text-base text-muted-foreground max-w-xs sm:max-w-none">
             Connect with friends, chat, and join study groups.
           </p>
         </div>
         <Button
           onClick={() => setShowSearch(!showSearch)}
           variant={showSearch ? "secondary" : "default"}
-          className="gap-2"
+          className="gap-2 w-full sm:w-auto"
         >
           {showSearch ? (
             <IconX className="size-4" />
@@ -185,34 +187,36 @@ export function SocialClient({
         onValueChange={handleTabChange}
         className="w-full"
       >
-        <TabsList className="inline-flex h-auto p-0 bg-transparent border-none gap-4 rounded-xl">
-          <TabsTrigger
-            value="friends"
-            className="flex items-center gap-2 py-2.5 px-6 rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm transition-all"
-          >
-            <IconUsers className="size-4" />
-            Friends
-            {socialData?.incomingRequests?.length ? (
-              <span className="ml-1 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[10px] text-primary-foreground">
-                {socialData.incomingRequests.length}
-              </span>
-            ) : null}
-          </TabsTrigger>
-          <TabsTrigger
-            value="chats"
-            className="flex items-center gap-2 py-2.5 px-6 rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm transition-all"
-          >
-            <IconMessage className="size-4" />
-            Conversations
-          </TabsTrigger>
-          <TabsTrigger
-            value="groups"
-            className="flex items-center gap-2 py-2.5 px-6 rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm transition-all"
-          >
-            <IconSchool className="size-4" />
-            Study Groups
-          </TabsTrigger>
-        </TabsList>
+        <div className="w-full overflow-x-auto scrollbar-hide -mx-4 px-4 sm:mx-0 sm:px-0">
+          <TabsList className="inline-flex h-auto p-0 bg-transparent border-none gap-2 sm:gap-4 rounded-xl flex-nowrap min-w-max">
+            <TabsTrigger
+              value="friends"
+              className="flex items-center gap-2 py-2.5 px-6 rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm transition-all"
+            >
+              <IconUsers className="size-4" />
+              Friends
+              {socialData?.incomingRequests?.length ? (
+                <span className="ml-1 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[10px] text-primary-foreground">
+                  {socialData.incomingRequests.length}
+                </span>
+              ) : null}
+            </TabsTrigger>
+            <TabsTrigger
+              value="chats"
+              className="flex items-center gap-2 py-2.5 px-6 rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm transition-all"
+            >
+              <IconMessage className="size-4" />
+              Conversations
+            </TabsTrigger>
+            <TabsTrigger
+              value="groups"
+              className="flex items-center gap-2 py-2.5 px-6 rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm transition-all"
+            >
+              <IconSchool className="size-4" />
+              Study Groups
+            </TabsTrigger>
+          </TabsList>
+        </div>
         <Separator className="mt-4" />
 
         <div className="mt-8">

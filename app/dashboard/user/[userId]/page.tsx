@@ -7,7 +7,7 @@ import { IconUsers, IconCertificate } from "@tabler/icons-react";
 import Link from "next/link";
 import Image from "next/image";
 import { UserAvatarWithBorder } from "@/components/cosmetics/UserAvatarWithBorder";
-import { UserBadge } from "@/components/cosmetics/UserBadge";
+import { UserBadge, type BadgeConfig } from "@/components/cosmetics/UserBadge";
 import { UserBanner } from "@/components/cosmetics/UserBanner";
 
 export default async function UserProfilePage({
@@ -51,43 +51,49 @@ export default async function UserProfilePage({
       {/* Header Profile Section */}
       <UserBanner
         bannerUrl={equippedBanner?.imageUrl || null}
-        className="bg-card p-10 rounded-3xl border shadow-sm relative overflow-hidden"
+        className="bg-card p-6 md:p-10 rounded-2xl md:rounded-3xl border shadow-sm relative overflow-hidden"
       >
         <div className="absolute top-0 right-0 w-32 h-32 bg-primary/5 rounded-full -mr-16 -mt-16" />
         <div className="absolute bottom-0 left-0 w-24 h-24 bg-primary/5 rounded-full -ml-12 -mb-12" />
-        <div className="flex flex-col md:flex-row gap-8 items-start md:items-center relative z-10">
+        <div className="flex flex-col md:flex-row gap-6 md:gap-8 items-center md:items-center relative z-10">
           <UserAvatarWithBorder
             src={user.image || ""}
             alt={user.name}
             borderUrl={equippedBorder?.imageUrl || null}
-            className="size-40 border-8 border-primary/5 shadow-xl"
+            className="size-32 md:size-40 border-4 md:border-8 border-primary/5 shadow-xl shrink-0"
             fallback={user.name.charAt(0)}
           />
 
           <div className="flex-1 space-y-6 text-center md:text-left">
             <div className="space-y-2">
               <div className="flex flex-col md:flex-row md:items-center gap-3 flex-wrap">
-                <h1 className="text-4xl md:text-5xl font-black tracking-tight">
+                <h1 className="text-3xl md:text-5xl font-black tracking-tight mb-2 md:mb-0">
                   {user.name}
                 </h1>
-                <ProfileBadges
-                  isAdmin={isAdmin}
-                  isTutor={isTutor}
-                  isCreator={isCreator}
-                  className="justify-center md:justify-start"
-                />
-                {equippedBadges && equippedBadges.length > 0 && (
-                  <>
-                    {equippedBadges.map((badge) => (
-                      <UserBadge
-                        key={badge.id}
-                        badgeUrl={badge.imageUrl}
-                        badgeText={badge.badgeText || undefined}
-                        badgeIcon={badge.badgeIcon || null}
-                      />
-                    ))}
-                  </>
-                )}
+                <div className="flex flex-wrap items-center justify-center md:justify-start gap-2 w-full md:w-auto">
+                  <ProfileBadges
+                    isAdmin={isAdmin}
+                    isTutor={isTutor}
+                    isCreator={isCreator}
+                    className="flex-wrap"
+                  />
+                  {equippedBadges && equippedBadges.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-2">
+                      {equippedBadges.map((badge) => (
+                        <UserBadge
+                          key={badge.id}
+                          badgeUrl={badge.imageUrl}
+                          badgeText={badge.badgeText || undefined}
+                          badgeIcon={badge.badgeIcon || null}
+                          badgeConfig={
+                            (badge.badgeConfig as unknown as BadgeConfig) ||
+                            undefined
+                          }
+                        />
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
 

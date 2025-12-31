@@ -1,11 +1,12 @@
 import * as TablerIcons from "@tabler/icons-react";
+import * as LucideIcons from "lucide-react";
 import { ComponentType } from "react";
 
 export const badgeIcons = [
   { name: "None", value: null },
+  // Tabler Icons
   { name: "Shield", value: "IconShield" },
   { name: "Certificate", value: "IconCertificate" },
-  { name: "Square Plus", value: "IconSquarePlus" },
   { name: "Star", value: "IconStar" },
   { name: "Crown", value: "IconCrown" },
   { name: "Trophy", value: "IconTrophy" },
@@ -20,15 +21,47 @@ export const badgeIcons = [
   { name: "Check", value: "IconCheck" },
   { name: "Badge", value: "IconBadge" },
   { name: "User", value: "IconUser" },
-  { name: "Users", value: "IconUsers" },
-  { name: "Book", value: "IconBook" },
   { name: "School", value: "IconSchool" },
+  // Lucide Icons
+  { name: "Sword", value: "Sword" },
+  { name: "Ghost", value: "Ghost" },
+  { name: "Skull", value: "Skull" },
+  { name: "Gem", value: "Gem" },
+  { name: "Crown (Lucide)", value: "Crown" },
+  { name: "Music", value: "Music" },
+  { name: "Gamepad", value: "Gamepad2" },
+  { name: "Coffee", value: "Coffee" },
+  { name: "Pizza", value: "Pizza" },
+  { name: "Moon", value: "Moon" },
+  { name: "Sun", value: "Sun" },
+  { name: "Cloud", value: "Cloud" },
+  { name: "Ghost", value: "Ghost" },
+  { name: "Leaf", value: "Leaf" },
+  { name: "Target", value: "Target" },
 ] as const;
 
-export function getBadgeIcon(iconName: string | null | undefined): ComponentType<{ className?: string }> | null {
+export function getBadgeIcon(
+  iconName: string | null | undefined
+): ComponentType<{ className?: string }> | null {
   if (!iconName) return null;
-  
-  const IconComponent = (TablerIcons as any)[iconName] as ComponentType<{ className?: string }> | undefined;
-  return IconComponent || null;
-}
 
+  // Try Tabler first
+  const TablerIcon = (
+    TablerIcons as unknown as Record<
+      string,
+      ComponentType<{ className?: string }>
+    >
+  )[iconName];
+  if (TablerIcon) return TablerIcon;
+
+  // Try Lucide
+  const LucideIcon = (
+    LucideIcons as unknown as Record<
+      string,
+      ComponentType<{ className?: string }>
+    >
+  )[iconName];
+  if (LucideIcon) return LucideIcon;
+
+  return null;
+}

@@ -2,6 +2,7 @@
 
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { Prisma } from "@/lib/generated/prisma";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { z } from "zod";
@@ -22,6 +23,7 @@ const createItemSchema = z.object({
   ),
   badgeText: z.string().optional(),
   badgeIcon: z.string().optional(),
+  badgeConfig: z.string().optional(),
 });
 
 export async function createShopItem(formData: FormData) {
@@ -44,6 +46,7 @@ export async function createShopItem(formData: FormData) {
     imageUrl: formData.get("imageUrl"),
     badgeText: formData.get("badgeText") || undefined,
     badgeIcon: formData.get("badgeIcon") || undefined,
+    badgeConfig: formData.get("badgeConfig") || undefined,
   };
 
   const validatedFields = createItemSchema.safeParse(rawData);
@@ -57,18 +60,28 @@ export async function createShopItem(formData: FormData) {
   }
 
   try {
-    const createData: any = {
+    const createData: Prisma.ShopItemCreateInput = {
       name: validatedFields.data.name,
-      description: validatedFields.data.description,
+      description: validatedFields.data.description ?? null,
       price: validatedFields.data.price,
       type: validatedFields.data.type,
       imageUrl: validatedFields.data.imageUrl,
-      badgeText: validatedFields.data.badgeText,
+      badgeText: validatedFields.data.badgeText ?? null,
     };
 
-    // Only include badgeIcon if it's provided (and migration has been run)
+    // Only include badgeIcon/Config if it's provided
     if (validatedFields.data.badgeIcon) {
       createData.badgeIcon = validatedFields.data.badgeIcon;
+    }
+
+    if (validatedFields.data.badgeConfig) {
+      try {
+        createData.badgeConfig = JSON.parse(
+          validatedFields.data.badgeConfig
+        ) as Prisma.InputJsonValue;
+      } catch (e) {
+        console.error("Failed to parse badgeConfig:", e);
+      }
     }
 
     await prisma.shopItem.create({

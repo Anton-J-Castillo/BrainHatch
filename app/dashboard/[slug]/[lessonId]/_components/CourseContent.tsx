@@ -391,7 +391,12 @@ export function CourseContent({ data, comments }: iAppProps) {
 
             {/* Desktop Content View (LG+) */}
             <div className="hidden lg:block p-8 h-full custom-scrollbar overflow-y-auto">
-              <div className="max-w-5xl mx-auto pb-20">
+              <div
+                className={cn(
+                  "max-w-5xl pb-20 transition-all duration-300",
+                  showNotes ? "mx-auto" : "ml-0 lg:ml-8 xl:ml-12"
+                )}
+              >
                 {data.type === "VIDEO" ? (
                   <div className="space-y-8">
                     {allVideos.length > 0 ? (
@@ -432,13 +437,13 @@ export function CourseContent({ data, comments }: iAppProps) {
                                 setActiveVideoIndex(parseInt(v))
                               }
                             >
-                              <SelectTrigger className="w-[200px]">
+                              <SelectTrigger className="w-[250px]">
                                 <SelectValue />
                               </SelectTrigger>
                               <SelectContent>
                                 {allVideos.map((v, i) => (
                                   <SelectItem key={v.id} value={i.toString()}>
-                                    Video {i + 1}
+                                    {i + 1}. {v.title}
                                   </SelectItem>
                                 ))}
                               </SelectContent>
@@ -462,7 +467,12 @@ export function CourseContent({ data, comments }: iAppProps) {
                     )}
                   </div>
                 ) : data.type === "QUIZ" && data.quiz ? (
-                  <div className="max-w-4xl mx-auto">
+                  <div
+                    className={cn(
+                      "max-w-4xl transition-all duration-300",
+                      showNotes ? "mx-auto" : "ml-0"
+                    )}
+                  >
                     <QuizTaker
                       questions={data.quiz.questions}
                       onComplete={onSubmit}
@@ -472,7 +482,12 @@ export function CourseContent({ data, comments }: iAppProps) {
                     />
                   </div>
                 ) : (
-                  <div className="max-w-4xl mx-auto prose dark:prose-invert prose-lg">
+                  <div
+                    className={cn(
+                      "max-w-4xl prose dark:prose-invert prose-lg transition-all duration-300",
+                      showNotes ? "mx-auto" : "ml-0"
+                    )}
+                  >
                     {data.description ? (
                       <RenderDescription json={JSON.parse(data.description)} />
                     ) : (

@@ -16,6 +16,17 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { reviewCreatorApplication } from "@/app/actions/creator-application";
 import { useRouter } from "next/navigation";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 interface CreatorApplicationCardProps {
   application: {
@@ -125,23 +136,63 @@ export function CreatorApplicationCard({
         </div>
       </CardContent>
       <CardFooter className="flex gap-4 pt-2">
-        <Button
-          variant="outline"
-          className="flex-1 border-red-200 text-red-700 hover:bg-red-50 hover:text-red-800"
-          onClick={() => handleAction("REJECTED")}
-          disabled={isProcessing}
-        >
-          <X className="w-4 h-4 mr-2" />
-          Reject
-        </Button>
-        <Button
-          className="flex-1 bg-green-600 hover:bg-green-700 text-white"
-          onClick={() => handleAction("APPROVED")}
-          disabled={isProcessing}
-        >
-          <Check className="w-4 h-4 mr-2" />
-          Approve
-        </Button>
+        <AlertDialog>
+          <AlertDialogTrigger asChild>
+            <Button
+              variant="outline"
+              className="flex-1 border-red-200 text-red-700 hover:bg-red-50 hover:text-red-800"
+              disabled={isProcessing}
+            >
+              <X className="w-4 h-4 mr-2" />
+              Reject
+            </Button>
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Reject Application</AlertDialogTitle>
+              <AlertDialogDescription>
+                Are you sure you want to reject &quot;{application.user.name}
+                &quot;&apos;s application?
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={() => handleAction("REJECTED")}
+                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              >
+                Reject Application
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+
+        <AlertDialog>
+          <AlertDialogTrigger asChild>
+            <Button
+              className="flex-1 bg-green-600 hover:bg-green-700 text-white"
+              disabled={isProcessing}
+            >
+              <Check className="w-4 h-4 mr-2" />
+              Approve
+            </Button>
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Approve Creator</AlertDialogTitle>
+              <AlertDialogDescription>
+                Are you sure you want to approve &quot;{application.user.name}
+                &quot; as a creator?
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction onClick={() => handleAction("APPROVED")}>
+                Approve Creator
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </CardFooter>
     </Card>
   );

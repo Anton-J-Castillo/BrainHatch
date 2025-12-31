@@ -7,7 +7,21 @@ import { equipItem, unequipItem } from "../../shop/equip-actions";
 import { toast } from "sonner";
 import { useState } from "react";
 import Image from "next/image";
-import { IconLoader2, IconCheck } from "@tabler/icons-react";
+import { IconLoader2, IconCheck, IconTrash } from "@tabler/icons-react";
+import { UserBadge } from "@/components/cosmetics/UserBadge";
+import { cn } from "@/lib/utils";
+
+interface BadgeConfig {
+  textColor?: string;
+  outlineColor?: string;
+  borderRadius?: string;
+  borderColor?: string;
+  borderSize?: string;
+  effect?: string;
+  shadowColor?: string;
+  glowColor?: string;
+  badgeIcon?: string | null;
+}
 
 interface InventoryItem {
   id: string;
@@ -18,6 +32,8 @@ interface InventoryItem {
     type: "BADGE" | "BANNER" | "BORDER";
     imageUrl: string;
     badgeText?: string | null;
+    badgeIcon?: string | null;
+    badgeConfig?: BadgeConfig;
   };
 }
 
@@ -27,6 +43,8 @@ interface CosmeticsTabProps {
     name: string;
     imageUrl: string;
     badgeText?: string | null;
+    badgeIcon?: string | null;
+    badgeConfig?: BadgeConfig;
   }>;
   equippedBanner?: { id: string; name: string; imageUrl: string } | null;
   equippedBorder?: { id: string; name: string; imageUrl: string } | null;
@@ -73,148 +91,186 @@ export function CosmeticsTab({
     }
   };
 
-  const renderItemPreview = (imageUrl: string, badgeText?: string | null) => {
-    if (imageUrl.startsWith("#")) {
-      return (
-        <div
-          className="px-3 py-1 rounded-full text-xs font-bold text-white"
-          style={{
-            backgroundColor: imageUrl,
-            textShadow: "0 0 2px rgba(0,0,0,0.8), 0 0 4px rgba(0,0,0,0.6)",
-          }}
-        >
-          {badgeText || "Badge"}
-        </div>
-      );
-    }
-    return (
-      <Image src={imageUrl} alt="Item" fill className="object-contain p-2" />
-    );
-  };
-
   return (
-    <div className="space-y-8">
+    <div className="space-y-12">
       {/* Equipped Items Section */}
-      <div>
-        <h3 className="text-lg font-semibold mb-4">Equipped Items</h3>
+      <section className="space-y-6">
+        <div className="flex items-center gap-3">
+          <h3 className="text-sm font-black uppercase tracking-[0.2em] text-primary">
+            Active Identity
+          </h3>
+          <div className="h-px flex-1 bg-primary/10" />
+        </div>
 
-        {/* Title Badges - 5 slots */}
-        <div className="mb-6">
-          <h4 className="text-sm font-medium mb-3">
-            Title Badges ({equippedBadges.length}/5)
-          </h4>
-          <div className="grid grid-cols-5 gap-3">
-            {[...Array(5)].map((_, index) => {
-              const badge = equippedBadges[index];
-              return (
-                <Card key={index} className="relative">
-                  <CardContent className="p-3">
-                    <div className="aspect-square relative bg-muted rounded flex items-center justify-center mb-2">
-                      {badge ? (
-                        renderItemPreview(badge.imageUrl, badge.badgeText)
-                      ) : (
-                        <p className="text-muted-foreground text-xs">Empty</p>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          {/* Title Badges - 5 slots */}
+          <Card className="lg:col-span-8 bg-card/30 backdrop-blur-md border-primary/10 overflow-hidden">
+            <CardHeader className="pb-4">
+              <CardTitle className="text-base font-bold flex items-center gap-2">
+                Title Badges
+                <span className="text-[10px] bg-primary/10 text-primary px-2 py-0.5 rounded-full font-black">
+                  {equippedBadges.length} / 5
+                </span>
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 sm:grid-cols-5 gap-4">
+                {[...Array(5)].map((_, index) => {
+                  const badge = equippedBadges[index];
+                  return (
+                    <div
+                      key={index}
+                      className={cn(
+                        "group relative aspect-square rounded-2xl flex flex-col items-center justify-center p-3 transition-all duration-300",
+                        badge
+                          ? "bg-primary/5 border border-primary/20 shadow-lg shadow-primary/5"
+                          : "bg-muted/30 border border-dashed border-muted-foreground/20"
+                      )}
+                    >
+                      <div className="flex-1 flex items-center justify-center w-full">
+                        {badge ? (
+                          <div className="scale-110">
+                            <UserBadge
+                              badgeUrl={badge.imageUrl}
+                              badgeText={badge.badgeText || undefined}
+                              badgeIcon={badge.badgeIcon}
+                              badgeConfig={badge.badgeConfig}
+                            />
+                          </div>
+                        ) : (
+                          <div className="flex flex-col items-center gap-1 opacity-20">
+                            <div className="size-6 rounded-full border-2 border-dashed border-current" />
+                          </div>
+                        )}
+                      </div>
+
+                      {badge && (
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          className="absolute -top-2 -right-2 size-7 rounded-full bg-destructive text-white opacity-0 group-hover:opacity-100 transition-all hover:bg-destructive/90 hover:scale-110 shadow-lg"
+                          onClick={() => handleUnequip("BADGE", badge.id)}
+                          disabled={loadingItemId === `unequip-${badge.id}`}
+                        >
+                          {loadingItemId === `unequip-${badge.id}` ? (
+                            <IconLoader2 className="size-3 animate-spin" />
+                          ) : (
+                            <IconTrash className="size-3" />
+                          )}
+                        </Button>
                       )}
                     </div>
-                    {badge && (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="w-full text-xs"
-                        onClick={() => handleUnequip("BADGE", badge.id)}
-                        disabled={loadingItemId === `unequip-${badge.id}`}
-                      >
-                        {loadingItemId === `unequip-${badge.id}` && (
-                          <IconLoader2 className="mr-1 size-3 animate-spin" />
-                        )}
-                        Remove
-                      </Button>
-                    )}
-                  </CardContent>
-                </Card>
-              );
-            })}
+                  );
+                })}
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Banner and Border */}
+          <div className="lg:col-span-4 space-y-4">
+            <Card className="bg-card/30 backdrop-blur-md border-primary/10 overflow-hidden">
+              <CardHeader className="p-4 pb-0">
+                <CardTitle className="text-xs font-black uppercase tracking-widest text-muted-foreground">
+                  Banner
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-4 flex items-center gap-4">
+                <div className="size-16 relative bg-muted rounded-xl border border-primary/5 flex items-center justify-center overflow-hidden shrink-0">
+                  {equippedBanner ? (
+                    <Image
+                      src={equippedBanner.imageUrl}
+                      alt="Banner"
+                      fill
+                      className="object-cover"
+                    />
+                  ) : (
+                    <div className="size-full bg-muted/50" />
+                  )}
+                </div>
+                <div className="flex-1 truncate">
+                  <p className="font-bold text-sm truncate">
+                    {equippedBanner?.name || "No Banner"}
+                  </p>
+                  {equippedBanner && (
+                    <button
+                      onClick={() => handleUnequip("BANNER")}
+                      className="text-[10px] font-black uppercase text-destructive hover:underline mt-1"
+                      disabled={loadingItemId === "unequip-BANNER"}
+                    >
+                      {loadingItemId === "unequip-BANNER"
+                        ? "Removing..."
+                        : "Remove"}
+                    </button>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="bg-card/30 backdrop-blur-md border-primary/10 overflow-hidden">
+              <CardHeader className="p-4 pb-0">
+                <CardTitle className="text-xs font-black uppercase tracking-widest text-muted-foreground">
+                  Avatar Border
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-4 flex items-center gap-4">
+                <div className="size-16 relative bg-muted rounded-xl border border-primary/5 flex items-center justify-center overflow-hidden shrink-0">
+                  {equippedBorder ? (
+                    <Image
+                      src={equippedBorder.imageUrl}
+                      alt="Border"
+                      fill
+                      className="object-contain p-2"
+                    />
+                  ) : (
+                    <div className="size-full bg-muted/50" />
+                  )}
+                </div>
+                <div className="flex-1 truncate">
+                  <p className="font-bold text-sm truncate">
+                    {equippedBorder?.name || "No Border"}
+                  </p>
+                  {equippedBorder && (
+                    <button
+                      onClick={() => handleUnequip("BORDER")}
+                      className="text-[10px] font-black uppercase text-destructive hover:underline mt-1"
+                      disabled={loadingItemId === "unequip-BORDER"}
+                    >
+                      {loadingItemId === "unequip-BORDER"
+                        ? "Removing..."
+                        : "Remove"}
+                    </button>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
           </div>
         </div>
-
-        {/* Banner and Border */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {/* Banner */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-sm">Profile Banner</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="aspect-square relative bg-muted rounded flex items-center justify-center mb-4">
-                {equippedBanner ? (
-                  renderItemPreview(equippedBanner.imageUrl)
-                ) : (
-                  <p className="text-muted-foreground text-sm">None</p>
-                )}
-              </div>
-              {equippedBanner && (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="w-full"
-                  onClick={() => handleUnequip("BANNER")}
-                  disabled={loadingItemId === "unequip-BANNER"}
-                >
-                  {loadingItemId === "unequip-BANNER" && (
-                    <IconLoader2 className="mr-2 size-3 animate-spin" />
-                  )}
-                  Unequip
-                </Button>
-              )}
-            </CardContent>
-          </Card>
-
-          {/* Avatar Border */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-sm">Avatar Border</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="aspect-square relative bg-muted rounded flex items-center justify-center mb-4">
-                {equippedBorder ? (
-                  renderItemPreview(equippedBorder.imageUrl)
-                ) : (
-                  <p className="text-muted-foreground text-sm">None</p>
-                )}
-              </div>
-              {equippedBorder && (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="w-full"
-                  onClick={() => handleUnequip("BORDER")}
-                  disabled={loadingItemId === "unequip-BORDER"}
-                >
-                  {loadingItemId === "unequip-BORDER" && (
-                    <IconLoader2 className="mr-2 size-3 animate-spin" />
-                  )}
-                  Unequip
-                </Button>
-              )}
-            </CardContent>
-          </Card>
-        </div>
-      </div>
+      </section>
 
       {/* Inventory Section */}
-      <div>
-        <h3 className="text-lg font-semibold mb-4">
-          Your Inventory ({inventory.length})
-        </h3>
+      <section className="space-y-6">
+        <div className="flex items-center gap-3">
+          <h3 className="text-sm font-black uppercase tracking-[0.2em] text-muted-foreground/70">
+            Inventory Repository
+          </h3>
+          <div className="h-px flex-1 bg-muted/20" />
+          <span className="text-[10px] font-black text-muted-foreground/40">
+            {inventory.length} COLLECTIONS
+          </span>
+        </div>
+
         {inventory.length === 0 ? (
-          <Card>
-            <CardContent className="py-8 text-center text-muted-foreground">
-              You don&apos;t own any cosmetic items yet. Visit the shop to
-              purchase some!
-            </CardContent>
-          </Card>
+          <div className="py-20 text-center bg-card/10 rounded-4xl border border-dashed border-primary/10">
+            <div className="inline-flex size-16 items-center justify-center rounded-full bg-muted mb-4">
+              <IconTrash className="size-8 text-muted-foreground/20" />
+            </div>
+            <h4 className="text-lg font-bold">Your vault is empty</h4>
+            <p className="text-muted-foreground text-sm">
+              Visit the store to unlock unique profile cosmetics.
+            </p>
+          </div>
         ) : (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
             {inventory.map((invItem) => {
               const isEquipped =
                 (invItem.item.type === "BADGE" &&
@@ -225,61 +281,105 @@ export function CosmeticsTab({
                   equippedBorder?.id === invItem.item.id);
 
               return (
-                <Card key={invItem.id} className="relative">
-                  {isEquipped && (
-                    <Badge className="absolute top-2 right-2 bg-primary z-10">
-                      <IconCheck className="size-3" />
-                    </Badge>
+                <Card
+                  key={invItem.id}
+                  className={cn(
+                    "group relative overflow-hidden transition-all duration-300 border-primary/5 hover:border-primary/20 bg-card/20 hover:bg-card/40 hover:-translate-y-1",
+                    isEquipped && "ring-1 ring-primary/50 bg-primary/5"
                   )}
-                  <CardContent className="p-4">
-                    <div className="aspect-square relative bg-muted rounded flex items-center justify-center mb-2">
-                      {renderItemPreview(
-                        invItem.item.imageUrl,
-                        invItem.item.badgeText
+                >
+                  <CardContent className="p-4 flex flex-col h-full">
+                    <div className="aspect-16/10 relative bg-muted/50 rounded-xl flex items-center justify-center mb-4 overflow-hidden">
+                      {invItem.item.type === "BADGE" ? (
+                        <div className="scale-125 transform group-hover:scale-150 transition-transform duration-500">
+                          <UserBadge
+                            badgeUrl={invItem.item.imageUrl}
+                            badgeText={invItem.item.badgeText || undefined}
+                            badgeConfig={invItem.item.badgeConfig}
+                            badgeIcon={invItem.item.badgeIcon}
+                          />
+                        </div>
+                      ) : (
+                        <Image
+                          src={invItem.item.imageUrl}
+                          alt={invItem.item.name}
+                          fill
+                          className="object-contain p-4 group-hover:scale-110 transition-transform duration-500"
+                        />
+                      )}
+
+                      {isEquipped && (
+                        <div className="absolute inset-0 bg-primary/10 backdrop-blur-[2px] flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                          <Badge className="bg-primary text-primary-foreground font-black px-4 py-1.5 shadow-xl">
+                            EQUIPPED
+                          </Badge>
+                        </div>
                       )}
                     </div>
-                    <p className="text-sm font-medium truncate mb-2">
-                      {invItem.item.name}
-                    </p>
-                    <Button
-                      size="sm"
-                      variant={isEquipped ? "secondary" : "outline"}
-                      className="w-full"
-                      onClick={() =>
-                        isEquipped
-                          ? handleUnequip(
-                              invItem.item.type,
-                              invItem.item.type === "BADGE"
-                                ? invItem.item.id
-                                : undefined
-                            )
-                          : handleEquip(invItem.item.id, invItem.item.type)
-                      }
-                      disabled={
-                        loadingItemId === invItem.item.id ||
+
+                    <div className="flex-1 space-y-4">
+                      <div className="flex justify-between items-start gap-2">
+                        <div>
+                          <p className="text-xs font-black uppercase tracking-tighter text-primary/60">
+                            {invItem.item.type}
+                          </p>
+                          <h4 className="font-bold text-base leading-none mt-0.5">
+                            {invItem.item.name}
+                          </h4>
+                        </div>
+                        {isEquipped && (
+                          <div className="size-6 rounded-full bg-primary/20 flex items-center justify-center border border-primary/20">
+                            <IconCheck className="size-3 text-primary" />
+                          </div>
+                        )}
+                      </div>
+
+                      <Button
+                        size="sm"
+                        variant={isEquipped ? "secondary" : "default"}
+                        className={cn(
+                          "w-full font-black uppercase text-[10px] tracking-widest transition-all duration-300",
+                          !isEquipped &&
+                            "hover:shadow-lg hover:shadow-primary/25"
+                        )}
+                        onClick={() =>
+                          isEquipped
+                            ? handleUnequip(
+                                invItem.item.type,
+                                invItem.item.type === "BADGE"
+                                  ? invItem.item.id
+                                  : undefined
+                              )
+                            : handleEquip(invItem.item.id, invItem.item.type)
+                        }
+                        disabled={
+                          loadingItemId === invItem.item.id ||
+                          (invItem.item.type === "BADGE" &&
+                            loadingItemId === `unequip-${invItem.item.id}`) ||
+                          (invItem.item.type !== "BADGE" &&
+                            loadingItemId === `unequip-${invItem.item.type}`)
+                        }
+                      >
+                        {loadingItemId === invItem.item.id ||
                         (invItem.item.type === "BADGE" &&
                           loadingItemId === `unequip-${invItem.item.id}`) ||
                         (invItem.item.type !== "BADGE" &&
-                          loadingItemId === `unequip-${invItem.item.type}`)
-                      }
-                    >
-                      {(loadingItemId === invItem.item.id ||
-                        (invItem.item.type === "BADGE" &&
-                          loadingItemId === `unequip-${invItem.item.id}`) ||
-                        (invItem.item.type !== "BADGE" &&
-                          loadingItemId ===
-                            `unequip-${invItem.item.type}`)) && (
-                        <IconLoader2 className="mr-2 size-3 animate-spin" />
-                      )}
-                      {isEquipped ? "Unequip" : "Equip"}
-                    </Button>
+                          loadingItemId === `unequip-${invItem.item.type}`) ? (
+                          <IconLoader2 className="mr-2 size-3 animate-spin" />
+                        ) : isEquipped ? (
+                          "Unequip"
+                        ) : (
+                          "Equip"
+                        )}
+                      </Button>
+                    </div>
                   </CardContent>
                 </Card>
               );
             })}
           </div>
         )}
-      </div>
+      </section>
     </div>
   );
 }

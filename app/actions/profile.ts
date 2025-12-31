@@ -336,6 +336,7 @@ export async function getPublicProfileData(userId: string) {
               imageUrl: true,
               badgeText: true,
               badgeIcon: true,
+              badgeConfig: true,
             },
           })
         : [];

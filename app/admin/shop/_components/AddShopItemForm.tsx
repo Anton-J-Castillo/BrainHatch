@@ -22,7 +22,9 @@ import { toast } from "sonner";
 import { useState, useRef } from "react";
 import { IconLoader2, IconUpload } from "@tabler/icons-react";
 import Image from "next/image";
-import { badgeIcons, getBadgeIcon } from "@/lib/badge-icons";
+import { IconPicker } from "@/components/cosmetics/IconPicker";
+import { getBadgeIcon } from "@/lib/badge-icons";
+import { cn } from "@/lib/utils";
 
 export function AddShopItemForm() {
   const [isLoading, setIsLoading] = useState(false);
@@ -32,6 +34,16 @@ export function AddShopItemForm() {
   const [badgeColor, setBadgeColor] = useState<string>("#3b82f6");
   const [badgeText, setBadgeText] = useState<string>("");
   const [badgeIcon, setBadgeIcon] = useState<string>("");
+
+  // Advanced Styles
+  const [textColor, setTextColor] = useState<string>("#ffffff");
+  const [outlineColor, setOutlineColor] = useState<string>("transparent");
+  const [borderRadius, setBorderRadius] = useState<string>("9999px");
+  const [borderColor, setBorderColor] = useState<string>("transparent");
+  const [borderSize, setBorderSize] = useState<string>("0px");
+  const [effect, setEffect] = useState<string>("none");
+  const shadowColor = "rgba(0,0,0,0.5)";
+  const glowColor = "rgba(59, 130, 246, 0.5)";
   const fileInputRef = useRef<HTMLInputElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
 
@@ -97,6 +109,18 @@ export function AddShopItemForm() {
         if (badgeIcon && badgeIcon !== "none") {
           formData.set("badgeIcon", badgeIcon);
         }
+
+        const badgeConfig = {
+          textColor,
+          outlineColor,
+          borderRadius,
+          borderColor,
+          borderSize,
+          effect,
+          shadowColor,
+          glowColor,
+        };
+        formData.set("badgeConfig", JSON.stringify(badgeConfig));
       }
 
       const res = await createShopItem(formData);
@@ -189,66 +213,210 @@ export function AddShopItemForm() {
                 />
               </div>
 
-              <div className="space-y-2">
-                <Label>Badge Icon (Optional)</Label>
-                <Select
-                  value={badgeIcon || "none"}
-                  onValueChange={(value) => setBadgeIcon(value === "none" ? "" : value)}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select an icon" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {badgeIcons.map((icon) => {
-                      const IconComponent = icon.value ? getBadgeIcon(icon.value) : null;
-                      const itemValue = icon.value || "none";
-                      return (
-                        <SelectItem key={itemValue} value={itemValue}>
-                          <div className="flex items-center gap-2">
-                            {IconComponent && <IconComponent className="size-4" />}
-                            <span>{icon.name}</span>
-                          </div>
-                        </SelectItem>
-                      );
-                    })}
-                  </SelectContent>
-                </Select>
-              </div>
+              <div className="space-y-4 border p-4 rounded-lg bg-muted/30">
+                <h4 className="font-semibold text-sm">Advanced Styling</h4>
 
-              <div className="space-y-2">
-                <Label>Badge Color</Label>
-                <div className="flex gap-2 items-center">
-                  <input
-                    type="color"
-                    value={badgeColor}
-                    onChange={(e) => setBadgeColor(e.target.value)}
-                    className="h-10 w-20 rounded border cursor-pointer"
-                  />
-                  <Input
-                    value={badgeColor}
-                    onChange={(e) => setBadgeColor(e.target.value)}
-                    placeholder="#3b82f6"
-                    className="flex-1"
-                  />
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label>Badge Icon (Searchable)</Label>
+                    <IconPicker value={badgeIcon} onChange={setBadgeIcon} />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label>Background Color</Label>
+                    <div className="flex gap-2">
+                      <input
+                        type="color"
+                        value={badgeColor}
+                        onChange={(e) => setBadgeColor(e.target.value)}
+                        className="h-10 w-12 rounded border cursor-pointer shrink-0"
+                      />
+                      <Input
+                        value={badgeColor}
+                        onChange={(e) => setBadgeColor(e.target.value)}
+                        placeholder="#3b82f6"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label>Text Color</Label>
+                    <div className="flex gap-2">
+                      <input
+                        type="color"
+                        value={textColor}
+                        onChange={(e) => setTextColor(e.target.value)}
+                        className="h-10 w-12 rounded border cursor-pointer shrink-0"
+                      />
+                      <Input
+                        value={textColor}
+                        onChange={(e) => setTextColor(e.target.value)}
+                        placeholder="#ffffff"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label>Outline Color (Text Shadow)</Label>
+                    <div className="flex gap-2">
+                      <input
+                        type="color"
+                        value={
+                          outlineColor === "transparent"
+                            ? "#000000"
+                            : outlineColor
+                        }
+                        onChange={(e) => setOutlineColor(e.target.value)}
+                        className="h-10 w-12 rounded border cursor-pointer shrink-0"
+                      />
+                      <Select
+                        value={outlineColor}
+                        onValueChange={setOutlineColor}
+                      >
+                        <SelectTrigger className="flex-1">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="transparent">None</SelectItem>
+                          <SelectItem value="#000000">Black</SelectItem>
+                          <SelectItem value="#ffffff">White</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label>Border Color</Label>
+                    <div className="flex gap-2">
+                      <input
+                        type="color"
+                        value={
+                          borderColor === "transparent"
+                            ? "#ffffff"
+                            : borderColor
+                        }
+                        onChange={(e) => setBorderColor(e.target.value)}
+                        className="h-10 w-12 rounded border cursor-pointer shrink-0"
+                      />
+                      <Input
+                        value={borderColor}
+                        onChange={(e) => setBorderColor(e.target.value)}
+                        placeholder="transparent"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label>Border Size (px)</Label>
+                    <Input
+                      type="number"
+                      value={borderSize.replace("px", "")}
+                      onChange={(e) => setBorderSize(`${e.target.value}px`)}
+                      min="0"
+                      max="10"
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label>Border Radius (px)</Label>
+                    <Input
+                      type="number"
+                      value={borderRadius
+                        .replace("px", "")
+                        .replace("9999", "20")}
+                      onChange={(e) => setBorderRadius(`${e.target.value}px`)}
+                      min="0"
+                      max="20"
+                      placeholder="9999 for pill"
+                    />
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setBorderRadius("9999px")}
+                      className="text-[10px] h-6 px-2"
+                    >
+                      Use Pill (9999px)
+                    </Button>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label>Special Effect</Label>
+                    <Select value={effect} onValueChange={setEffect}>
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="none">None</SelectItem>
+                        <SelectItem value="rgb">RGB Animation</SelectItem>
+                        <SelectItem value="glow">Glow</SelectItem>
+                        <SelectItem value="shadow">Deep Shadow</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
                 </div>
-                <div className="mt-2 p-4 bg-muted rounded border flex items-center gap-2">
-                  <span className="text-sm text-muted-foreground">
-                    Preview:
+
+                <div className="mt-4 p-6 bg-muted rounded-xl border-2 border-dashed flex flex-col items-center gap-4">
+                  <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
+                    Live Preview
                   </span>
+
                   <div
-                    className="px-3 py-1 rounded-full text-xs font-bold text-white inline-flex items-center gap-1"
+                    className={cn(
+                      "px-4 py-1.5 text-sm font-bold inline-flex items-center gap-2 transition-all duration-300",
+                      effect === "rgb" &&
+                        "animate-gradient-x p-[2px] rounded-full",
+                      effect === "glow" &&
+                        "shadow-[0_0_15px_rgba(59,130,246,0.5)]"
+                    )}
                     style={{
-                      backgroundColor: badgeColor,
-                      textShadow:
-                        "0 0 2px rgba(0,0,0,0.8), 0 0 4px rgba(0,0,0,0.6)",
+                      borderRadius: borderRadius,
+                      background:
+                        effect === "rgb"
+                          ? "linear-gradient(to right, #ef4444, #eab308, #22c55e, #3b82f6, #ef4444)"
+                          : undefined,
                     }}
                   >
-                    {badgeIcon && (() => {
-                      const IconComponent = getBadgeIcon(badgeIcon);
-                      return IconComponent ? <IconComponent className="size-3" /> : null;
-                    })()}
-                    {badgeText || "Badge"}
+                    <div
+                      className="px-4 py-1.5 inline-flex items-center gap-2 w-full h-full"
+                      style={{
+                        backgroundColor: badgeColor,
+                        color: textColor,
+                        borderRadius:
+                          borderRadius === "9999px"
+                            ? "9999px"
+                            : parseInt(borderRadius) > 2
+                            ? `${parseInt(borderRadius) - 2}px`
+                            : borderRadius,
+                        border: `${borderSize} solid ${borderColor}`,
+                        textShadow:
+                          outlineColor !== "transparent"
+                            ? `0 0 2px ${outlineColor}, 0 0 4px ${outlineColor}`
+                            : "none",
+                        boxShadow:
+                          effect === "glow"
+                            ? `0 0 15px ${glowColor}`
+                            : effect === "shadow"
+                            ? `0 4px 6px -1px ${shadowColor}`
+                            : "none",
+                      }}
+                    >
+                      {badgeIcon &&
+                        (() => {
+                          const IconComponent = getBadgeIcon(badgeIcon);
+                          return IconComponent ? (
+                            <IconComponent className="size-4" />
+                          ) : null;
+                        })()}
+                      {badgeText || "Badge Preview"}
+                    </div>
                   </div>
+
+                  {effect === "rgb" && (
+                    <p className="text-[10px] text-primary animate-pulse">
+                      RGB Animation will be applied! ✨
+                    </p>
+                  )}
                 </div>
               </div>
             </>

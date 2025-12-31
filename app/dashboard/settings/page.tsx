@@ -16,15 +16,6 @@ export default async function SettingsPage() {
     redirect("/login");
   }
 
-  // Get user data
-  const user = await prisma.user.findUnique({
-    where: { id: session.user.id },
-    select: {
-      username: true,
-      displayUsername: true,
-    },
-  });
-
   // Check if the user has a credential account (password set)
   const credentialAccount = await prisma.account.findFirst({
     where: {
@@ -35,7 +26,7 @@ export default async function SettingsPage() {
 
   const hasPassword = !!credentialAccount;
 
-  const profileUrl = user?.username ? `/profile/${user.username}` : "#";
+  const profileUrl = `/dashboard/user/${session.user.id}`;
 
   return (
     <div className="flex flex-col gap-6 p-4 md:p-8 max-w-4xl mx-auto w-full">
