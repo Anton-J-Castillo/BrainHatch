@@ -14,50 +14,55 @@ export interface BadgeConfig {
   shadowColor?: string;
   glowColor?: string;
   badgeIcon?: string | null;
+  backgroundImage?: string | null;
 }
 
 interface UserBadgeProps {
-  badgeUrl?: string | null;
+  badgeUrl: string; // This is the original color/gradient field, we'll keep it as fallback/overlay background
   badgeText?: string;
   badgeIcon?: string | null;
   badgeConfig?: BadgeConfig;
   className?: string;
 }
 
-export function UserBadge({
+export const UserBadge = ({
   badgeUrl,
-  badgeText,
+  badgeText = "Badge",
   badgeIcon,
   badgeConfig,
   className,
-}: UserBadgeProps) {
-  if (!badgeUrl) return null;
+}: UserBadgeProps) => {
+  const config = badgeConfig || {};
 
-  // Check if it's a hex color (starts with #)
-  const isColor = badgeUrl.startsWith("#");
+  const iconComponent =
+    badgeIcon && badgeIcon !== "none" ? getBadgeIcon(badgeIcon) : null;
 
-  if (isColor) {
-    // Only show text badge if badgeText is provided and not empty
-    if (!badgeText || badgeText.trim() === "") return null;
+  const effects = Array.isArray(config.effect)
+    ? config.effect
+    : config.effect
+    ? [config.effect]
+    : ["none"];
 
-    const config = badgeConfig || {};
-    const Icon =
-      badgeIcon || config.badgeIcon
-        ? getBadgeIcon(badgeIcon || config.badgeIcon)
-        : null;
+  const hasEffect = (name: string) => effects.includes(name);
 
-    const effects = Array.isArray(config.effect)
-      ? config.effect
-      : config.effect
-      ? [config.effect]
-      : ["none"];
+  return (
+    <div
+      className={cn(
+        "relative inline-flex items-center justify-center group/badge",
+        className
+      )}
+    >
+      {/* Crown Effect - Positioned relative to wrapper, outside overflow */}
+      {hasEffect("crowned") && (
+        <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 z-10 text-amber-400 drop-shadow-[0_0_8px_rgba(251,191,36,0.6)]">
+          <Crown className="size-4 rotate-12 animate-bounce-subtle" />
+        </div>
+      )}
 
-    const hasEffect = (name: string) => effects.includes(name);
-
-    return (
+      {/* Main Badge Content - Handles overflow and shape */}
       <div
         className={cn(
-          "px-2 py-0.5 text-xs font-bold inline-flex items-center gap-1 transition-all relative overflow-visible group/badge",
+          "px-2 py-0.5 text-xs font-bold inline-flex items-center gap-1 transition-all relative overflow-hidden",
           hasEffect("rgb") && "animate-gradient-x p-px",
           hasEffect("radiant") && "animate-radiant",
           hasEffect("shiny") && "animate-shiny",
@@ -70,73 +75,53 @@ export function UserBadge({
           hasEffect("water") && "badge-water",
           hasEffect("ice") && "badge-ice",
           hasEffect("lightning") && "badge-lightning",
-          className
+          hasEffect("stripe") && "animate-stripe"
         )}
         style={{
+          backgroundColor: config.backgroundImage ? "transparent" : badgeUrl,
+          color: config.textColor || "#ffffff",
           borderRadius: config.borderRadius || "9999px",
-          background: hasEffect("rgb")
-            ? "linear-gradient(to right, #ef4444, #eab308, #22c55e, #3b82f6, #ef4444)"
+          border: config.borderSize
+            ? `${config.borderSize} solid ${
+                config.borderColor || "transparent"
+              }`
+            : "none",
+          textShadow:
+            config.outlineColor && config.outlineColor !== "transparent"
+              ? `0 0 2px ${config.outlineColor}, 0 0 4px ${config.outlineColor}`
+              : "0 0 2px rgba(0,0,0,0.8), 0 0 4px rgba(0,0,0,0.6)",
+          boxShadow: hasEffect("glow")
+            ? `0 0 10px ${config.glowColor || "rgba(255,255,255,0.5)"}`
+            : hasEffect("shadow")
+            ? `0 4px 6px -1px ${config.shadowColor || "rgba(0,0,0,0.5)"}`
             : undefined,
         }}
       >
-        {hasEffect("crowned") && (
-          <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 z-10 text-amber-400 drop-shadow-[0_0_8px_rgba(251,191,36,0.6)]">
-            <Crown className="size-4 rotate-12 animate-bounce-subtle" />
+        {/* Background Image Layer */}
+        {config.backgroundImage && (
+          <div
+            className="absolute inset-0 z-0 overflow-hidden"
+            style={{ borderRadius: config.borderRadius || "9999px" }}
+          >
+            <Image
+              src={config.backgroundImage}
+              alt="Badge Background"
+              fill
+              className="object-cover"
+            />
+            {/* Subtle overlay to ensure text is readable if image is too bright */}
+            <div className="absolute inset-0 bg-black/10" />
           </div>
         )}
 
-        {hasEffect("stars") && (
-          <div className="absolute inset-0 pointer-events-none overflow-hidden rounded-[inherit]">
-            {[
-              { t: "10%", l: "20%", d: "0.2s" },
-              { t: "80%", l: "10%", d: "0.8s" },
-              { t: "40%", l: "85%", d: "1.4s" },
-              { t: "15%", l: "70%", d: "2.1s" },
-              { t: "85%", l: "75%", d: "0.5s" },
-              { t: "50%", l: "5%", d: "1.1s" },
-            ].map((s, i) => (
-              <span
-                key={i}
-                className="absolute text-yellow-300 animate-star-fade size-1.5"
-                style={{
-                  top: s.t,
-                  left: s.l,
-                  animationDelay: s.d,
-                }}
-              >
-                ✦
-              </span>
-            ))}
-          </div>
-        )}
-
-        <div
-          className={cn(
-            "px-2 py-0.5 inline-flex items-center gap-1 w-full h-full relative z-1",
-            hasEffect("stripe") && "animate-stripe"
-          )}
-          style={{
-            backgroundColor: badgeUrl,
-            color: config.textColor || "#ffffff",
-            borderRadius: config.borderRadius || "9999px",
-            border: config.borderSize
-              ? `${config.borderSize} solid ${
-                  config.borderColor || "transparent"
-                }`
-              : "none",
-            textShadow:
-              config.outlineColor && config.outlineColor !== "transparent"
-                ? `0 0 2px ${config.outlineColor}, 0 0 4px ${config.outlineColor}`
-                : "0 0 2px rgba(0,0,0,0.8), 0 0 4px rgba(0,0,0,0.6)",
-            boxShadow: hasEffect("glow")
-              ? `0 0 10px ${config.glowColor || "rgba(255,255,255,0.5)"}`
-              : hasEffect("shadow")
-              ? `0 4px 6px -1px ${config.shadowColor || "rgba(0,0,0,0.5)"}`
-              : "none",
-          }}
-        >
-          {Icon && createElement(Icon, { className: "size-3" })}
-          <span className="relative">
+        {/* Content Layer */}
+        <div className="relative z-10 flex items-center gap-1">
+          {iconComponent &&
+            createElement(iconComponent, {
+              className: "size-3 shrink-0",
+              style: { color: config.textColor ? "currentColor" : undefined },
+            })}
+          <span className="relative truncate">
             {badgeText}
             {hasEffect("glitch") && (
               <>
@@ -150,19 +135,38 @@ export function UserBadge({
             )}
           </span>
         </div>
-      </div>
-    );
-  }
 
-  return (
-    <div className={cn("relative inline-flex items-center", className)}>
-      <Image
-        src={badgeUrl}
-        alt="Badge"
-        width={20}
-        height={20}
-        className="object-contain"
-      />
+        {/* Overlay Effects */}
+        {hasEffect("shiny") && (
+          <div className="absolute inset-0 -translate-x-full group-hover/badge:animate-[shimmer_1.5s_infinite] bg-linear-to-r from-transparent via-white/40 to-transparent z-20" />
+        )}
+
+        {hasEffect("stars") && (
+          <div className="absolute inset-0 pointer-events-none overflow-hidden rounded-[inherit] z-5">
+            {[
+              { t: "10%", l: "20%", d: "0.2s" },
+              { t: "80%", l: "10%", d: "0.8s" },
+              { t: "40%", l: "85%", d: "1.4s" },
+              { t: "15%", l: "70%", d: "2.1s" },
+              { t: "85%", l: "75%", d: "0.5s" },
+              { t: "50%", l: "5%", d: "1.1s" },
+            ].map((s, i) => (
+              <span
+                key={i}
+                className="absolute text-yellow-300 animate-star-fade size-1.5 flex items-center justify-center leading-none"
+                style={{
+                  top: s.t,
+                  left: s.l,
+                  animationDelay: s.d,
+                  fontSize: "8px",
+                }}
+              >
+                ✦
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
-}
+};

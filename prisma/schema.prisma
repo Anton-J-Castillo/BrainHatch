@@ -694,6 +694,7 @@ model ShopItem {
   badgeIcon   String?       // Icon name for badge items (e.g., "IconShield")
   badgeConfig Json?         // Advanced styling (colors, borders, effects)
   isFeatured  Boolean       @default(false)
+  isVisible   Boolean       @default(true)
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
   

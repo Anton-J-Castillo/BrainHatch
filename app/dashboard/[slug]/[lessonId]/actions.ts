@@ -7,6 +7,7 @@ import { ApiResponse } from "@/lib/types";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { emitNotification } from "@/app/actions/notifications";
+import { type BadgeConfig } from "@/components/cosmetics/UserBadge";
 
 export async function markLessonComplete(
   lessonId: string,
@@ -255,7 +256,15 @@ export async function getComments(lessonId: string, userId?: string) {
     user.equippedBadgeIds?.forEach((badgeId) => allBadgeIds.add(badgeId));
   });
 
-  const equippedBadgesMap = new Map<string, { imageUrl: string; badgeText: string | null; badgeIcon: string | null }>();
+  const equippedBadgesMap = new Map<
+    string,
+    {
+      imageUrl: string;
+      badgeText: string | null;
+      badgeIcon: string | null;
+      badgeConfig: BadgeConfig | null;
+    }
+  >();
   if (allBadgeIds.size > 0) {
     const badges = await prisma.shopItem.findMany({
       where: { id: { in: Array.from(allBadgeIds) } },
@@ -264,6 +273,7 @@ export async function getComments(lessonId: string, userId?: string) {
         imageUrl: true,
         badgeText: true,
         badgeIcon: true,
+        badgeConfig: true,
       },
     });
     badges.forEach((badge) => {
@@ -271,6 +281,7 @@ export async function getComments(lessonId: string, userId?: string) {
         imageUrl: badge.imageUrl,
         badgeText: badge.badgeText,
         badgeIcon: badge.badgeIcon,
+        badgeConfig: badge.badgeConfig as BadgeConfig | null,
       });
     });
   }
@@ -293,15 +304,38 @@ export async function getComments(lessonId: string, userId?: string) {
     });
   }
 
+  // Fetch all equipped banners
+  const bannerIds = usersWithCosmetics
+    .map((u) => u.equippedBannerId)
+    .filter((id): id is string => !!id);
+  const equippedBannersMap = new Map<string, string>();
+  if (bannerIds.length > 0) {
+    const banners = await prisma.shopItem.findMany({
+      where: { id: { in: bannerIds } },
+      select: {
+        id: true,
+        imageUrl: true,
+      },
+    });
+    banners.forEach((banner) => {
+      equippedBannersMap.set(banner.id, banner.imageUrl);
+    });
+  }
+
   // Attach cosmetics to comments
   const commentsWithCosmetics = comments.map((comment) => {
-    const userCosmetics = usersWithCosmetics.find((u) => u.id === comment.user.id);
+    const userCosmetics = usersWithCosmetics.find(
+      (u) => u.id === comment.user.id
+    );
     const equippedBadges =
       userCosmetics?.equippedBadgeIds
         ?.map((badgeId) => equippedBadgesMap.get(badgeId))
-        .filter((badge): badge is { imageUrl: string; badgeText: string | null; badgeIcon: string | null } => !!badge) || [];
+        .filter((badge): badge is NonNullable<typeof badge> => !!badge) || [];
     const equippedBorder = userCosmetics?.equippedBorderId
       ? equippedBordersMap.get(userCosmetics.equippedBorderId) || null
+      : null;
+    const equippedBannerUrl = userCosmetics?.equippedBannerId
+      ? equippedBannersMap.get(userCosmetics.equippedBannerId) || null
       : null;
 
     return {
@@ -310,15 +344,22 @@ export async function getComments(lessonId: string, userId?: string) {
         ...comment.user,
         equippedBadges,
         equippedBorder,
+        equippedBannerUrl,
       },
       replies: comment.replies?.map((reply) => {
-        const replyUserCosmetics = usersWithCosmetics.find((u) => u.id === reply.user.id);
+        const replyUserCosmetics = usersWithCosmetics.find(
+          (u) => u.id === reply.user.id
+        );
         const replyEquippedBadges =
           replyUserCosmetics?.equippedBadgeIds
             ?.map((badgeId) => equippedBadgesMap.get(badgeId))
-            .filter((badge): badge is { imageUrl: string; badgeText: string | null; badgeIcon: string | null } => !!badge) || [];
+            .filter((badge): badge is NonNullable<typeof badge> => !!badge) ||
+          [];
         const replyEquippedBorder = replyUserCosmetics?.equippedBorderId
           ? equippedBordersMap.get(replyUserCosmetics.equippedBorderId) || null
+          : null;
+        const replyEquippedBannerUrl = replyUserCosmetics?.equippedBannerId
+          ? equippedBannersMap.get(replyUserCosmetics.equippedBannerId) || null
           : null;
 
         return {
@@ -327,12 +368,12 @@ export async function getComments(lessonId: string, userId?: string) {
             ...reply.user,
             equippedBadges: replyEquippedBadges,
             equippedBorder: replyEquippedBorder,
+            equippedBannerUrl: replyEquippedBannerUrl,
           },
         };
       }),
     };
   });
-
   return commentsWithCosmetics;
 }
 

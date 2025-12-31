@@ -52,11 +52,17 @@ export default async function ProfilePage() {
         })
       : [];
 
-  // Map to include typed badgeConfig
-  const equippedBadges = equippedBadgesRaw.map((item) => ({
-    ...item,
-    badgeConfig: item.badgeConfig as unknown as BadgeConfig,
-  }));
+  // Map to include typed badgeConfig and sort by equipped order
+  const equippedBadges = equippedBadgesRaw
+    .sort((a, b) => {
+      const indexA = user?.equippedBadgeIds.indexOf(a.id) ?? -1;
+      const indexB = user?.equippedBadgeIds.indexOf(b.id) ?? -1;
+      return indexA - indexB;
+    })
+    .map((item) => ({
+      ...item,
+      badgeConfig: item.badgeConfig as unknown as BadgeConfig,
+    }));
 
   const equippedBannerRaw = user?.equippedBannerId
     ? await prisma.shopItem.findUnique({ where: { id: user.equippedBannerId } })

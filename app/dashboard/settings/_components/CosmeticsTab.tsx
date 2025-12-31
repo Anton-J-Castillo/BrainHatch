@@ -4,12 +4,14 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { equipItem, unequipItem } from "../../shop/equip-actions";
+import { setPrimaryBadge } from "../../shop/equip-actions";
 import { toast } from "sonner";
 import { useState } from "react";
 import Image from "next/image";
 import { IconLoader2, IconCheck, IconTrash } from "@tabler/icons-react";
 import { UserBadge } from "@/components/cosmetics/UserBadge";
 import { cn } from "@/lib/utils";
+import { useRouter } from "next/navigation";
 
 export interface BadgeConfig {
   textColor?: string;
@@ -59,6 +61,8 @@ export function CosmeticsTab({
 }: CosmeticsTabProps) {
   const [loadingItemId, setLoadingItemId] = useState<string | null>(null);
 
+  const router = useRouter();
+
   const handleEquip = async (
     itemId: string,
     itemType: "BADGE" | "BANNER" | "BORDER"
@@ -67,7 +71,10 @@ export function CosmeticsTab({
     try {
       const res = await equipItem(itemId, itemType);
       if ("error" in res) toast.error(res.error);
-      else toast.success("Item equipped!");
+      else {
+        toast.success("Item equipped!");
+        router.refresh();
+      }
     } catch {
       toast.error("Failed to equip item");
     } finally {
@@ -83,9 +90,28 @@ export function CosmeticsTab({
     try {
       const res = await unequipItem(itemType, itemId);
       if ("error" in res) toast.error(res.error);
-      else toast.success("Item unequipped!");
+      else {
+        toast.success("Item unequipped!");
+        router.refresh();
+      }
     } catch {
       toast.error("Failed to unequip item");
+    } finally {
+      setLoadingItemId(null);
+    }
+  };
+
+  const handleSetPrimary = async (badgeId: string) => {
+    setLoadingItemId(`primary-${badgeId}`);
+    try {
+      const res = await setPrimaryBadge(badgeId);
+      if ("error" in res) toast.error(res.error);
+      else {
+        toast.success("Primary badge updated!");
+        router.refresh();
+      }
+    } catch {
+      toast.error("Failed to set primary badge");
     } finally {
       setLoadingItemId(null);
     }
@@ -111,25 +137,44 @@ export function CosmeticsTab({
                 <span className="text-[10px] bg-primary/10 text-primary px-2 py-0.5 rounded-full font-black">
                   {equippedBadges.length} / 5
                 </span>
+                <span className="ml-auto text-[10px] text-muted-foreground font-normal tracking-wide">
+                  First badge is your{" "}
+                  <span className="text-primary font-bold">Primary</span>
+                </span>
               </CardTitle>
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-1 sm:grid-cols-5 gap-4">
                 {[...Array(5)].map((_, index) => {
                   const badge = equippedBadges[index];
+                  const isPrimary = index === 0;
+
                   return (
                     <div
                       key={index}
                       className={cn(
                         "group relative aspect-square rounded-2xl flex flex-col items-center justify-center p-3 transition-all duration-300",
                         badge
-                          ? "bg-primary/5 border border-primary/20 shadow-lg shadow-primary/5"
+                          ? isPrimary
+                            ? "bg-primary/10 border-2 border-primary/30 shadow-[0_0_15px_-3px_rgba(var(--primary),0.3)]"
+                            : "bg-primary/5 border border-primary/20 shadow-lg shadow-primary/5"
                           : "bg-muted/30 border border-dashed border-muted-foreground/20"
                       )}
                     >
+                      {isPrimary && badge && (
+                        <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-linear-to-r from-primary via-primary/80 to-primary text-primary-foreground text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full shadow-sm z-20 border border-white/10">
+                          Primary
+                        </div>
+                      )}
+
                       <div className="flex-1 flex items-center justify-center w-full">
                         {badge ? (
-                          <div className="scale-110">
+                          <div
+                            className={cn(
+                              "transition-transform duration-300",
+                              isPrimary ? "scale-125" : "scale-105"
+                            )}
+                          >
                             <UserBadge
                               badgeUrl={badge.imageUrl}
                               badgeText={badge.badgeText || undefined}
@@ -145,19 +190,38 @@ export function CosmeticsTab({
                       </div>
 
                       {badge && (
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          className="absolute -top-2 -right-2 size-7 rounded-full bg-destructive text-white opacity-0 group-hover:opacity-100 transition-all hover:bg-destructive/90 hover:scale-110 shadow-lg"
-                          onClick={() => handleUnequip("BADGE", badge.id)}
-                          disabled={loadingItemId === `unequip-${badge.id}`}
-                        >
-                          {loadingItemId === `unequip-${badge.id}` ? (
-                            <IconLoader2 className="size-3 animate-spin" />
-                          ) : (
-                            <IconTrash className="size-3" />
+                        <div className="absolute -top-2 -right-2 flex gap-1 items-center opacity-0 group-hover:opacity-100 transition-all z-30">
+                          {!isPrimary && (
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              className="size-7 rounded-full bg-primary text-white hover:bg-primary/90 hover:scale-110 shadow-lg"
+                              onClick={() => handleSetPrimary(badge.id)}
+                              disabled={loadingItemId === `primary-${badge.id}`}
+                              title="Set as Primary"
+                            >
+                              {loadingItemId === `primary-${badge.id}` ? (
+                                <IconLoader2 className="size-3 animate-spin" />
+                              ) : (
+                                <IconCheck className="size-3" />
+                              )}
+                            </Button>
                           )}
-                        </Button>
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            className="size-7 rounded-full bg-destructive text-white hover:bg-destructive/90 hover:scale-110 shadow-lg"
+                            onClick={() => handleUnequip("BADGE", badge.id)}
+                            disabled={loadingItemId === `unequip-${badge.id}`}
+                            title="Unequip"
+                          >
+                            {loadingItemId === `unequip-${badge.id}` ? (
+                              <IconLoader2 className="size-3 animate-spin" />
+                            ) : (
+                              <IconTrash className="size-3" />
+                            )}
+                          </Button>
+                        </div>
                       )}
                     </div>
                   );

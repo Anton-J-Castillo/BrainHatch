@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/db";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { AddShopItemForm } from "./_components/AddShopItemForm";
+import { ShopItemForm } from "./_components/ShopItemForm";
 import { ShopItemRow } from "./_components/ShopItemRow";
 import { AwardPointsForm } from "./_components/AwardPointsForm";
 
@@ -21,7 +21,7 @@ export default async function ManageShopPage() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* LEFT COLUMN - FORMS */}
         <div className="space-y-6">
-          <AddShopItemForm />
+          <ShopItemForm />
           <AwardPointsForm />
         </div>
 

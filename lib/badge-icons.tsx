@@ -75,14 +75,14 @@ export const badgeIcons = [
 
 export function getBadgeIcon(
   iconName: string | null | undefined
-): ComponentType<{ className?: string }> | null {
+): ComponentType<{ className?: string; style?: React.CSSProperties }> | null {
   if (!iconName) return null;
 
   // Try Tabler first
   const TablerIcon = (
     TablerIcons as unknown as Record<
       string,
-      ComponentType<{ className?: string }>
+      ComponentType<{ className?: string; style?: React.CSSProperties }>
     >
   )[iconName];
   if (TablerIcon) return TablerIcon;
@@ -91,7 +91,7 @@ export function getBadgeIcon(
   const LucideIcon = (
     LucideIcons as unknown as Record<
       string,
-      ComponentType<{ className?: string }>
+      ComponentType<{ className?: string; style?: React.CSSProperties }>
     >
   )[iconName];
   if (LucideIcon) return LucideIcon;

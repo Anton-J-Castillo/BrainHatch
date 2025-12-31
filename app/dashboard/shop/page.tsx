@@ -24,6 +24,7 @@ export default async function ShopPage() {
 
   // Fetch shop items
   const items = await prisma.shopItem.findMany({
+    where: { isVisible: true },
     orderBy: { createdAt: "desc" },
   });
 

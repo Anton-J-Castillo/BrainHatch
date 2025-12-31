@@ -127,3 +127,46 @@ export async function unequipItem(
     return { error: "Failed to unequip item" };
   }
 }
+
+export async function setPrimaryBadge(badgeId: string) {
+  const session = await auth.api.getSession({
+    headers: await headers(),
+  });
+
+  if (!session) {
+    return { error: "Unauthorized" };
+  }
+
+  try {
+    const user = await prisma.user.findUnique({
+      where: { id: session.user.id },
+      select: { equippedBadgeIds: true },
+    });
+
+    const currentBadges = user?.equippedBadgeIds || [];
+
+    if (!currentBadges.includes(badgeId)) {
+      return { error: "Badge not equipped" };
+    }
+
+    // Move the selected badge to the first position
+    const updatedBadges = [
+      badgeId,
+      ...currentBadges.filter((id) => id !== badgeId),
+    ];
+
+    await prisma.user.update({
+      where: { id: session.user.id },
+      data: {
+        equippedBadgeIds: updatedBadges,
+      },
+    });
+
+    revalidatePath("/profile");
+    revalidatePath("/dashboard/shop");
+    revalidatePath("/dashboard/settings");
+    return { success: true };
+  } catch {
+    return { error: "Failed to set primary badge" };
+  }
+}

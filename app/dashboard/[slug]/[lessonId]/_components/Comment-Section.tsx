@@ -35,7 +35,8 @@ import {
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { UserAvatarWithBorder } from "@/components/cosmetics/UserAvatarWithBorder";
-import { UserBadge } from "@/components/cosmetics/UserBadge";
+import { UserBadge, type BadgeConfig } from "@/components/cosmetics/UserBadge";
+import { UserBanner } from "@/components/cosmetics/UserBanner";
 
 interface Comment {
   id: string;
@@ -48,8 +49,14 @@ interface Comment {
     image: string | null;
     email: string | null;
     role?: string | null;
-    equippedBadges?: Array<{ imageUrl: string; badgeText: string | null; badgeIcon: string | null }>;
+    equippedBadges?: Array<{
+      imageUrl: string;
+      badgeText: string | null;
+      badgeIcon: string | null;
+      badgeConfig?: BadgeConfig;
+    }>;
     equippedBorder?: string | null;
+    equippedBannerUrl?: string | null;
   };
   replies?: Comment[];
   _count: {
@@ -216,16 +223,18 @@ function CommentItem({
   }
 
   return (
-    <div
+    <UserBanner
+      bannerUrl={!isReply ? comment.user.equippedBannerUrl : null}
       className={cn(
         "space-y-3 transition-colors duration-200 p-4 rounded-xl",
         isReply
           ? "ml-12 border-l-2 border-muted/30"
-          : "bg-card/50 border border-border/50",
+          : "border border-border/50", // Removed bg-card/50 as UserBanner handles background
         comment.isPinned && "bg-primary/5 border-primary/20"
       )}
+      opacity={0.3}
     >
-      <div className="flex gap-3">
+      <div className="flex gap-3 relative z-10">
         <Link href={`/dashboard/user/${comment.user.id}`}>
           <UserAvatarWithBorder
             src={comment.user.image || undefined}
@@ -236,68 +245,65 @@ function CommentItem({
           />
         </Link>
 
-        <div className="flex-1 space-y-2">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 flex-wrap">
+        <div className="flex-1 space-y-4">
+          <div className="space-y-2">
+            <div className="flex flex-col md:flex-row md:items-center gap-2 md:gap-3">
               <Link
                 href={`/dashboard/user/${comment.user.id}`}
-                className="font-semibold text-sm hover:underline hover:text-primary transition-colors"
+                className={cn(
+                  "text-sm font-black tracking-tight transition-colors truncate",
+                  !isReply && comment.user.equippedBannerUrl
+                    ? "text-white drop-shadow-md"
+                    : "hover:text-primary"
+                )}
               >
-                {comment.user.name ||
-                  comment.user.email?.split("@")[0] ||
-                  "Anonymous"}
+                {comment.user.name}
               </Link>
-              {comment.user.equippedBadges && comment.user.equippedBadges.length > 0 && (
-                <div className="flex gap-1 items-center">
-                  {comment.user.equippedBadges.map((badge, idx) => (
+              <div className="flex flex-wrap items-center gap-1.5">
+                {comment.user.equippedBadges &&
+                  comment.user.equippedBadges.length > 0 &&
+                  comment.user.equippedBadges.map((badge, idx) => (
                     <UserBadge
                       key={idx}
                       badgeUrl={badge.imageUrl}
                       badgeText={badge.badgeText || undefined}
                       badgeIcon={badge.badgeIcon || null}
-                      className="scale-75"
+                      badgeConfig={badge.badgeConfig}
+                      className={cn(idx > 0 && "hidden md:inline-flex")}
                     />
                   ))}
-                </div>
-              )}
-              {comment.user.role === "admin" && (
-                <span className="ml-2 px-1.5 py-0.5 text-[10px] font-bold text-white bg-primary rounded uppercase tracking-wider">
-                  Staff
+                <span
+                  className={cn(
+                    "text-[10px] uppercase tracking-widest font-black opacity-30",
+                    !isReply &&
+                      comment.user.equippedBannerUrl &&
+                      "text-white/70"
+                  )}
+                >
+                  {formatDistanceToNow(new Date(comment.createdAt), {
+                    addSuffix: true,
+                  })}
                 </span>
-              )}
-              {comment.isPinned && (
-                <span className="ml-2 inline-flex items-center gap-1 text-[10px] font-bold text-primary uppercase tracking-wider">
-                  <Pin className="size-3 fill-current" />
-                  Pinned
-                </span>
-              )}
-              <span className="text-[10px] text-muted-foreground uppercase tracking-tight">
-                {formatDistanceToNow(new Date(comment.createdAt), {
-                  addSuffix: true,
-                })}
-              </span>
+                {comment.isPinned && (
+                  <span className="inline-flex items-center gap-1 text-[10px] font-bold text-primary uppercase tracking-wider">
+                    <Pin className="size-3 fill-current" />
+                    Pinned
+                  </span>
+                )}
+              </div>
             </div>
 
-            {canModerate && !isReply && (
-              <Button
-                variant="ghost"
-                size="sm"
-                className={cn(
-                  "h-8 px-2 text-muted-foreground hover:text-primary",
-                  comment.isPinned && "text-primary"
-                )}
-                onClick={handleTogglePin}
-              >
-                {comment.isPinned ? (
-                  <PinOff className="size-3.5" />
-                ) : (
-                  <Pin className="size-3.5" />
-                )}
-              </Button>
-            )}
+            <p
+              className={cn(
+                "text-sm md:text-base leading-relaxed wrap-break-word",
+                !isReply && comment.user.equippedBannerUrl
+                  ? "text-white drop-shadow-sm font-medium"
+                  : "text-muted-foreground/80"
+              )}
+            >
+              {comment.content}
+            </p>
           </div>
-
-          <p className="text-sm leading-relaxed">{comment.content}</p>
 
           <div className="flex items-center gap-4">
             <div className="flex items-center border rounded-full bg-muted/30 hover:bg-muted/50 transition-colors overflow-hidden h-8">
@@ -307,7 +313,11 @@ function CommentItem({
                   "flex items-center gap-1 px-3 h-full transition-colors",
                   hasLiked
                     ? "text-primary bg-primary/10"
-                    : "text-muted-foreground"
+                    : "text-muted-foreground",
+                  !isReply &&
+                    comment.user.equippedBannerUrl &&
+                    !hasLiked &&
+                    "text-white/70 hover:text-white"
                 )}
               >
                 <ThumbsUp
@@ -324,7 +334,11 @@ function CommentItem({
                   "flex items-center gap-1 px-3 h-full transition-colors",
                   hasDisliked
                     ? "text-destructive bg-destructive/10"
-                    : "text-muted-foreground"
+                    : "text-muted-foreground",
+                  !isReply &&
+                    comment.user.equippedBannerUrl &&
+                    !hasDisliked &&
+                    "text-white/70 hover:text-white"
                 )}
               >
                 <ThumbsDown
@@ -340,7 +354,12 @@ function CommentItem({
               <Button
                 variant="ghost"
                 size="sm"
-                className="h-8 px-2 text-muted-foreground hover:text-foreground"
+                className={cn(
+                  "h-8 px-2 text-muted-foreground hover:text-foreground",
+                  !isReply &&
+                    comment.user.equippedBannerUrl &&
+                    "text-white/70 hover:text-white hover:bg-white/10"
+                )}
                 onClick={() => setShowReplyForm(!showReplyForm)}
               >
                 <Reply className="size-3.5 mr-1.5" />
@@ -354,7 +373,12 @@ function CommentItem({
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="h-8 px-2 text-muted-foreground hover:text-destructive"
+                    className={cn(
+                      "h-8 px-2 text-muted-foreground hover:text-destructive",
+                      !isReply &&
+                        comment.user.equippedBannerUrl &&
+                        "text-white/70 hover:text-destructive hover:bg-destructive/10"
+                    )}
                     disabled={isDeleting}
                   >
                     <Trash2 className="size-3.5 mr-1.5" />
@@ -388,12 +412,34 @@ function CommentItem({
                 </AlertDialogContent>
               </AlertDialog>
             )}
+
+            {canModerate && !isReply && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className={cn(
+                  "h-8 px-2 text-muted-foreground hover:text-primary",
+                  !isReply &&
+                    comment.user.equippedBannerUrl &&
+                    !comment.isPinned &&
+                    "text-white/70 hover:text-white hover:bg-white/10",
+                  comment.isPinned && "text-primary"
+                )}
+                onClick={handleTogglePin}
+              >
+                {comment.isPinned ? (
+                  <PinOff className="size-3.5" />
+                ) : (
+                  <Pin className="size-3.5" />
+                )}
+              </Button>
+            )}
           </div>
 
           {showReplyForm && (
             <form
               onSubmit={handleReply}
-              className="space-y-2 mt-4 bg-muted/20 p-3 rounded-lg border border-border/50"
+              className="space-y-2 mt-4 bg-muted/20 p-3 rounded-lg border border-border/50 relative z-20"
             >
               <Textarea
                 placeholder="Write a reply..."
@@ -424,7 +470,7 @@ function CommentItem({
         </div>
       </div>
 
-      <div className="space-y-3 mt-4">
+      <div className="space-y-3 mt-4 relative z-10">
         {comment.replies?.map((reply) => (
           <CommentItem
             key={reply.id}
@@ -437,6 +483,6 @@ function CommentItem({
           />
         ))}
       </div>
-    </div>
+    </UserBanner>
   );
 }

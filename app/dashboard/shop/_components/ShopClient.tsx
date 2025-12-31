@@ -108,17 +108,18 @@ export function ShopClient({ items, user, ownedItemIds }: ShopClientProps) {
         {/* Featured Section */}
         {featuredItems.length > 0 && (
           <motion.section
+            key="featured-section"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95 }}
             className="space-y-4"
           >
             <div className="flex items-center gap-3">
-              <div className="h-px flex-1 bg-linear-to-r from-transparent via-primary/20 to-transparent" />
-              <h3 className="text-xs font-black uppercase tracking-[0.3em] text-primary/50 whitespace-nowrap">
-                Featured Collections
+              <Sparkles className="size-5 text-primary animate-pulse" />
+              <h3 className="text-xs font-black uppercase tracking-[0.3em] text-primary/70">
+                Featured Items
               </h3>
-              <div className="h-px flex-1 bg-linear-to-r from-transparent via-primary/20 to-transparent" />
+              <div className="h-px flex-1 bg-linear-to-r from-primary/20 to-transparent" />
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 3xl:grid-cols-6 gap-6">
               {featuredItems.map((item) => {
@@ -134,16 +135,16 @@ export function ShopClient({ items, user, ownedItemIds }: ShopClientProps) {
                   <motion.div
                     key={item.id}
                     layout
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
+                    initial={{ opacity: 0, scale: 0.9 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.9 }}
                   >
                     <ShopItemCard
-                      item={item as ShopItem}
-                      isFeatured
+                      item={item}
                       isOwned={isOwned}
                       isEquipped={isEquipped}
                       userBalance={user.brainPoints}
+                      isFeatured={true}
                     />
                   </motion.div>
                 );
@@ -153,7 +154,7 @@ export function ShopClient({ items, user, ownedItemIds }: ShopClientProps) {
         )}
 
         {/* Regular Items */}
-        <motion.section layout className="space-y-4 pt-4">
+        <motion.section key="regular-section" layout className="space-y-4 pt-4">
           {regularItems.length > 0 ? (
             <>
               <div className="flex items-center gap-3">

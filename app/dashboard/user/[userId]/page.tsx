@@ -9,6 +9,7 @@ import Image from "next/image";
 import { UserAvatarWithBorder } from "@/components/cosmetics/UserAvatarWithBorder";
 import { UserBadge, type BadgeConfig } from "@/components/cosmetics/UserBadge";
 import { UserBanner } from "@/components/cosmetics/UserBanner";
+import { cn } from "@/lib/utils";
 
 export default async function UserProfilePage({
   params,
@@ -51,80 +52,89 @@ export default async function UserProfilePage({
       {/* Header Profile Section */}
       <UserBanner
         bannerUrl={equippedBanner?.imageUrl || null}
-        className="bg-card p-6 md:p-10 rounded-2xl md:rounded-3xl border shadow-sm relative overflow-hidden"
+        className="rounded-3xl border border-primary/10 shadow-xl overflow-hidden min-h-[300px] flex items-center"
+        opacity={0.7}
       >
-        <div className="absolute top-0 right-0 w-32 h-32 bg-primary/5 rounded-full -mr-16 -mt-16" />
-        <div className="absolute bottom-0 left-0 w-24 h-24 bg-primary/5 rounded-full -ml-12 -mb-12" />
-        <div className="flex flex-col md:flex-row gap-6 md:gap-8 items-center md:items-center relative z-10">
-          <UserAvatarWithBorder
-            src={user.image || ""}
-            alt={user.name}
-            borderUrl={equippedBorder?.imageUrl || null}
-            className="size-32 md:size-40 border-4 md:border-8 border-primary/5 shadow-xl shrink-0"
-            fallback={user.name.charAt(0)}
-          />
+        <div className="w-full p-6 md:p-12">
+          <div className="flex flex-col md:flex-row gap-8 md:gap-10 items-center md:items-center relative z-10">
+            <UserAvatarWithBorder
+              src={user.image || ""}
+              alt={user.name || "User"}
+              borderUrl={equippedBorder?.imageUrl || null}
+              className="size-36 md:size-48 border-4 md:border-8 border-white/10 shadow-2xl shrink-0"
+              fallback={user.name?.charAt(0) || "U"}
+            />
 
-          <div className="flex-1 space-y-6 text-center md:text-left">
-            <div className="space-y-2">
-              <div className="flex flex-col md:flex-row md:items-center gap-3 flex-wrap">
-                <h1 className="text-3xl md:text-5xl font-black tracking-tight mb-2 md:mb-0">
-                  {user.name}
-                </h1>
-                <div className="flex flex-wrap items-center justify-center md:justify-start gap-2 w-full md:w-auto">
-                  <ProfileBadges
-                    isAdmin={isAdmin}
-                    isTutor={isTutor}
-                    isCreator={isCreator}
-                    className="flex-wrap"
-                  />
-                  {equippedBadges && equippedBadges.length > 0 && (
-                    <div className="flex flex-wrap items-center gap-2">
-                      {equippedBadges.map((badge) => (
-                        <UserBadge
-                          key={badge.id}
-                          badgeUrl={badge.imageUrl}
-                          badgeText={badge.badgeText || undefined}
-                          badgeIcon={badge.badgeIcon || null}
-                          badgeConfig={
-                            (badge.badgeConfig as unknown as BadgeConfig) ||
-                            undefined
-                          }
-                        />
-                      ))}
-                    </div>
-                  )}
+            <div className="flex-1 space-y-6 text-center md:text-left">
+              <div className="space-y-4">
+                <div className="flex flex-col md:flex-row md:items-center gap-4 flex-wrap">
+                  <h1
+                    className={cn(
+                      "text-4xl md:text-6xl font-black tracking-tight drop-shadow-lg",
+                      equippedBanner ? "text-white" : "text-foreground"
+                    )}
+                  >
+                    {user.name}
+                  </h1>
+                  <div className="flex flex-wrap items-center justify-center md:justify-start gap-2 w-full md:w-auto">
+                    <ProfileBadges
+                      isAdmin={isAdmin}
+                      isTutor={isTutor}
+                      isCreator={isCreator}
+                      className="flex-wrap"
+                    />
+                    {equippedBadges && equippedBadges.length > 0 && (
+                      <div className="flex flex-wrap items-center gap-2">
+                        {equippedBadges.map((badge) => (
+                          <UserBadge
+                            key={badge.id}
+                            badgeUrl={badge.imageUrl}
+                            badgeText={badge.badgeText || undefined}
+                            badgeIcon={badge.badgeIcon || null}
+                            badgeConfig={
+                              (badge.badgeConfig as unknown as BadgeConfig) ||
+                              undefined
+                            }
+                          />
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 </div>
+
+                {user.bio && (
+                  <p
+                    className={cn(
+                      "text-lg md:text-xl font-medium max-w-2xl leading-relaxed drop-shadow-md",
+                      equippedBanner
+                        ? "text-white/90 italic"
+                        : "text-muted-foreground italic"
+                    )}
+                  >
+                    &quot;{user.bio}&quot;
+                  </p>
+                )}
               </div>
-            </div>
 
-            {user.bio ? (
-              <p className="text-muted-foreground text-lg max-w-2xl leading-relaxed italic">
-                &quot;{user.bio}&quot;
-              </p>
-            ) : (
-              <p className="text-muted-foreground italic opacity-50">
-                No bio provided yet.
-              </p>
-            )}
+              <div className="flex flex-wrap gap-4 pt-4 justify-center md:justify-start">
+                {isTutor && (
+                  <Link
+                    href={`/tutoring/${tutor!.id}`}
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-full h-10 bg-primary text-primary-foreground text-sm font-bold hover:opacity-90 transition-opacity shadow-lg shadow-primary/20"
+                  >
+                    <IconCertificate className="size-4" />
+                    View Tutoring Profile
+                  </Link>
+                )}
 
-            <div className="flex flex-wrap gap-4 pt-4 justify-center md:justify-start">
-              {isTutor && (
-                <Link
-                  href={`/tutoring/${tutor!.id}`}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-full h-10 bg-primary text-primary-foreground text-sm font-bold hover:opacity-90 transition-opacity shadow-lg shadow-primary/20"
-                >
-                  <IconCertificate className="size-4" />
-                  View Tutoring Profile
-                </Link>
-              )}
-
-              {!isOwnProfile && (
-                <ProfileFriendButtons
-                  targetUserId={userId}
-                  targetUserName={user.name}
-                  friendshipStatus={friendshipStatus}
-                />
-              )}
+                {!isOwnProfile && (
+                  <ProfileFriendButtons
+                    targetUserId={userId}
+                    targetUserName={user.name}
+                    friendshipStatus={friendshipStatus}
+                  />
+                )}
+              </div>
             </div>
           </div>
         </div>

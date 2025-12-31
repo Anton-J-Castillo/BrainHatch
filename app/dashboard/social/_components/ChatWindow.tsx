@@ -130,22 +130,22 @@ export function ChatWindow({
     const messageContent = content;
     setContent("");
 
-    const optimisticMsg: Message = {
-      id: Math.random().toString(),
-      content: messageContent,
-      createdAt: new Date(),
-      senderId: currentUser.id,
-      sender: {
-        id: currentUser.id,
-        name: currentUser.name,
-        image: currentUser.image,
-      },
-    };
-
-    addOptimisticMessage(optimisticMsg);
-    sendAudioRef.current?.play().catch(() => {});
-
     startTransition(async () => {
+      const optimisticMsg: Message = {
+        id: Math.random().toString(),
+        content: messageContent,
+        createdAt: new Date(),
+        senderId: currentUser.id,
+        sender: {
+          id: currentUser.id,
+          name: currentUser.name,
+          image: currentUser.image,
+        },
+      };
+
+      addOptimisticMessage(optimisticMsg);
+      sendAudioRef.current?.play().catch(() => {});
+
       const res = await sendMessage(initialConversation.id, messageContent);
       if (!res.success) {
         // Error handling
@@ -176,7 +176,7 @@ export function ChatWindow({
             <Avatar className="size-10 border-2 border-primary/20">
               <AvatarImage src={image || otherMember?.user.image || ""} />
               <AvatarFallback>
-                {(title || otherMember?.user.name)?.charAt(0)}
+                {(title || otherMember?.user.name)?.charAt(0) || "U"}
               </AvatarFallback>
             </Avatar>
             <div>
@@ -193,6 +193,7 @@ export function ChatWindow({
           </Link>
         ) : (
           <div className="flex items-center gap-4">
+            {/* Note: Group chat avatar logic might differ, keeping simple for now but using AvatarWithBorder if possible */}
             <Avatar className="size-10 border-2 border-primary/20">
               <AvatarImage src={image || otherMember?.user.image || ""} />
               <AvatarFallback>
@@ -230,38 +231,33 @@ export function ChatWindow({
             <div
               key={msg.id}
               className={cn(
-                "flex flex-col max-w-[80%] space-y-1 transition-all animate-in fade-in slide-in-from-bottom-2",
+                "flex flex-col max-w-[75%] transition-all animate-in fade-in slide-in-from-bottom-2",
                 isMe ? "ml-auto items-end" : "mr-auto items-start"
               )}
             >
-              {/* Name for group chats */}
-              {isGroupChat && !isMe && (
-                <Link
-                  href={`/dashboard/user/${msg.senderId}`}
-                  className="text-[10px] font-bold text-muted-foreground ml-1 mb-1 block hover:underline hover:text-primary transition-colors"
-                >
-                  {msg.sender.name}
-                </Link>
-              )}
               <div
                 className={cn(
-                  "px-4 py-2 rounded-2xl text-sm max-w-sm wrap-break-word",
+                  "px-4 py-2 rounded-2xl text-sm wrap-break-word",
                   isMe
-                    ? "bg-primary text-primary-foreground rounded-tr-none"
-                    : "bg-muted rounded-tl-none border shadow-sm"
+                    ? "bg-primary text-primary-foreground rounded-tr-none shadow-sm"
+                    : "bg-muted text-foreground rounded-tl-none border shadow-sm"
                 )}
               >
                 {msg.content}
               </div>
-              <div className="flex items-center gap-1.5 px-1">
-                <span className="text-[10px] text-muted-foreground font-medium uppercase">
+              <div className={cn("flex items-center gap-1.5 px-1 mt-1")}>
+                <span
+                  className={cn(
+                    "text-[10px] font-medium uppercase text-muted-foreground"
+                  )}
+                >
                   {new Date(msg.createdAt).toLocaleTimeString([], {
                     hour: "2-digit",
                     minute: "2-digit",
                   })}
                 </span>
                 {isMe && (
-                  <span className="text-primary">
+                  <span className={cn("text-primary")}>
                     {isRead ? (
                       <IconChecks className="size-3.5" title="Read" />
                     ) : (

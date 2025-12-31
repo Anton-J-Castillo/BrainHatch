@@ -168,7 +168,11 @@ export async function getSocialData() {
         members: {
           include: {
             user: {
-              select: { id: true, name: true, image: true },
+              select: {
+                id: true,
+                name: true,
+                image: true,
+              },
             },
           },
         },
@@ -326,7 +330,11 @@ export async function getConversation(chatId: string) {
         members: {
           include: {
             user: {
-              select: { id: true, name: true, image: true },
+              select: {
+                id: true,
+                name: true,
+                image: true,
+              },
             },
           },
         },
@@ -334,7 +342,11 @@ export async function getConversation(chatId: string) {
           orderBy: { createdAt: "asc" },
           include: {
             sender: {
-              select: { id: true, name: true, image: true },
+              select: {
+                id: true,
+                name: true,
+                image: true,
+              },
             },
           },
         },
