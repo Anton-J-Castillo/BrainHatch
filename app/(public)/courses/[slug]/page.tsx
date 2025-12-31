@@ -183,7 +183,9 @@ export default async function SlugPage({ params }: { params: Params }) {
                 <h2 className="text-3xl font-semibold tracking-tight">
                   Course Description
                 </h2>
-                <RenderDescription json={JSON.parse(course.description)} />
+                <div className="max-h-[500px] overflow-y-auto pr-4 scrollbar-thin scrollbar-thumb-muted">
+                  <RenderDescription json={JSON.parse(course.description)} />
+                </div>
               </TabsContent>
 
               <TabsContent value="reviews">

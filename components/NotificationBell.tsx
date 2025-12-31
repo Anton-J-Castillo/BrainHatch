@@ -90,10 +90,7 @@ export function NotificationBell({ userId }: { userId: string }) {
     };
 
     eventSource.onerror = (error) => {
-      console.error("SSE Connection Error", error);
-      toast.error(
-        "Real-time notifications disconnected. Falling back to polling."
-      );
+      console.warn("SSE Connection Error, falling back to polling", error);
       eventSource.close();
       // Fallback: poll if SSE fails
       const interval = setInterval(fetchNotifications, 60000);
