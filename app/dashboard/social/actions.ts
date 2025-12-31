@@ -172,6 +172,20 @@ export async function getSocialData() {
                 id: true,
                 name: true,
                 image: true,
+                equippedBannerId: true,
+                equippedBorderId: true,
+                equippedBadgeIds: true,
+                inventory: {
+                  select: {
+                    item: {
+                      select: {
+                        id: true,
+                        type: true,
+                        imageUrl: true,
+                      },
+                    },
+                  },
+                },
               },
             },
           },

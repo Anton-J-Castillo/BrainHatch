@@ -82,6 +82,16 @@ interface Conversation {
       id: string;
       name: string | null;
       image: string | null;
+      equippedBannerId?: string | null;
+      equippedBorderId?: string | null;
+      equippedBadgeIds?: string[];
+      inventory?: {
+        item: {
+          id: string;
+          imageUrl: string;
+          type: string;
+        };
+      }[];
     };
   }[];
   messages: {

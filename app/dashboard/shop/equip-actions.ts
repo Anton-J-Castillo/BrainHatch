@@ -49,6 +49,11 @@ export async function equipItem(
         return { error: "Maximum 5 badges can be equipped at once" };
       }
 
+      await prisma.userInventory.update({
+        where: { id: ownership.id },
+        data: { equipped: true },
+      });
+
       await prisma.user.update({
         where: { id: session.user.id },
         data: {
@@ -61,6 +66,21 @@ export async function equipItem(
         itemType === "BANNER"
           ? { equippedBannerId: itemId }
           : { equippedBorderId: itemId };
+
+      // Reset existing items of same type in inventory
+      await prisma.userInventory.updateMany({
+        where: {
+          userId: session.user.id,
+          item: { type: itemType },
+        },
+        data: { equipped: false },
+      });
+
+      // Set new item as equipped in inventory
+      await prisma.userInventory.update({
+        where: { id: ownership.id },
+        data: { equipped: true },
+      });
 
       await prisma.user.update({
         where: { id: session.user.id },
@@ -99,6 +119,14 @@ export async function unequipItem(
       const currentBadges = user?.equippedBadgeIds || [];
       const updatedBadges = currentBadges.filter((id) => id !== itemId);
 
+      await prisma.userInventory.updateMany({
+        where: {
+          userId: session.user.id,
+          itemId: itemId,
+        },
+        data: { equipped: false },
+      });
+
       await prisma.user.update({
         where: { id: session.user.id },
         data: {
@@ -113,6 +141,14 @@ export async function unequipItem(
           : itemType === "BORDER"
           ? { equippedBorderId: null }
           : {};
+
+      await prisma.userInventory.updateMany({
+        where: {
+          userId: session.user.id,
+          item: { type: itemType },
+        },
+        data: { equipped: false },
+      });
 
       await prisma.user.update({
         where: { id: session.user.id },

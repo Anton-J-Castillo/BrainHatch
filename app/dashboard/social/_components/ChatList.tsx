@@ -1,6 +1,6 @@
 "use client";
 
-import { Card, CardContent } from "@/components/ui/card";
+import { CardContent } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   IconMessage,
@@ -23,6 +23,7 @@ import { getOrCreateConversation } from "../actions";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
+import { UserBanner } from "@/components/cosmetics/UserBanner";
 
 interface Friend {
   id: string;
@@ -51,6 +52,16 @@ interface Conversation {
       id: string;
       name: string | null;
       image: string | null;
+      equippedBannerId?: string | null;
+      equippedBorderId?: string | null;
+      equippedBadgeIds?: string[];
+      inventory?: {
+        item: {
+          id: string;
+          imageUrl: string;
+          type: string;
+        };
+      }[];
     };
   }[];
   messages: {
@@ -178,10 +189,18 @@ export function ChatList({
           )?.user;
           const lastMessage = conv.messages[0];
 
+          // Extract banner from participant's inventory using the equippedBannerId
+          const bannerUrl =
+            !conv.isGroup && participant?.equippedBannerId
+              ? participant.inventory?.find(
+                  (i) => i.item.id === participant.equippedBannerId
+                )?.item.imageUrl || null
+              : null;
+
           return (
-            <Card
+            <div
               key={conv.id}
-              className="hover:bg-muted/50 cursor-pointer transition-colors relative group"
+              className="cursor-pointer transition-all duration-300 hover:scale-[1.02] active:scale-[0.98] w-full"
               onClick={() => {
                 if (
                   conv.isGroup &&
@@ -197,70 +216,88 @@ export function ChatList({
                 }
               }}
             >
-              <CardContent className="p-4 flex items-center gap-4">
-                <div className="relative">
-                  <Avatar className="size-12 border-2 border-primary/10 transition-transform group-hover:scale-105">
-                    <AvatarImage
-                      src={
-                        (conv.isGroup
-                          ? conv.image || conv.studyGroup?.image
-                          : participant?.image) || ""
-                      }
-                    />
-                    <AvatarFallback>
-                      {(conv.isGroup
-                        ? conv.name || conv.studyGroup?.name
-                        : participant?.name || "U"
-                      )?.charAt(0)}
-                    </AvatarFallback>
-                  </Avatar>
-                  {conv.hasUnread && (
-                    <div className="absolute -top-0.5 -right-0.5 size-3.5 bg-red-500 border-2 border-background rounded-full animate-bounce shadow-sm" />
-                  )}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center justify-between mb-1">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <h3
+              <UserBanner
+                bannerUrl={bannerUrl}
+                opacity={0.9}
+                className={cn(
+                  "rounded-2xl border transition-all duration-300 group overflow-hidden min-h-[110px] flex flex-col justify-center",
+                  bannerUrl
+                    ? "border-primary/30 shadow-lg shadow-primary/10"
+                    : "border-border bg-card shadow-sm hover:bg-muted/50"
+                )}
+              >
+                <CardContent className="p-5 flex items-center gap-5 relative z-10 w-full">
+                  <div className="relative">
+                    <Avatar className="size-14 border-2 border-primary/10 transition-transform group-hover:scale-110">
+                      <AvatarImage
+                        src={
+                          (conv.isGroup
+                            ? conv.image || conv.studyGroup?.image
+                            : participant?.image) || ""
+                        }
+                      />
+                      <AvatarFallback>
+                        {(conv.isGroup
+                          ? conv.name || conv.studyGroup?.name
+                          : participant?.name || "U"
+                        )?.charAt(0)}
+                      </AvatarFallback>
+                    </Avatar>
+                    {conv.hasUnread && (
+                      <div className="absolute -top-0.5 -right-0.5 size-3.5 bg-red-500 border-2 border-background rounded-full animate-bounce shadow-sm" />
+                    )}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between mb-1">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <h3
+                          className={cn(
+                            "font-semibold truncate",
+                            conv.hasUnread
+                              ? "text-foreground"
+                              : "text-muted-foreground",
+                            bannerUrl && "text-white drop-shadow-md"
+                          )}
+                        >
+                          {conv.isGroup
+                            ? conv.name || conv.studyGroup?.name || "Group Chat"
+                            : participant?.name || "Unknown User"}
+                        </h3>
+                        {conv.isGroup && (
+                          <span className="shrink-0 px-1.5 py-0.5 rounded-full bg-primary/10 text-primary text-[10px] font-bold uppercase tracking-wider border border-primary/20">
+                            Group
+                          </span>
+                        )}
+                      </div>
+                      <span
                         className={cn(
-                          "font-semibold truncate",
-                          conv.hasUnread
-                            ? "text-foreground"
-                            : "text-muted-foreground"
+                          "text-[10px] uppercase font-semibold tracking-wider",
+                          bannerUrl ? "text-white/80" : "text-muted-foreground"
                         )}
                       >
-                        {conv.isGroup
-                          ? conv.name || conv.studyGroup?.name || "Group Chat"
-                          : participant?.name || "Unknown User"}
-                      </h3>
-                      {conv.isGroup && (
-                        <span className="shrink-0 px-1.5 py-0.5 rounded-full bg-primary/10 text-primary text-[10px] font-bold uppercase tracking-wider border border-primary/20">
-                          Group
-                        </span>
-                      )}
+                        {lastMessage
+                          ? new Date(lastMessage.createdAt).toLocaleTimeString(
+                              [],
+                              { hour: "2-digit", minute: "2-digit" }
+                            )
+                          : "Just now"}
+                      </span>
                     </div>
-                    <span className="text-[10px] text-muted-foreground uppercase font-semibold tracking-wider">
-                      {lastMessage
-                        ? new Date(lastMessage.createdAt).toLocaleTimeString(
-                            [],
-                            { hour: "2-digit", minute: "2-digit" }
-                          )
-                        : "Just now"}
-                    </span>
+                    <p
+                      className={cn(
+                        "text-sm truncate font-medium",
+                        conv.hasUnread
+                          ? "text-foreground"
+                          : "text-muted-foreground/70",
+                        bannerUrl && "text-white/90"
+                      )}
+                    >
+                      {lastMessage ? lastMessage.content : "No messages yet"}
+                    </p>
                   </div>
-                  <p
-                    className={cn(
-                      "text-sm truncate font-medium",
-                      conv.hasUnread
-                        ? "text-foreground"
-                        : "text-muted-foreground/70"
-                    )}
-                  >
-                    {lastMessage ? lastMessage.content : "No messages yet"}
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
+                </CardContent>
+              </UserBanner>
+            </div>
           );
         })}
 

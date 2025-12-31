@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+export const revalidate = 60;
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ShopItemForm } from "./_components/ShopItemForm";
 import { ShopItemRow } from "./_components/ShopItemRow";

@@ -249,10 +249,10 @@ export default async function Home() {
                   <div>
                     <p className="font-medium">Email</p>
                     <a
-                      href="mailto:brainhatchofficial@gmail.com"
+                      href="mailto:antonjaredcastillo@gmail.com"
                       className="text-muted-foreground hover:text-primary transition-colors"
                     >
-                      brainhatchofficial@gmail.com
+                      antonjaredcastillo@gmail.com
                     </a>
                   </div>
                 </div>

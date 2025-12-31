@@ -49,7 +49,6 @@ async function LessonContentLoader({
     ...comment,
     user: {
       ...comment.user,
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       equippedBadges:
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         comment.user.equippedBadges?.map((badge: any) => ({
