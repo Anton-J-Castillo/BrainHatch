@@ -43,6 +43,25 @@ async function LessonContentLoader({
     ? data.Chapter.Course.userId === session.user.id
     : false;
 
+  // Map comments to fix type compatibility (null -> undefined for badgeConfig)
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const mapComment = (comment: any): any => ({
+    ...comment,
+    user: {
+      ...comment.user,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      equippedBadges:
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        comment.user.equippedBadges?.map((badge: any) => ({
+          ...badge,
+          badgeConfig: badge.badgeConfig ?? undefined,
+        })) ?? [],
+    },
+    replies: comment.replies?.map(mapComment) ?? [],
+  });
+
+  const mappedComments = comments.map(mapComment);
+
   return (
     <CourseContent
       data={data}
@@ -50,7 +69,7 @@ async function LessonContentLoader({
         session ? (
           <CommentSection
             lessonId={lessonId}
-            comments={comments}
+            comments={mappedComments}
             currentUserId={session.user.id}
             isAdmin={isAdmin}
             isCreator={isCreator}
