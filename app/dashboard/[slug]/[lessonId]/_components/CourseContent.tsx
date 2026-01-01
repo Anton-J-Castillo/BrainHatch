@@ -20,7 +20,11 @@ import {
   useRef,
   useCallback,
 } from "react";
-import { markLessonComplete, unmarkLessonComplete } from "../actions";
+import {
+  markLessonComplete,
+  unmarkLessonComplete,
+  saveVideoProgress,
+} from "../actions";
 import { toast } from "sonner";
 import { useConfetti } from "@/hooks/use-confetti";
 import { QuizTaker } from "./QuizTaker";
@@ -70,6 +74,12 @@ export function CourseContent({ data, comments }: iAppProps) {
     Record<string, boolean>
   >((data.lessonProgress[0]?.videoProgress as Record<string, boolean>) || {});
   const lastTimeRef = useRef(0);
+
+  // Track video durations and current progress for real-time percentage
+  const [videoDurations, setVideoDurations] = useState<Record<string, number>>(
+    {}
+  );
+  const [currentVideoProgress, setCurrentVideoProgress] = useState(0); // 0-100 for current video
 
   // Calculate reading requirements
   const characterCount = useMemo(() => {
@@ -206,6 +216,8 @@ export function CourseContent({ data, comments }: iAppProps) {
 
   useEffect(() => {
     lastTimeRef.current = 0;
+    // eslint-disable-next-line
+    setCurrentVideoProgress(0); // Reset progress when switching videos
   }, [activeVideoIndex]);
 
   const allVideos = useMemo(() => {
@@ -271,23 +283,64 @@ export function CourseContent({ data, comments }: iAppProps) {
     if (data.type !== "VIDEO") return 0;
     const totalVideos = allVideos.length;
     if (totalVideos === 0) return 0;
-    const watchedCount = allVideos.filter(
+
+    // Calculate progress: completed videos + current video progress
+    const completedCount = allVideos.filter(
       (v) => videoWatchedStatus[v.id]
     ).length;
-    return Math.round((watchedCount / totalVideos) * 100);
-  }, [data.type, allVideos, videoWatchedStatus]);
 
-  const onTimeUpdate = useCallback((time: number) => {
-    setCurrentTime(time);
-  }, []);
+    // If currently watching a video, add its partial progress
+    let currentProgress = 0;
+    if (activeVideo && !videoWatchedStatus[activeVideo.id]) {
+      currentProgress = currentVideoProgress / 100; // Convert to 0-1 range
+    }
+
+    const totalProgress = completedCount + currentProgress;
+    return Math.round((totalProgress / totalVideos) * 100);
+  }, [
+    data.type,
+    allVideos,
+    videoWatchedStatus,
+    activeVideo,
+    currentVideoProgress,
+  ]);
+
+  const onTimeUpdate = useCallback(
+    (time: number, duration?: number) => {
+      setCurrentTime(time);
+
+      // Update current video progress percentage using passed duration
+      if (activeVideo && duration && duration > 0) {
+        // Store duration for this video
+        setVideoDurations((prev) => {
+          if (prev[activeVideo.id] !== duration) {
+            return { ...prev, [activeVideo.id]: duration };
+          }
+          return prev;
+        });
+
+        const progress = (time / duration) * 100;
+        setCurrentVideoProgress(Math.min(100, progress));
+      }
+    },
+    [activeVideo]
+  );
 
   const handleVideoEnded = useCallback(() => {
-    setVideoWatchedStatus((prev) => ({
-      ...prev,
+    if (!activeVideo) return;
+
+    const updated = {
+      ...videoWatchedStatus,
       [activeVideo.id]: true,
-    }));
+    };
+
+    setVideoWatchedStatus(updated);
+
+    // Auto-save progress after state update (not during)
+    saveVideoProgress(data.id, updated).catch(console.error);
+
     toast.success(`Watched ${activeVideo.title}`);
-  }, [activeVideo.id, activeVideo.title]);
+  }, [activeVideo, data.id, videoWatchedStatus]);
 
   const handleToggleBookmark = async () => {
     startTransition(async () => {
@@ -326,7 +379,7 @@ export function CourseContent({ data, comments }: iAppProps) {
       }
 
       if (result.status === "success") {
-        toast.success(result.message);
+        // Don't show toast here - notification system handles it
         triggerConfetti();
       } else if (result.status === "error") {
         toast.error(result.message);

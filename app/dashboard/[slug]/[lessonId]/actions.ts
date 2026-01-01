@@ -198,6 +198,44 @@ export async function markLessonComplete(
   }
 }
 
+export async function saveVideoProgress(
+  lessonId: string,
+  videoWatchedStatus: Record<string, boolean>
+): Promise<ApiResponse> {
+  const session = await requireUser();
+
+  try {
+    await prisma.lessonProgress.upsert({
+      where: {
+        userId_lessonId: {
+          userId: session.id,
+          lessonId: lessonId,
+        },
+      },
+      update: {
+        videoProgress: videoWatchedStatus,
+      },
+      create: {
+        lessonId: lessonId,
+        userId: session.id,
+        completed: false,
+        videoProgress: videoWatchedStatus,
+      },
+    });
+
+    return {
+      status: "success",
+      message: "Progress saved",
+    };
+  } catch (error) {
+    console.error("Save video progress error:", error);
+    return {
+      status: "error",
+      message: "Failed to save progress",
+    };
+  }
+}
+
 export async function unmarkLessonComplete(
   lessonId: string,
   slug: string

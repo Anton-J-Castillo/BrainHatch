@@ -24,7 +24,7 @@ interface VideoPlayerProps {
   videoUrl?: string; // This is the YouTube URL
   videoSource: "UPLOAD" | "YOUTUBE";
   title: string;
-  onTimeUpdate: (time: number) => void;
+  onTimeUpdate: (time: number, duration?: number) => void;
   onEnded: () => void;
   videoRef: React.RefObject<HTMLVideoElement | null>;
   lastTimeRef: React.RefObject<number>;
@@ -55,6 +55,7 @@ export function VideoPlayer({
   const controlsTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const youtubePlayerRef = useRef<any>(null);
   const isYoutubeReady = useRef(false);
+  const lastToastTimeRef = useRef(0); // Track last toast to debounce
 
   const constructedVideoUrl = useConstructUrl(videoKey || "");
   const thumbnailUrl = useConstructUrl(thumbnailKey || "");
@@ -102,10 +103,13 @@ export function VideoPlayer({
               autoplay: 0,
               controls: 0, // Disable native controls
               disablekb: 1, // Disable keyboard controls
-              modestbranding: 1,
-              rel: 0,
+              modestbranding: 1, // Minimize YouTube branding
+              rel: 0, // Don't show related videos
               enablejsapi: 1,
               origin: window.location.origin,
+              iv_load_policy: 3, // Hide video annotations
+              fs: 0, // Hide fullscreen button
+              cc_load_policy: 0, // Hide closed captions by default
             },
             events: {
               onStateChange: (event: any) => {
@@ -146,9 +150,39 @@ export function VideoPlayer({
       ) {
         try {
           const time = youtubePlayerRef.current.getCurrentTime();
-          // Use ref current value
-          if (onTimeUpdateRef.current) onTimeUpdateRef.current(time);
+          const duration = youtubePlayerRef.current.getDuration();
+          // Use ref current value and pass duration
+          if (onTimeUpdateRef.current) onTimeUpdateRef.current(time, duration);
           setCurrentTime(time);
+
+          // CRITICAL FIX: Update lastTimeRef so anti-skip works for YouTube
+          if (
+            lastTimeRef.current !== undefined &&
+            lastTimeRef.current !== null
+          ) {
+            // Track the maximum time watched (not current time)
+            // This prevents false positives from buffering/seeking
+            const currentMax = lastTimeRef.current || 0;
+
+            // Only update if we're progressing forward naturally
+            // Allow small jumps (buffering) but catch big skips
+            if (time > currentMax) {
+              // Natural progression - update max watched time
+              lastTimeRef.current = time;
+            } else if (!isCompleted && time > currentMax + 10) {
+              // Big skip detected (more than 10 seconds ahead of max watched)
+              // Debounce toast AND revert to prevent spam (only once per 3 seconds)
+              const now = Date.now();
+              if (now - lastToastTimeRef.current > 3000) {
+                toast.error(
+                  "Don't skip ahead! Watch the video to earn BrainPoints."
+                );
+                lastToastTimeRef.current = now;
+                youtubePlayerRef.current.seekTo(currentMax, true);
+              }
+            }
+          }
+
           const dur = youtubePlayerRef.current.getDuration();
           setDuration(dur);
         } catch {
@@ -174,7 +208,8 @@ export function VideoPlayer({
         }
       }
     };
-  }, [videoSource, videoUrl]); // Removed onTimeUpdate and onEnded from dependencies
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [videoSource, videoUrl]); // isCompleted and lastTimeRef are accessed via refs
 
   // --- Unified Controls Logic ---
   const togglePlay = useCallback(() => {

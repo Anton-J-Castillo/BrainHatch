@@ -8,7 +8,7 @@ import {
   IconSearch,
   IconLoader2,
 } from "@tabler/icons-react";
-import { useState, useTransition } from "react";
+import { useState, useTransition, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -95,7 +95,13 @@ export function ChatList({
   const [searchQuery, setSearchQuery] = useState("");
   const [open, setOpen] = useState(false);
   const [loadingId, setLoadingId] = useState<string | null>(null);
+  const [isMounted, setIsMounted] = useState(false);
   const router = useRouter();
+
+  useEffect(() => {
+    // eslint-disable-next-line
+    setIsMounted(true);
+  }, []);
 
   const filteredFriends = friends.filter((f) =>
     f.friend.name?.toLowerCase().includes(searchQuery.toLowerCase())
@@ -149,20 +155,29 @@ export function ChatList({
                 >
                   <div className="flex items-center gap-3">
                     <Avatar className="size-10">
-                      <AvatarImage src={f.friend.image || ""} />
+                      <AvatarImage src={f.friend?.image || ""} />
                       <AvatarFallback>
-                        {f.friend.name?.charAt(0)}
+                        {f.friend?.name?.charAt(0) || "?"}
                       </AvatarFallback>
                     </Avatar>
-                    <span className="font-medium">{f.friend.name}</span>
+                    <span className="font-medium">
+                      {f.friend?.name || "Unknown"}
+                    </span>
                   </div>
                   <Button
                     size="sm"
                     variant="ghost"
-                    onClick={() => handleStartChat(f.friend.id)}
-                    disabled={isPending && loadingId === f.friend.id}
+                    onClick={() => {
+                      if (f.friend?.id) {
+                        handleStartChat(f.friend.id);
+                      }
+                    }}
+                    disabled={
+                      isPending ||
+                      (f.friend?.id ? loadingId === f.friend.id : false)
+                    }
                   >
-                    {loadingId === f.friend.id ? (
+                    {f.friend?.id && loadingId === f.friend.id ? (
                       <IconLoader2 className="size-4 animate-spin" />
                     ) : (
                       <IconMessage className="size-4" />
@@ -275,12 +290,12 @@ export function ChatList({
                           bannerUrl ? "text-white/80" : "text-muted-foreground"
                         )}
                       >
-                        {lastMessage
+                        {isMounted && lastMessage
                           ? new Date(lastMessage.createdAt).toLocaleTimeString(
                               [],
                               { hour: "2-digit", minute: "2-digit" }
                             )
-                          : "Just now"}
+                          : ""}
                       </span>
                     </div>
                     <p
