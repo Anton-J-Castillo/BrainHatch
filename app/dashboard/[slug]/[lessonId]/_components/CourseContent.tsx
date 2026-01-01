@@ -368,7 +368,7 @@ export function CourseContent({ data, comments }: iAppProps) {
       }
 
       if (result.status === "success") {
-        // Don't show toast here - notification system handles it
+        // Success message handled by NotificationBell via SSE
         triggerConfetti();
       } else if (result.status === "error") {
         toast.error(result.message);
@@ -667,9 +667,12 @@ export function CourseContent({ data, comments }: iAppProps) {
                             onComplete={onSubmit}
                             onUncomplete={handleUnmark}
                             isCompleted={data.lessonProgress.length > 0}
-                            initialScore={
-                              data.lessonProgress[0]?.score ?? undefined
-                            }
+                            initialScore={(() => {
+                              const score = data.lessonProgress[0]?.score;
+                              if (score == null) return undefined;
+                              const qCount = data.quiz?.questions.length || 0;
+                              return Math.round((score / 100) * qCount);
+                            })()}
                           />
                         )}
                         {data.type === "VIDEO" && (
@@ -812,7 +815,12 @@ export function CourseContent({ data, comments }: iAppProps) {
                       onComplete={onSubmit}
                       onUncomplete={handleUnmark}
                       isCompleted={data.lessonProgress.length > 0}
-                      initialScore={data.lessonProgress[0]?.score ?? undefined}
+                      initialScore={(() => {
+                        const score = data.lessonProgress[0]?.score;
+                        if (score == null) return undefined;
+                        const qCount = data.quiz?.questions.length || 0;
+                        return Math.round((score / 100) * qCount);
+                      })()}
                     />
                   </div>
                 ) : (

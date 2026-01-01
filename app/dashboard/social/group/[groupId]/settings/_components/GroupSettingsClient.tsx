@@ -2,7 +2,7 @@
 
 import { RolesTab } from "./RolesTab";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Card,
@@ -34,9 +34,19 @@ import {
   IconPlus,
   IconUserPlus,
   IconSearch,
+  IconExternalLink,
 } from "@tabler/icons-react";
 import { toast } from "sonner";
-import { format } from "date-fns";
+import {
+  format,
+  isToday,
+  isThisWeek,
+  addMinutes,
+  isAfter,
+  getDay,
+  addWeeks,
+  set,
+} from "date-fns";
 import {
   Dialog,
   DialogContent,
@@ -69,7 +79,9 @@ import { useRouter } from "next/navigation";
 interface GroupEvent {
   title: string;
   date: string;
+  duration: number; // in minutes
   description: string;
+  link?: string;
   isRecurring?: boolean;
 }
 
@@ -144,10 +156,48 @@ export default function GroupSettingsClient({
     group.resources || []
   );
 
+  const [currentTime, setCurrentTime] = useState(new Date());
+
+  useEffect(() => {
+    const interval = setInterval(() => setCurrentTime(new Date()), 10000); // 10s for responsiveness
+    return () => clearInterval(interval);
+  }, []);
+
+  // Helper to get the correct occurrence date for an event (today or next week)
+  const getOccurrenceDate = (event: GroupEvent) => {
+    const eventDate = new Date(event.date);
+    if (!event.isRecurring) return eventDate;
+
+    // Create a date for this week with the same day/time
+    const [h, m] = format(eventDate, "HH:mm").split(":").map(Number);
+    const occurrence = set(new Date(currentTime), {
+      hours: h,
+      minutes: m,
+      seconds: 0,
+      milliseconds: 0,
+    });
+
+    // Adjust to match the correct day of the week
+    const currentDay = getDay(currentTime);
+    const targetDay = getDay(eventDate);
+    const dayDiff = targetDay - currentDay;
+    occurrence.setDate(occurrence.getDate() + dayDiff);
+
+    // If the occurrence for this week has passed (beyond duration), move to next week
+    const durationCount = event.duration || 60;
+    const endDate = addMinutes(occurrence, durationCount);
+    if (isAfter(currentTime, endDate)) {
+      return addWeeks(occurrence, 1);
+    }
+    return occurrence;
+  };
+
   const [newEvent, setNewEvent] = useState<GroupEvent>({
     title: "",
     date: "",
+    duration: 60,
     description: "",
+    link: "",
     isRecurring: false,
   });
   const [newResource, setNewResource] = useState<GroupResource>({
@@ -239,7 +289,14 @@ export default function GroupSettingsClient({
     if (!newEvent.title || !newEvent.date)
       return toast.error("Title and Date are required");
     handleSaveEvents([...events, newEvent]);
-    setNewEvent({ title: "", date: "", description: "", isRecurring: false });
+    setNewEvent({
+      title: "",
+      date: "",
+      duration: 60,
+      description: "",
+      link: "",
+      isRecurring: false,
+    });
   };
 
   const removeEvent = (index: number) => {
@@ -280,38 +337,40 @@ export default function GroupSettingsClient({
 
   return (
     <Tabs defaultValue="general" className="space-y-6">
-      <TabsList className="gap-2 bg-transparent h-auto p-0">
-        <TabsTrigger
-          value="general"
-          className="data-[state=active]:bg-muted border"
-        >
-          General
-        </TabsTrigger>
-        <TabsTrigger
-          value="members"
-          className="data-[state=active]:bg-muted border"
-        >
-          Members
-        </TabsTrigger>
-        <TabsTrigger
-          value="roles"
-          className="data-[state=active]:bg-muted border"
-        >
-          Roles
-        </TabsTrigger>
-        <TabsTrigger
-          value="calendar"
-          className="data-[state=active]:bg-muted border"
-        >
-          Calendar
-        </TabsTrigger>
-        <TabsTrigger
-          value="resources"
-          className="data-[state=active]:bg-muted border"
-        >
-          Resources
-        </TabsTrigger>
-      </TabsList>
+      <div className="overflow-x-auto pb-1 -mx-1 px-1 custom-scrollbar scrollbar-none">
+        <TabsList className="gap-2 bg-transparent h-auto p-0 inline-flex w-auto min-w-full">
+          <TabsTrigger
+            value="general"
+            className="data-[state=active]:bg-muted border"
+          >
+            General
+          </TabsTrigger>
+          <TabsTrigger
+            value="members"
+            className="data-[state=active]:bg-muted border"
+          >
+            Members
+          </TabsTrigger>
+          <TabsTrigger
+            value="roles"
+            className="data-[state=active]:bg-muted border"
+          >
+            Roles
+          </TabsTrigger>
+          <TabsTrigger
+            value="calendar"
+            className="data-[state=active]:bg-muted border"
+          >
+            Calendar
+          </TabsTrigger>
+          <TabsTrigger
+            value="resources"
+            className="data-[state=active]:bg-muted border"
+          >
+            Resources
+          </TabsTrigger>
+        </TabsList>
+      </div>
 
       <TabsContent value="general">
         <Card>
@@ -585,7 +644,7 @@ export default function GroupSettingsClient({
             {group.members.map((member) => (
               <div
                 key={member.userId}
-                className="flex items-center justify-between p-4 border rounded-lg bg-muted/20"
+                className="flex flex-col sm:flex-row sm:items-center justify-between p-4 border rounded-lg bg-muted/20 gap-4"
               >
                 <div className="flex items-center gap-4">
                   <Avatar>
@@ -694,7 +753,7 @@ export default function GroupSettingsClient({
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4 p-4 border rounded-xl bg-muted/20 items-end">
+            <div className="grid grid-cols-1 md:grid-cols-6 gap-4 p-4 border rounded-xl bg-muted/20 items-end">
               <div className="space-y-2">
                 <Label>Event Title</Label>
                 <Input
@@ -703,6 +762,16 @@ export default function GroupSettingsClient({
                     setNewEvent({ ...newEvent, title: e.target.value })
                   }
                   placeholder="Session Title"
+                />
+              </div>
+              <div className="space-y-2 col-span-1 md:col-span-1">
+                <Label>Description</Label>
+                <Input
+                  value={newEvent.description}
+                  onChange={(e) =>
+                    setNewEvent({ ...newEvent, description: e.target.value })
+                  }
+                  placeholder="Brief desc..."
                 />
               </div>
               <div className="space-y-2">
@@ -716,13 +785,29 @@ export default function GroupSettingsClient({
                 />
               </div>
               <div className="space-y-2">
-                <Label>Description</Label>
+                <Label>Duration (min)</Label>
                 <Input
-                  value={newEvent.description}
+                  type="number"
+                  step="15"
+                  min="5"
+                  value={isNaN(newEvent.duration) ? "" : newEvent.duration}
+                  onChange={(e) => {
+                    const val = parseFloat(e.target.value);
+                    setNewEvent({
+                      ...newEvent,
+                      duration: isNaN(val) ? 0 : val,
+                    });
+                  }}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Join Link (Optional)</Label>
+                <Input
+                  value={newEvent.link}
                   onChange={(e) =>
-                    setNewEvent({ ...newEvent, description: e.target.value })
+                    setNewEvent({ ...newEvent, link: e.target.value })
                   }
-                  placeholder="Brief desc..."
+                  placeholder="https://..."
                 />
               </div>
               <div className="flex items-center justify-between gap-2 h-10 px-1">
@@ -738,7 +823,7 @@ export default function GroupSettingsClient({
                     }
                   />
                   <Label htmlFor="recurring" className="text-xs cursor-pointer">
-                    Recurring Weekly
+                    Weekly
                   </Label>
                 </div>
                 <Button onClick={addEvent} size="icon" className="shrink-0">
@@ -748,48 +833,89 @@ export default function GroupSettingsClient({
             </div>
 
             <div className="space-y-3">
-              {events.map((event, i) => (
-                <div
-                  key={i}
-                  className="flex items-center justify-between p-3 border rounded-lg"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="size-10 rounded bg-primary/10 flex flex-col items-center justify-center text-primary border border-primary/20">
-                      <span className="text-[10px] font-bold uppercase">
-                        {format(new Date(event.date), "MMM")}
-                      </span>
-                      <span className="text-sm font-black leading-none">
-                        {format(new Date(event.date), "dd")}
-                      </span>
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <p className="font-bold">{event.title}</p>
-                        {event.isRecurring && (
-                          <Badge
-                            variant="secondary"
-                            className="text-[10px] h-4 px-1.5 bg-primary/10 text-primary border-primary/20 font-bold"
-                          >
-                            WEEKLY
-                          </Badge>
-                        )}
+              {events
+                .map((event) => ({
+                  ...event,
+                  occurrence: getOccurrenceDate(event),
+                }))
+                .filter((event) => {
+                  const durationCount = event.duration || 60;
+                  const endDate = addMinutes(event.occurrence, durationCount);
+                  return isAfter(endDate, currentTime);
+                })
+                .sort((a, b) => a.occurrence.getTime() - b.occurrence.getTime())
+                .map((event, i) => {
+                  const eventDate = event.occurrence;
+
+                  const showTodayBadge = isToday(eventDate);
+                  const showThisWeekBadge =
+                    isThisWeek(eventDate) && !showTodayBadge;
+
+                  return (
+                    <div
+                      key={i}
+                      className="flex flex-col sm:flex-row sm:items-center justify-between p-3 border rounded-lg gap-4"
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="size-12 rounded bg-primary/10 flex flex-col items-center justify-center text-primary border border-primary/20 shrink-0">
+                          <span className="text-[9px] font-bold uppercase leading-none">
+                            {format(eventDate, "MMM")}
+                          </span>
+                          <span className="text-sm font-black leading-none mt-0.5">
+                            {format(eventDate, "dd")}
+                          </span>
+                          <span className="text-[9px] font-bold uppercase leading-none text-primary/60 mt-0.5">
+                            {format(eventDate, "EEE")}
+                          </span>
+                        </div>
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <p className="font-bold">{event.title}</p>
+                            {showTodayBadge && (
+                              <Badge className="bg-green-500 hover:bg-green-600 text-[10px] h-4 px-1.5 font-bold">
+                                TODAY
+                              </Badge>
+                            )}
+                            {showThisWeekBadge && (
+                              <Badge className="bg-blue-500 hover:bg-blue-600 text-[10px] h-4 px-1.5 font-bold">
+                                THIS WEEK
+                              </Badge>
+                            )}
+                            {event.isRecurring && (
+                              <Badge
+                                variant="secondary"
+                                className="text-[10px] h-4 px-1.5 bg-primary/10 text-primary border-primary/20 font-bold"
+                              >
+                                WEEKLY
+                              </Badge>
+                            )}
+                          </div>
+                          <p className="text-xs text-muted-foreground flex flex-wrap gap-1 items-center">
+                            {format(eventDate, "hh:mm a")} - {event.description}
+                            {event.link && (
+                              <a
+                                href={event.link}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-primary hover:underline flex items-center gap-0.5 ml-1"
+                              >
+                                Join <IconExternalLink className="size-3" />
+                              </a>
+                            )}
+                          </p>
+                        </div>
                       </div>
-                      <p className="text-xs text-muted-foreground">
-                        {format(new Date(event.date), "hh:mm a")} -{" "}
-                        {event.description}
-                      </p>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="text-destructive hover:bg-destructive/10"
+                        onClick={() => removeEvent(i)}
+                      >
+                        <IconTrash className="size-4" />
+                      </Button>
                     </div>
-                  </div>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="text-destructive hover:bg-destructive/10"
-                    onClick={() => removeEvent(i)}
-                  >
-                    <IconTrash className="size-4" />
-                  </Button>
-                </div>
-              ))}
+                  );
+                })}
             </div>
           </CardContent>
         </Card>
@@ -860,7 +986,7 @@ export default function GroupSettingsClient({
                     <Badge variant="outline">{res.category}</Badge>
                     <div>
                       <p className="font-bold">{res.name}</p>
-                      <p className="text-xs text-muted-foreground truncate max-w-[200px]">
+                      <p className="text-xs text-muted-foreground break-all sm:truncate sm:max-w-[300px]">
                         {res.url}
                       </p>
                     </div>

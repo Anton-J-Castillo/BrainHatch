@@ -1,4 +1,5 @@
 "use client";
+import { useState, useEffect } from "react";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -15,7 +16,16 @@ import {
   IconUser,
   IconInfoCircle,
 } from "@tabler/icons-react";
-import { format } from "date-fns";
+import {
+  format,
+  isToday,
+  isThisWeek,
+  addMinutes,
+  isAfter,
+  getDay,
+  addWeeks,
+  set,
+} from "date-fns";
 import Link from "next/link";
 
 interface Member {
@@ -35,7 +45,9 @@ interface Member {
 interface GroupEvent {
   title: string;
   date: string;
+  duration?: number;
   description?: string;
+  link?: string;
   isRecurring?: boolean;
 }
 
@@ -63,6 +75,49 @@ interface GroupHomeClientProps {
 export default function GroupHomeClient({ group }: GroupHomeClientProps) {
   const events: GroupEvent[] = (group.events as GroupEvent[]) || [];
   const resources: GroupResource[] = (group.resources as GroupResource[]) || [];
+
+  const [currentTime, setCurrentTime] = useState(new Date());
+
+  useEffect(() => {
+    const interval = setInterval(() => setCurrentTime(new Date()), 10000); // 10s for responsiveness
+    return () => clearInterval(interval);
+  }, []);
+
+  // Helper to get the correct occurrence date for an event (today or next week)
+  const getOccurrenceDate = (event: GroupEvent) => {
+    const eventDate = new Date(event.date);
+    if (!event.isRecurring) return eventDate;
+
+    // Create a date for this week with the same day/time
+    const [h, m] = format(eventDate, "HH:mm").split(":").map(Number);
+    const occurrence = set(new Date(currentTime), {
+      hours: h,
+      minutes: m,
+      seconds: 0,
+      milliseconds: 0,
+    });
+
+    // Adjust to match the correct day of the week
+    const currentDay = getDay(currentTime);
+    const targetDay = getDay(eventDate);
+    const dayDiff = targetDay - currentDay;
+    occurrence.setDate(occurrence.getDate() + dayDiff);
+
+    // If the occurrence for this week has passed (beyond duration), move to next week
+    const durationCount = event.duration || 60;
+    const endDate = addMinutes(occurrence, durationCount);
+    if (isAfter(currentTime, endDate)) {
+      return addWeeks(occurrence, 1);
+    }
+    return occurrence;
+  };
+
+  const activeEvent = events.find((event) => {
+    const occurrence = getOccurrenceDate(event);
+    const durationCount = event.duration || 60;
+    const endDate = addMinutes(occurrence, durationCount);
+    return currentTime >= occurrence && currentTime <= endDate;
+  });
 
   return (
     <div className="p-6 pt-8 space-y-8 w-full">
@@ -267,52 +322,142 @@ export default function GroupHomeClient({ group }: GroupHomeClientProps) {
             </CardTitle>
           </CardHeader>
           <CardContent className="flex-1">
-            {events.length === 0 ? (
-              <div className="h-full flex items-center justify-center p-8 bg-muted/10 rounded-xl border border-dashed border-muted-foreground/20">
-                <p className="text-muted-foreground">
-                  No upcoming events scheduled.
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-4 max-h-[280px] overflow-y-auto pr-2 custom-scrollbar">
-                {events.map((event, i) => (
-                  <div
-                    key={i}
-                    className="flex gap-4 p-4 rounded-xl border bg-muted/10 group hover:border-primary/30 transition-all"
-                  >
-                    <div className="flex flex-col items-center justify-center p-2 bg-primary/5 rounded-lg border border-primary/10 min-w-[60px] h-fit">
-                      <span className="text-xs font-bold uppercase text-primary">
-                        {format(new Date(event.date), "MMM")}
-                      </span>
-                      <span className="text-xl font-black">
-                        {format(new Date(event.date), "dd")}
-                      </span>
+            {activeEvent && (
+              <div className="mb-6 p-4 rounded-xl border-2 border-primary bg-primary/5 shadow-[0_0_15px_-3px_rgba(var(--primary),0.2)] animate-pulse-slow">
+                <div className="flex items-center justify-between gap-4">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 bg-primary rounded-lg text-primary-foreground">
+                      <IconVideo className="size-6" />
                     </div>
-                    <div className="flex-1 space-y-1">
-                      <div className="flex items-center justify-between">
-                        <h4 className="font-bold">{event.title}</h4>
-                        {event.isRecurring && (
-                          <Badge
-                            variant="secondary"
-                            className="text-[10px] h-5 bg-primary/10 text-primary border-primary/20"
-                          >
-                            WEEKLY
-                          </Badge>
-                        )}
-                      </div>
-                      <p className="text-sm text-muted-foreground">
-                        {event.description}
+                    <div>
+                      <h3 className="font-bold text-lg leading-none">
+                        Happening Now: {activeEvent.title}
+                      </h3>
+                      <p className="text-sm text-muted-foreground mt-1">
+                        Started at{" "}
+                        {format(new Date(activeEvent.date), "hh:mm a")}
                       </p>
-                      <div className="flex items-center gap-2 pt-2">
-                        <span className="text-[10px] bg-muted px-2 py-0.5 rounded font-medium">
-                          {format(new Date(event.date), "hh:mm a")}
-                        </span>
-                      </div>
                     </div>
                   </div>
-                ))}
+                  {activeEvent.link && (
+                    <Button asChild>
+                      <a
+                        href={activeEvent.link}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center gap-2"
+                      >
+                        Join Now <IconExternalLink className="size-4" />
+                      </a>
+                    </Button>
+                  )}
+                </div>
               </div>
             )}
+
+            {(() => {
+              const upcomingEvents = events
+                .map((event) => ({
+                  ...event,
+                  occurrence: getOccurrenceDate(event),
+                }))
+                .filter((event) => {
+                  const duration = event.duration || 60;
+                  const endDate = addMinutes(event.occurrence, duration);
+                  return isAfter(endDate, currentTime);
+                })
+                .sort(
+                  (a, b) => a.occurrence.getTime() - b.occurrence.getTime()
+                );
+
+              if (upcomingEvents.length === 0) {
+                return (
+                  <div className="h-[200px] flex flex-col items-center justify-center p-8 bg-muted/10 rounded-xl border border-dashed border-muted-foreground/20 text-center space-y-2">
+                    <IconCalendar className="size-8 text-muted-foreground/40" />
+                    <p className="text-muted-foreground font-medium">
+                      No events coming soon
+                    </p>
+                    <p className="text-xs text-muted-foreground/60">
+                      Check back later for new sessions!
+                    </p>
+                  </div>
+                );
+              }
+
+              return (
+                <div className="space-y-4 max-h-[280px] overflow-y-auto pr-2 custom-scrollbar">
+                  {upcomingEvents.map((event, i) => {
+                    const eventDate = event.occurrence;
+                    const showTodayBadge = isToday(eventDate);
+                    const showThisWeekBadge =
+                      isThisWeek(eventDate) && !showTodayBadge;
+
+                    return (
+                      <div
+                        key={i}
+                        className="flex gap-4 p-4 rounded-xl border bg-muted/10 group hover:border-primary/30 transition-all"
+                      >
+                        <div className="flex flex-col items-center justify-center p-2 bg-primary/5 rounded-lg border border-primary/10 min-w-[60px] h-fit">
+                          <span className="text-[10px] font-bold uppercase text-primary leading-none">
+                            {format(eventDate, "MMM")}
+                          </span>
+                          <span className="text-xl font-black leading-none mt-1">
+                            {format(eventDate, "dd")}
+                          </span>
+                          <span className="text-[10px] font-bold uppercase text-primary/60 leading-none mt-1">
+                            {format(eventDate, "EEE")}
+                          </span>
+                        </div>
+                        <div className="flex-1 space-y-1">
+                          <div className="flex items-center justify-between">
+                            <h4 className="font-bold">{event.title}</h4>
+                            <div className="flex items-center gap-2">
+                              {showTodayBadge && (
+                                <Badge className="bg-green-500 hover:bg-green-600 text-[10px] h-5 px-1.5 font-bold">
+                                  TODAY
+                                </Badge>
+                              )}
+                              {showThisWeekBadge && (
+                                <Badge className="bg-blue-500 hover:bg-blue-600 text-[10px] h-5 px-1.5 font-bold">
+                                  THIS WEEK
+                                </Badge>
+                              )}
+                              {event.isRecurring && (
+                                <Badge
+                                  variant="secondary"
+                                  className="text-[10px] h-5 bg-primary/10 text-primary border-primary/20 font-bold"
+                                >
+                                  WEEKLY
+                                </Badge>
+                              )}
+                            </div>
+                          </div>
+                          <p className="text-sm text-muted-foreground">
+                            {event.description}
+                          </p>
+                          <div className="flex items-center gap-2 pt-2">
+                            <span className="text-[10px] bg-muted px-2 py-0.5 rounded font-medium">
+                              {format(eventDate, "hh:mm a")}
+                            </span>
+                            {event.link && (
+                              <a
+                                href={event.link}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-xs text-primary hover:underline flex items-center gap-1"
+                              >
+                                Join Session{" "}
+                                <IconExternalLink className="size-3" />
+                              </a>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+            })()}
           </CardContent>
         </Card>
 

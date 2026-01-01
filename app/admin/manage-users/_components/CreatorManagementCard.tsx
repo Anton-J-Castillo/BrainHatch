@@ -65,7 +65,7 @@ export function CreatorManagementCard({ creator }: CreatorManagementCardProps) {
   return (
     <Card>
       <CardHeader>
-        <div className="flex items-start justify-between">
+        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
           <div className="flex items-center gap-4">
             <Link href={`/dashboard/user/${creator.id}`}>
               <Avatar className="h-16 w-16 hover:opacity-80 transition-opacity">
