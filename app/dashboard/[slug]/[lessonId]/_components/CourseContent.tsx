@@ -11,7 +11,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { tryCatch } from "@/hooks/try-catch";
-import { BookIcon, CheckCircle } from "lucide-react";
+import { BookIcon, CheckCircle, ChevronDown } from "lucide-react";
 import {
   useTransition,
   useState,
@@ -75,11 +75,8 @@ export function CourseContent({ data, comments }: iAppProps) {
   >((data.lessonProgress[0]?.videoProgress as Record<string, boolean>) || {});
   const lastTimeRef = useRef(0);
 
-  // Track video durations and current progress for real-time percentage
-  const [videoDurations, setVideoDurations] = useState<Record<string, number>>(
-    {}
-  );
   const [currentVideoProgress, setCurrentVideoProgress] = useState(0); // 0-100 for current video
+  const [showProgress, setShowProgress] = useState(false); // Collapsed by default
 
   // Calculate reading requirements
   const characterCount = useMemo(() => {
@@ -311,14 +308,6 @@ export function CourseContent({ data, comments }: iAppProps) {
 
       // Update current video progress percentage using passed duration
       if (activeVideo && duration && duration > 0) {
-        // Store duration for this video
-        setVideoDurations((prev) => {
-          if (prev[activeVideo.id] !== duration) {
-            return { ...prev, [activeVideo.id]: duration };
-          }
-          return prev;
-        });
-
         const progress = (time / duration) * 100;
         setCurrentVideoProgress(Math.min(100, progress));
       }
@@ -463,7 +452,24 @@ export function CourseContent({ data, comments }: iAppProps) {
           </div>
         ) : data.type !== "QUIZ" ? (
           <div className="flex items-center gap-4">
-            {data.type === "READING" && isOriginal && (
+            {(data.type === "READING" || data.type === "VIDEO") &&
+              isOriginal && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setShowProgress(!showProgress)}
+                  className="h-9 w-9"
+                  title={showProgress ? "Hide Progress" : "Show Progress"}
+                >
+                  <ChevronDown
+                    className={cn(
+                      "size-4 transition-transform",
+                      showProgress && "rotate-180"
+                    )}
+                  />
+                </Button>
+              )}
+            {showProgress && data.type === "READING" && isOriginal && (
               <div className="hidden sm:flex items-center gap-6 text-xs font-medium text-muted-foreground">
                 <div className="flex flex-col gap-1 w-24">
                   <div className="flex justify-between items-center">
@@ -514,7 +520,7 @@ export function CourseContent({ data, comments }: iAppProps) {
                 </div>
               </div>
             )}
-            {data.type === "VIDEO" && isOriginal && (
+            {showProgress && data.type === "VIDEO" && isOriginal && (
               <div className="hidden sm:flex items-center gap-4 text-xs font-medium text-muted-foreground">
                 <div className="flex flex-col gap-1 w-32">
                   <div className="flex justify-between items-center">
