@@ -113,12 +113,7 @@ export const lessonSchema = z.object({
       })
     )
     .optional(),
-  rewardOverride: z
-    .preprocess(
-      (val) => (val === "" || val === null ? undefined : Number(val)),
-      z.number().optional()
-    )
-    .optional(),
+  rewardOverride: z.number().optional(),
 });
 
 export const quizQuestionSchema = z.object({

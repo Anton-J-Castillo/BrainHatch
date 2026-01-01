@@ -10,6 +10,7 @@ import {
   Maximize,
   Minimize,
   BookIcon,
+  ExternalLink,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
@@ -99,7 +100,8 @@ export function VideoPlayer({
             width: "100%",
             playerVars: {
               autoplay: 0,
-              controls: 1,
+              controls: 0, // Disable native controls
+              disablekb: 1, // Disable keyboard controls
               modestbranding: 1,
               rel: 0,
               enablejsapi: 1,
@@ -231,9 +233,10 @@ export function VideoPlayer({
         youtubePlayerRef.current.seekTo(newTime, true);
         setCurrentTime(newTime);
       } else {
-        // Revert to last allowed time if needed, though seekTo isn't instant
-        // YouTube player state update will handle 'current time'
-        youtubePlayerRef.current.seekTo(lastTimeRef.current || 0, true);
+        // Snap back to the allowed time
+        const reseekTime = lastTimeRef.current || 0;
+        youtubePlayerRef.current.seekTo(reseekTime, true);
+        setCurrentTime(reseekTime); // Force UI update
         toast.error("You must watch the video sequentially.");
       }
     } else {
@@ -242,7 +245,10 @@ export function VideoPlayer({
         videoRef.current.currentTime = newTime;
         setCurrentTime(newTime);
       } else {
-        videoRef.current.currentTime = lastTimeRef.current || 0;
+        // Snap back to the allowed time
+        const reseekTime = lastTimeRef.current || 0;
+        videoRef.current.currentTime = reseekTime;
+        setCurrentTime(reseekTime); // Force UI update
         toast.error("You must watch the video sequentially.");
       }
     }
@@ -369,6 +375,18 @@ export function VideoPlayer({
             {title}
           </h3>
           <div className="flex items-center gap-2">
+            {videoSource === "YOUTUBE" && videoUrl && (
+              <a
+                href={videoUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(e) => e.stopPropagation()}
+                className="text-white/70 hover:text-white transition-colors"
+                title="Watch on YouTube"
+              >
+                <ExternalLink className="size-4" />
+              </a>
+            )}
             <Button
               variant="ghost"
               size="icon"

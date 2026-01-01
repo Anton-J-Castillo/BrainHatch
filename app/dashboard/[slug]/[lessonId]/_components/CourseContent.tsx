@@ -32,6 +32,7 @@ import { cn } from "@/lib/utils";
 import { VideoPlayer } from "./VideoPlayer";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Progress } from "@/components/ui/progress";
 
 interface iAppProps {
   data: LessonContentType;
@@ -410,35 +411,76 @@ export function CourseContent({ data, comments }: iAppProps) {
         ) : data.type !== "QUIZ" ? (
           <div className="flex items-center gap-4">
             {data.type === "READING" && isOriginal && (
-              <div className="hidden sm:flex items-center gap-4 text-xs font-medium text-muted-foreground">
-                <div
-                  className={cn(
-                    timeSpent >= minTimeRequired ? "text-green-500" : ""
-                  )}
-                >
-                  Time:{" "}
-                  {Math.min(
-                    100,
-                    Math.floor((timeSpent / minTimeRequired) * 100)
-                  )}
-                  %
+              <div className="hidden sm:flex items-center gap-6 text-xs font-medium text-muted-foreground">
+                <div className="flex flex-col gap-1 w-24">
+                  <div className="flex justify-between items-center">
+                    <span>Time</span>
+                    <span
+                      className={cn(
+                        timeSpent >= minTimeRequired && "text-green-500"
+                      )}
+                    >
+                      {Math.min(
+                        100,
+                        Math.floor((timeSpent / minTimeRequired) * 100)
+                      )}
+                      %
+                    </span>
+                  </div>
+                  <Progress
+                    value={Math.min(
+                      100,
+                      Math.floor((timeSpent / minTimeRequired) * 100)
+                    )}
+                    className="h-1.5"
+                    indicatorClassName={cn(
+                      timeSpent >= minTimeRequired ? "bg-green-500" : ""
+                    )}
+                  />
                 </div>
-                <div
-                  className={cn(scrollPercentage >= 90 ? "text-green-500" : "")}
-                >
-                  Scroll:{" "}
-                  {Math.min(100, Math.floor((scrollPercentage / 90) * 100))}%
+                <div className="flex flex-col gap-1 w-24">
+                  <div className="flex justify-between items-center">
+                    <span>Scroll</span>
+                    <span
+                      className={cn(scrollPercentage >= 90 && "text-green-500")}
+                    >
+                      {Math.min(100, Math.floor((scrollPercentage / 90) * 100))}
+                      %
+                    </span>
+                  </div>
+                  <Progress
+                    value={Math.min(
+                      100,
+                      Math.floor((scrollPercentage / 90) * 100)
+                    )}
+                    className="h-1.5"
+                    indicatorClassName={cn(
+                      scrollPercentage >= 90 ? "bg-green-500" : ""
+                    )}
+                  />
                 </div>
               </div>
             )}
             {data.type === "VIDEO" && isOriginal && (
               <div className="hidden sm:flex items-center gap-4 text-xs font-medium text-muted-foreground">
-                <div
-                  className={cn(
-                    videoProgressPercentage >= 100 ? "text-green-500" : ""
-                  )}
-                >
-                  Videos: {videoProgressPercentage}%
+                <div className="flex flex-col gap-1 w-32">
+                  <div className="flex justify-between items-center">
+                    <span>Video Progress</span>
+                    <span
+                      className={cn(
+                        videoProgressPercentage >= 100 && "text-green-500"
+                      )}
+                    >
+                      {videoProgressPercentage}%
+                    </span>
+                  </div>
+                  <Progress
+                    value={videoProgressPercentage}
+                    className="h-1.5"
+                    indicatorClassName={cn(
+                      videoProgressPercentage >= 100 ? "bg-green-500" : ""
+                    )}
+                  />
                 </div>
               </div>
             )}
