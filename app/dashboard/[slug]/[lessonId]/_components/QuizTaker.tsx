@@ -152,7 +152,7 @@ export function QuizTaker({
               <Button
                 onClick={() => {
                   if (passed) {
-                    onComplete(score);
+                    onComplete(percentage);
                     // If we successfully mark complete, we exit retaking mode
                     // (so it falls back to effectiveIsCompleted=true once prop updates or immediately if prop is true)
                     setIsRetaking(false);

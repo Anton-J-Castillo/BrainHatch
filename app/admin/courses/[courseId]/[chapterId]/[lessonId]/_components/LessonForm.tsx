@@ -95,7 +95,19 @@ export function LessonForm({ chapterId, data, courseId }: iAppProps) {
       videoUrl: data.videoUrl ?? "",
       videoSource: (data.videoSource as "UPLOAD" | "YOUTUBE") || "UPLOAD",
       videos: initialVideos,
+      readingQuestions:
+        (data.readingQuestions as { question: string; answer: string }[]) || [],
+      rewardOverride: (data.rewardOverride as number | null) ?? undefined,
     },
+  });
+
+  const {
+    fields: readingFields,
+    append: appendReading,
+    remove: removeReading,
+  } = useFieldArray({
+    control: form.control,
+    name: "readingQuestions",
   });
 
   const { fields, append, remove } = useFieldArray({
@@ -253,6 +265,41 @@ export function LessonForm({ chapterId, data, courseId }: iAppProps) {
                         <SelectItem value="READING">Reading</SelectItem>
                       </SelectContent>
                     </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="rewardOverride"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>
+                      BrainPoints Reward Override
+                      <span className="text-muted-foreground text-sm ml-2 font-normal">
+                        (Optional - Leave blank for automatic calculation)
+                      </span>
+                    </FormLabel>
+                    <FormControl>
+                      <Input
+                        type="number"
+                        placeholder="e.g., 50"
+                        {...field}
+                        value={field.value ?? ""}
+                        onChange={(e) =>
+                          field.onChange(
+                            e.target.value === ""
+                              ? undefined
+                              : parseInt(e.target.value)
+                          )
+                        }
+                      />
+                    </FormControl>
+                    <p className="text-xs text-muted-foreground">
+                      If set, this will be the fixed amount of BP awarded for
+                      completing this lesson.
+                    </p>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -433,12 +480,97 @@ export function LessonForm({ chapterId, data, courseId }: iAppProps) {
               ) : lessonType === "QUIZ" ? (
                 <QuizBuilder lessonId={data.id} onChange={setQuizQuestions} />
               ) : (
-                <div className="border rounded-lg p-6 bg-muted/50">
-                  <p className="text-sm text-muted-foreground">
-                    📖 <strong>Reading Lesson</strong> - Use the description
-                    field above as your main content. Write your reading
-                    material using the rich text editor.
-                  </p>
+                <div className="space-y-6">
+                  <div className="border rounded-lg p-6 bg-muted/50">
+                    <p className="text-sm text-muted-foreground">
+                      📖 <strong>Reading Lesson</strong> - Use the description
+                      field above as your main content. Write your reading
+                      material using the rich text editor.
+                    </p>
+                  </div>
+
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between">
+                      <FormLabel className="text-lg font-bold">
+                        Knowledge Check Questions (Optional)
+                      </FormLabel>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() =>
+                          appendReading({
+                            question: "",
+                            answer: "",
+                          })
+                        }
+                      >
+                        <Plus className="size-4 mr-2" />
+                        Add Question
+                      </Button>
+                    </div>
+
+                    <p className="text-sm text-muted-foreground">
+                      Users will be required to answer these questions correctly
+                      before they can mark the lesson as complete.
+                    </p>
+
+                    {readingFields.map((field, index) => (
+                      <Card
+                        key={field.id}
+                        className="bg-card shadow-sm border-primary/10"
+                      >
+                        <CardContent className="pt-6 relative">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            className="absolute top-2 right-2 h-8 w-8 text-destructive hover:text-destructive/90"
+                            onClick={() => removeReading(index)}
+                          >
+                            <Trash className="size-4" />
+                          </Button>
+
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <FormField
+                              control={form.control}
+                              name={`readingQuestions.${index}.question`}
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel>Short Question</FormLabel>
+                                  <FormControl>
+                                    <Input
+                                      placeholder="What is the main topic?"
+                                      {...field}
+                                    />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                            <FormField
+                              control={form.control}
+                              name={`readingQuestions.${index}.answer`}
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel>
+                                    Required Answer (Case-insensitive)
+                                  </FormLabel>
+                                  <FormControl>
+                                    <Input
+                                      placeholder="Correct answer..."
+                                      {...field}
+                                    />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
                 </div>
               )}
 

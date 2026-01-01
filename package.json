@@ -83,6 +83,7 @@
     "zod": "^4.1.12"
   },
   "devDependencies": {
+    "@prisma/config": "^7.2.0",
     "@tailwindcss/postcss": "^4",
     "@tailwindcss/typography": "^0.5.19",
     "@types/canvas-confetti": "^1.9.0",

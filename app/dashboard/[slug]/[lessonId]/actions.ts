@@ -9,14 +9,127 @@ import { headers } from "next/headers";
 import { emitNotification } from "@/app/actions/notifications";
 import { type BadgeConfig } from "@/components/cosmetics/UserBadge";
 
+type DescriptionNode = {
+  text?: string;
+  content?: DescriptionNode[];
+};
+
+function countChars(description: string): number {
+  try {
+    const doc = JSON.parse(description) as DescriptionNode;
+    const count = (node: DescriptionNode): number => {
+      let c = 0;
+      if (node.text) c += node.text.replace(/\s/g, "").length;
+      if (node.content) node.content.forEach((child) => (c += count(child)));
+      return c;
+    };
+    return count(doc);
+  } catch {
+    return description.length;
+  }
+}
+
 export async function markLessonComplete(
   lessonId: string,
   slug: string,
-  score?: number
+  score?: number,
+  videoProgress?: Record<string, boolean>,
+  readingAnswers?: string[]
 ): Promise<ApiResponse> {
   const session = await requireUser();
 
   try {
+    const lesson = await prisma.lesson.findUnique({
+      where: { id: lessonId },
+      include: {
+        Chapter: {
+          include: {
+            Course: {
+              select: {
+                type: true,
+                userId: true,
+              },
+            },
+          },
+        },
+        additionalVideos: true,
+      },
+    });
+
+    if (!lesson) throw new Error("Lesson not found");
+
+    // --- Validation for Reading Questions ---
+    if (lesson.type === "READING") {
+      const questions =
+        (lesson.readingQuestions as { question: string; answer: string }[]) ||
+        [];
+      if (questions.length > 0) {
+        if (!readingAnswers || readingAnswers.length !== questions.length) {
+          return {
+            status: "error",
+            message: "Please answer all knowledge check questions",
+          };
+        }
+        for (let i = 0; i < questions.length; i++) {
+          if (
+            readingAnswers[i].trim().toLowerCase() !==
+            questions[i].answer.trim().toLowerCase()
+          ) {
+            return {
+              status: "error",
+              message: "One or more answers are incorrect",
+            };
+          }
+        }
+      }
+    }
+
+    const existingProgress = await prisma.lessonProgress.findUnique({
+      where: {
+        userId_lessonId: {
+          userId: session.id,
+          lessonId: lessonId,
+        },
+      },
+    });
+
+    const pointsAlreadyAwarded = existingProgress?.pointsAwarded ?? false;
+    const isOriginal = lesson.Chapter.Course.type === "ORIGINAL";
+
+    let pointsToAward = 0;
+    let firstTryBonus = 0;
+    const firstTryScore = existingProgress?.firstTryScore ?? score;
+
+    if (!pointsAlreadyAwarded && isOriginal) {
+      if (lesson.rewardOverride !== null) {
+        pointsToAward = lesson.rewardOverride;
+      } else {
+        // Base Dynamic Logic
+        if (lesson.type === "READING") {
+          const charCount = countChars(lesson.description || "");
+          pointsToAward = Math.min(
+            50,
+            Math.max(10, Math.floor(charCount / 100))
+          );
+        } else if (lesson.type === "VIDEO") {
+          const videoCount = 1 + (lesson.additionalVideos?.length || 0);
+          pointsToAward = Math.min(50, videoCount * 10);
+        } else if (lesson.type === "QUIZ" && score !== undefined) {
+          pointsToAward = 10; // Base for quiz
+          if (score >= 80) pointsToAward += 5;
+          if (score >= 90) pointsToAward += 5;
+          if (score === 100) pointsToAward += 10;
+
+          // 100% First Try bonus
+          if (score === 100 && !existingProgress) {
+            firstTryBonus = 50;
+          }
+        } else {
+          pointsToAward = 10; // Fallback
+        }
+      }
+    }
+
     await prisma.lessonProgress.upsert({
       where: {
         userId_lessonId: {
@@ -27,22 +140,57 @@ export async function markLessonComplete(
       update: {
         completed: true,
         score: score,
+        videoProgress: videoProgress || {},
+        firstTryScore: firstTryScore,
+        pointsAwarded: existingProgress?.pointsAwarded || pointsToAward > 0,
       },
       create: {
         lessonId: lessonId,
         userId: session.id,
         completed: true,
         score: score,
+        videoProgress: videoProgress || {},
+        firstTryScore: score,
+        pointsAwarded: pointsToAward > 0 || firstTryBonus > 0,
       },
     });
+
+    if (pointsToAward > 0 || firstTryBonus > 0) {
+      const totalPoints = pointsToAward + firstTryBonus;
+      await prisma.user.update({
+        where: { id: session.id },
+        data: {
+          brainPoints: {
+            increment: totalPoints,
+          },
+        },
+      });
+
+      // Emit notification for points
+      await emitNotification({
+        userId: session.id,
+        type: "GLOBAL_ANNOUNCEMENT", // Or a new type if available
+        title: "BrainPoints Earned!",
+        message: `You earned ${totalPoints} BP for completing ${lesson.title}${
+          firstTryBonus > 0 ? " (includes First Try bonus!)" : ""
+        }`,
+        read: false,
+        id: `bp-${Date.now()}-${session.id}`,
+        createdAt: new Date(),
+      });
+    }
 
     revalidatePath(`/dashboard/${slug}`);
 
     return {
       status: "success",
-      message: "Progress updated",
+      message:
+        pointsToAward > 0
+          ? `Completed! +${pointsToAward + firstTryBonus} BP`
+          : "Progress updated",
     };
-  } catch {
+  } catch (error) {
+    console.error("Mark complete error:", error);
     return {
       status: "error",
       message: "Failed to mark lesson as complete",
@@ -57,12 +205,15 @@ export async function unmarkLessonComplete(
   const session = await requireUser();
 
   try {
-    await prisma.lessonProgress.delete({
+    await prisma.lessonProgress.update({
       where: {
         userId_lessonId: {
           userId: session.id,
           lessonId: lessonId,
         },
+      },
+      data: {
+        completed: false,
       },
     });
 

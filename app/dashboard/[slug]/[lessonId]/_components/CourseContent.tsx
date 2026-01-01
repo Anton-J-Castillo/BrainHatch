@@ -11,9 +11,15 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { tryCatch } from "@/hooks/try-catch";
-import { useConstructUrl } from "@/hooks/use-construct-url";
 import { BookIcon, CheckCircle } from "lucide-react";
-import { useTransition, useState } from "react";
+import {
+  useTransition,
+  useState,
+  useMemo,
+  useEffect,
+  useRef,
+  useCallback,
+} from "react";
 import { markLessonComplete, unmarkLessonComplete } from "../actions";
 import { toast } from "sonner";
 import { useConfetti } from "@/hooks/use-confetti";
@@ -22,8 +28,10 @@ import { Bookmark, BookmarkCheck, MessageSquare } from "lucide-react";
 import { toggleBookmark } from "../notes-actions";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { NotesSection } from "./NotesSection";
-import { useRef } from "react";
 import { cn } from "@/lib/utils";
+import { VideoPlayer } from "./VideoPlayer";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 interface iAppProps {
   data: LessonContentType;
@@ -32,37 +40,253 @@ interface iAppProps {
 
 export function CourseContent({ data, comments }: iAppProps) {
   const [pending, startTransition] = useTransition();
+  const [isMounted, setIsMounted] = useState(false);
+
+  useEffect(() => {
+    // eslint-disable-next-line
+    setIsMounted(true);
+  }, []);
   const { triggerConfetti } = useConfetti();
   const [activeVideoIndex, setActiveVideoIndex] = useState(0);
   const [currentTime, setCurrentTime] = useState(0);
-  const videoRef = useRef<HTMLVideoElement>(null);
   const [isBookmarked, setIsBookmarked] = useState(data.bookmarks.length > 0);
   const [showNotes, setShowNotes] = useState(false);
 
-  const allVideos = [
-    {
-      id: "primary",
-      videoSource: data.videoSource,
-      videoKey: data.videoKey,
-      videoUrl: data.videoUrl,
-      thumbnailKey: data.thumbnailKey,
-      title: data.videoTitle || "Video 1",
-    },
-    ...(data.additionalVideos || []).map((v, i) => ({
-      id: v.id,
-      videoSource: v.videoSource as "UPLOAD" | "YOUTUBE",
-      videoKey: v.videoKey,
-      videoUrl: v.videoUrl,
-      thumbnailKey: null,
-      title: v.title || `Video ${i + 2}`,
-    })),
-  ].filter(
-    (v) =>
-      (v.videoSource === "UPLOAD" && v.videoKey) ||
-      (v.videoSource === "YOUTUBE" && v.videoUrl)
-  );
+  // --- BRAIN POINTS LOGIC ---
+  const isCompleted = data.lessonProgress.length > 0;
+  const isOriginal = data.Chapter.Course.type === "ORIGINAL";
+
+  // Reading tracking
+  const [timeSpent, setTimeSpent] = useState(0);
+  const [scrollPercentage, setScrollPercentage] = useState(0);
+  const [readingAnswers, setReadingAnswers] = useState<string[]>([]);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const desktopScrollRef = useRef<HTMLDivElement>(null);
+  const mobileScrollRef = useRef<HTMLDivElement>(null);
+
+  // Video tracking
+  const [videoWatchedStatus, setVideoWatchedStatus] = useState<
+    Record<string, boolean>
+  >((data.lessonProgress[0]?.videoProgress as Record<string, boolean>) || {});
+  const lastTimeRef = useRef(0);
+
+  // Calculate reading requirements
+  const characterCount = useMemo(() => {
+    if (!data.description) return 0;
+    try {
+      const doc = JSON.parse(data.description);
+      type TiptapNode = { text?: string; content?: TiptapNode[] };
+      const countChars = (node: TiptapNode): number => {
+        let count = 0;
+        if (node.text) count += node.text.replace(/\s/g, "").length;
+        if (node.content) node.content.forEach((c) => (count += countChars(c)));
+        return count;
+      };
+      return countChars(doc as TiptapNode);
+    } catch {
+      return 0;
+    }
+  }, [data.description]);
+
+  const minTimeRequired = Math.max(
+    10,
+    Math.ceil((characterCount / 1200) * 1.4 * 60)
+  ); // Minimum 10s
+
+  // Reading Timer Effect
+  useEffect(() => {
+    let interval: NodeJS.Timeout;
+    if (data.type === "READING" && !isCompleted) {
+      interval = setInterval(() => {
+        if (document.visibilityState === "visible") {
+          setTimeSpent((s) => s + 1);
+        }
+      }, 1000);
+    }
+    return () => clearInterval(interval);
+  }, [data.type, isCompleted]);
+
+  // Scroll Percentage Effect
+  useEffect(() => {
+    if (data.type !== "READING" || isCompleted) return;
+
+    const handleScroll = (e: Event) => {
+      const container = e.target as HTMLDivElement;
+      const { scrollTop, scrollHeight, clientHeight } = container;
+      if (scrollHeight > clientHeight) {
+        const scrollPercent = (scrollTop / (scrollHeight - clientHeight)) * 100;
+        setScrollPercentage((prev) => Math.max(prev, scrollPercent));
+      } else if (scrollHeight > 0) {
+        setScrollPercentage(100);
+      }
+    };
+
+    const d = desktopScrollRef.current;
+    const m = mobileScrollRef.current;
+
+    d?.addEventListener("scroll", handleScroll);
+    m?.addEventListener("scroll", handleScroll);
+
+    // Initial check + Observe changes (like images loading)
+    const observer = new ResizeObserver(() => {
+      const dSafe = desktopScrollRef.current;
+      const mSafe = mobileScrollRef.current;
+      if (
+        dSafe &&
+        dSafe.scrollHeight > 0 &&
+        dSafe.scrollHeight <= dSafe.clientHeight
+      )
+        setScrollPercentage(100);
+      if (
+        mSafe &&
+        mSafe.scrollHeight > 0 &&
+        mSafe.scrollHeight <= mSafe.clientHeight
+      )
+        setScrollPercentage(100);
+    });
+
+    if (d) observer.observe(d);
+    if (m) observer.observe(m);
+
+    return () => {
+      d?.removeEventListener("scroll", handleScroll);
+      m?.removeEventListener("scroll", handleScroll);
+      observer.disconnect();
+    };
+  }, [data.type, isCompleted]);
+
+  const videoRef = useRef<HTMLVideoElement>(null);
+
+  const readingQuestionsUI = useMemo(() => {
+    const questions =
+      (data.readingQuestions as { question: string; answer: string }[]) || [];
+    if (questions.length === 0) return null;
+
+    return (
+      <div className="mt-12 p-8 bg-muted/30 rounded-3xl border-2 border-dashed border-muted-foreground/20 space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
+        <div className="space-y-2 text-left">
+          <h3 className="text-2xl font-bold flex items-center gap-3">
+            <div className="p-2 bg-primary/10 rounded-xl">
+              <BookIcon className="size-6 text-primary" />
+            </div>
+            Knowledge Check
+          </h3>
+          <p className="text-muted-foreground">
+            Quick check to ensure you&apos;ve captured the key points!
+          </p>
+        </div>
+
+        <div className="space-y-8 text-left">
+          {questions.map((q, idx) => (
+            <div
+              key={idx}
+              className="space-y-4 p-6 bg-background/50 rounded-2xl border border-border/50 shadow-sm transition-all hover:shadow-md"
+            >
+              <Label className="text-lg font-semibold leading-relaxed block">
+                {idx + 1}. {q.question}
+              </Label>
+              <Input
+                placeholder="Type your answer here..."
+                className="h-12 bg-background border-2 focus-visible:ring-primary/20"
+                value={readingAnswers[idx] || ""}
+                onChange={(e) => {
+                  const newAnswers = [...readingAnswers];
+                  newAnswers[idx] = e.target.value;
+                  setReadingAnswers(newAnswers);
+                }}
+                disabled={isCompleted}
+              />
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }, [data.readingQuestions, readingAnswers, isCompleted]);
+
+  useEffect(() => {
+    lastTimeRef.current = 0;
+  }, [activeVideoIndex]);
+
+  const allVideos = useMemo(() => {
+    return [
+      {
+        id: "primary",
+        videoSource: data.videoSource,
+        videoKey: data.videoKey,
+        videoUrl: data.videoUrl,
+        thumbnailKey: data.thumbnailKey,
+        title: data.videoTitle || "Video 1",
+      },
+      ...(data.additionalVideos || []).map((v, i) => ({
+        id: v.id,
+        videoSource: v.videoSource as "UPLOAD" | "YOUTUBE",
+        videoKey: v.videoKey,
+        videoUrl: v.videoUrl,
+        thumbnailKey: null,
+        title: v.title || `Video ${i + 2}`,
+      })),
+    ].filter(
+      (v) =>
+        (v.videoSource === "UPLOAD" && v.videoKey) ||
+        (v.videoSource === "YOUTUBE" && v.videoUrl)
+    );
+  }, [data]);
 
   const activeVideo = allVideos[activeVideoIndex];
+
+  // Completion Requirements Check
+  const canMarkComplete = useMemo(() => {
+    if (data.type === "READING") {
+      const questions =
+        (data.readingQuestions as { question: string; answer: string }[]) || [];
+      const questionsAnswered =
+        questions.length === 0 ||
+        (readingAnswers.length === questions.length &&
+          readingAnswers.every((a) => a?.trim()));
+      return (
+        scrollPercentage >= 95 &&
+        timeSpent >= minTimeRequired &&
+        questionsAnswered
+      );
+    }
+    if (data.type === "VIDEO") {
+      const totalVideos = allVideos.length;
+      if (totalVideos === 0) return true;
+      return allVideos.every((v) => videoWatchedStatus[v.id]);
+    }
+    return true; // Quiz is handled by QuizTaker
+  }, [
+    data.type,
+    timeSpent,
+    minTimeRequired,
+    scrollPercentage,
+    readingAnswers,
+    data.readingQuestions,
+    allVideos,
+    videoWatchedStatus,
+  ]);
+
+  const videoProgressPercentage = useMemo(() => {
+    if (data.type !== "VIDEO") return 0;
+    const totalVideos = allVideos.length;
+    if (totalVideos === 0) return 0;
+    const watchedCount = allVideos.filter(
+      (v) => videoWatchedStatus[v.id]
+    ).length;
+    return Math.round((watchedCount / totalVideos) * 100);
+  }, [data.type, allVideos, videoWatchedStatus]);
+
+  const onTimeUpdate = useCallback((time: number) => {
+    setCurrentTime(time);
+  }, []);
+
+  const handleVideoEnded = useCallback(() => {
+    setVideoWatchedStatus((prev) => ({
+      ...prev,
+      [activeVideo.id]: true,
+    }));
+    toast.success(`Watched ${activeVideo.title}`);
+  }, [activeVideo.id, activeVideo.title]);
 
   const handleToggleBookmark = async () => {
     startTransition(async () => {
@@ -83,55 +307,16 @@ export function CourseContent({ data, comments }: iAppProps) {
     }
   };
 
-  const onTimeUpdate = () => {
-    if (videoRef.current) {
-      setCurrentTime(videoRef.current.currentTime);
-    }
-  };
-
-  function VideoPlayer({
-    thumbnailKey,
-    videoKey,
-  }: {
-    thumbnailKey: string;
-    videoKey: string;
-  }) {
-    const videoUrl = useConstructUrl(videoKey);
-    const thumbnailUrl = useConstructUrl(thumbnailKey);
-
-    if (!videoKey) {
-      return (
-        <div className="aspect-video bg-muted rounded-lg flex flex-col items-center justify-center">
-          <BookIcon className="size-16 text-primary mx-auto mb-4" />
-          <p className="text-muted-foreground">
-            This lesson does not have a video yet
-          </p>
-        </div>
-      );
-    }
-
-    return (
-      <div className="aspect-video bg-black rounded-lg relative overflow-hidden">
-        <video
-          ref={videoRef}
-          className="w-full h-full object-cover"
-          controls
-          poster={thumbnailUrl}
-          onTimeUpdate={onTimeUpdate}
-        >
-          <source src={videoUrl} type="video/mp4" />
-          <source src={videoUrl} type="video/webm" />
-          <source src={videoUrl} type="video/ogg" />
-          Your browser does not support the video tag.
-        </video>
-      </div>
-    );
-  }
-
   function onSubmit(score?: number) {
     startTransition(async () => {
       const { data: result, error } = await tryCatch(
-        markLessonComplete(data.id, data.Chapter.Course.slug, score)
+        markLessonComplete(
+          data.id,
+          data.Chapter.Course.slug,
+          score,
+          videoWatchedStatus,
+          readingAnswers
+        )
       );
 
       if (error) {
@@ -223,15 +408,57 @@ export function CourseContent({ data, comments }: iAppProps) {
             </Button>
           </div>
         ) : data.type !== "QUIZ" ? (
-          <Button
-            variant="outline"
-            onClick={() => onSubmit()}
-            disabled={pending}
-            className="h-9"
-          >
-            <CheckCircle className="size-4 mr-2 text-green-500" />
-            Mark as Complete
-          </Button>
+          <div className="flex items-center gap-4">
+            {data.type === "READING" && isOriginal && (
+              <div className="hidden sm:flex items-center gap-4 text-xs font-medium text-muted-foreground">
+                <div
+                  className={cn(
+                    timeSpent >= minTimeRequired ? "text-green-500" : ""
+                  )}
+                >
+                  Time:{" "}
+                  {Math.min(
+                    100,
+                    Math.floor((timeSpent / minTimeRequired) * 100)
+                  )}
+                  %
+                </div>
+                <div
+                  className={cn(scrollPercentage >= 90 ? "text-green-500" : "")}
+                >
+                  Scroll:{" "}
+                  {Math.min(100, Math.floor((scrollPercentage / 90) * 100))}%
+                </div>
+              </div>
+            )}
+            {data.type === "VIDEO" && isOriginal && (
+              <div className="hidden sm:flex items-center gap-4 text-xs font-medium text-muted-foreground">
+                <div
+                  className={cn(
+                    videoProgressPercentage >= 100 ? "text-green-500" : ""
+                  )}
+                >
+                  Videos: {videoProgressPercentage}%
+                </div>
+              </div>
+            )}
+            <Button
+              variant="default"
+              onClick={() => onSubmit()}
+              disabled={pending || (isOriginal && !canMarkComplete)}
+              className={cn(
+                "h-9 transition-all duration-300",
+                canMarkComplete && !pending
+                  ? "bg-green-600 hover:bg-green-700 shadow-lg shadow-green-500/20"
+                  : ""
+              )}
+            >
+              <CheckCircle className="size-4 mr-2" />
+              {isOriginal && !canMarkComplete
+                ? "Complete Requirements"
+                : "Mark as Complete"}
+            </Button>
+          </div>
         ) : null}
       </div>
     </div>
@@ -270,26 +497,22 @@ export function CourseContent({ data, comments }: iAppProps) {
           {data.type === "VIDEO" && allVideos.length > 0 && (
             <div className="lg:hidden shrink-0 border-b bg-background z-20">
               <div className="p-4 bg-muted/20">
-                {activeVideo.videoSource === "YOUTUBE" &&
-                activeVideo.videoUrl ? (
-                  <div className="aspect-video bg-black rounded-lg relative overflow-hidden shadow-lg">
-                    <iframe
-                      src={`https://www.youtube.com/embed/${getYouTubeID(
-                        activeVideo.videoUrl
-                      )}`}
-                      className="w-full h-full"
-                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                      allowFullScreen
-                    />
-                  </div>
-                ) : (
-                  <div className="shadow-lg rounded-lg overflow-hidden ring-1 ring-border">
-                    <VideoPlayer
-                      thumbnailKey={activeVideo.thumbnailKey ?? ""}
-                      videoKey={activeVideo.videoKey ?? ""}
-                    />
-                  </div>
-                )}
+                <div className="shadow-lg rounded-lg overflow-hidden ring-1 ring-border">
+                  <VideoPlayer
+                    thumbnailKey={activeVideo.thumbnailKey ?? ""}
+                    videoKey={activeVideo.videoKey ?? ""}
+                    videoUrl={activeVideo.videoUrl ?? ""}
+                    videoSource={
+                      activeVideo.videoSource as "UPLOAD" | "YOUTUBE"
+                    }
+                    title={activeVideo.title}
+                    onTimeUpdate={onTimeUpdate}
+                    onEnded={handleVideoEnded}
+                    videoRef={videoRef}
+                    lastTimeRef={lastTimeRef}
+                    isCompleted={isCompleted}
+                  />
+                </div>
               </div>
             </div>
           )}
@@ -297,100 +520,113 @@ export function CourseContent({ data, comments }: iAppProps) {
           {/* Scrollable Content Area */}
           <div className="flex-1 overflow-y-auto w-full scrollbar-hide">
             <div className="lg:hidden h-full flex flex-col">
-              <Tabs defaultValue="content" className="flex flex-col flex-1">
-                <TabsList className="w-full grid grid-cols-2 rounded-none border-b shrink-0 bg-background">
-                  <TabsTrigger value="content" className="rounded-none">
-                    Lesson
-                  </TabsTrigger>
-                  <TabsTrigger
-                    value="notes"
-                    className="rounded-none flex items-center gap-2"
+              {isMounted ? (
+                <Tabs defaultValue="content" className="flex flex-col flex-1">
+                  <TabsList className="w-full grid grid-cols-2 rounded-none border-b shrink-0 bg-background">
+                    <TabsTrigger value="content" className="rounded-none">
+                      Lesson
+                    </TabsTrigger>
+                    <TabsTrigger
+                      value="notes"
+                      className="rounded-none flex items-center gap-2"
+                    >
+                      Notes
+                      <span className="text-[10px] bg-primary text-primary-foreground px-1.5 rounded-full">
+                        {data.notes.length}
+                      </span>
+                    </TabsTrigger>
+                  </TabsList>
+
+                  <TabsContent
+                    value="content"
+                    className="flex-1 m-0 p-0 overflow-hidden"
                   >
-                    Notes
-                    <span className="text-[10px] bg-primary text-primary-foreground px-1.5 rounded-full">
-                      {data.notes.length}
-                    </span>
-                  </TabsTrigger>
-                </TabsList>
-
-                <TabsContent
-                  value="content"
-                  className="flex-1 p-6 m-0 overflow-y-auto w-full"
-                >
-                  <div className="max-w-4xl mx-auto space-y-6">
-                    {data.type === "READING" && (
-                      <div className="prose dark:prose-invert max-w-none">
-                        {data.description ? (
-                          <RenderDescription
-                            json={JSON.parse(data.description)}
-                          />
-                        ) : (
-                          <p>No content available.</p>
+                    <div
+                      ref={mobileScrollRef}
+                      className="h-full overflow-y-auto w-full p-6 scrollbar-hide"
+                    >
+                      <div className="max-w-4xl mx-auto space-y-6">
+                        {data.type === "READING" && (
+                          <>
+                            <div className="prose dark:prose-invert max-w-none">
+                              {data.description ? (
+                                <RenderDescription
+                                  json={JSON.parse(data.description)}
+                                />
+                              ) : (
+                                <p>No content available.</p>
+                              )}
+                            </div>
+                            {readingQuestionsUI}
+                          </>
                         )}
-                      </div>
-                    )}
-                    {data.type === "QUIZ" && data.quiz && (
-                      <QuizTaker
-                        questions={data.quiz.questions}
-                        onComplete={onSubmit}
-                        onUncomplete={handleUnmark}
-                        isCompleted={data.lessonProgress.length > 0}
-                        initialScore={
-                          data.lessonProgress[0]?.score ?? undefined
-                        }
-                      />
-                    )}
-                    {data.type === "VIDEO" && (
-                      <div className="space-y-6">
-                        {allVideos.length > 1 && (
-                          <Select
-                            value={activeVideoIndex.toString()}
-                            onValueChange={(v) =>
-                              setActiveVideoIndex(parseInt(v))
+                        {data.type === "QUIZ" && data.quiz && (
+                          <QuizTaker
+                            questions={data.quiz.questions}
+                            onComplete={onSubmit}
+                            onUncomplete={handleUnmark}
+                            isCompleted={data.lessonProgress.length > 0}
+                            initialScore={
+                              data.lessonProgress[0]?.score ?? undefined
                             }
-                          >
-                            <SelectTrigger className="w-full">
-                              <SelectValue placeholder="Select Video" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {allVideos.map((v, i) => (
-                                <SelectItem key={v.id} value={i.toString()}>
-                                  {i + 1}. {v.title}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
+                          />
                         )}
-                        <div className="bg-muted/30 p-6 rounded-xl border">
-                          <h3 className="text-xl font-bold mb-3">
-                            About this lesson
-                          </h3>
-                          {data.description && (
-                            <RenderDescription
-                              json={JSON.parse(data.description)}
-                            />
-                          )}
-                        </div>
+                        {data.type === "VIDEO" && (
+                          <div className="space-y-6">
+                            {allVideos.length > 1 && (
+                              <Select
+                                value={activeVideoIndex.toString()}
+                                onValueChange={(v) =>
+                                  setActiveVideoIndex(parseInt(v))
+                                }
+                              >
+                                <SelectTrigger className="w-full">
+                                  <SelectValue placeholder="Select Video" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {allVideos.map((v, i) => (
+                                    <SelectItem key={v.id} value={i.toString()}>
+                                      {i + 1}. {v.title}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            )}
+                            <div className="bg-muted/30 p-6 rounded-xl border">
+                              <h3 className="text-xl font-bold mb-3">
+                                About this lesson
+                              </h3>
+                              {data.description && (
+                                <RenderDescription
+                                  json={JSON.parse(data.description)}
+                                />
+                              )}
+                            </div>
+                          </div>
+                        )}
+
+                        {comments && (
+                          <div className="mt-8 pt-8 border-t">{comments}</div>
+                        )}
                       </div>
-                    )}
+                    </div>
+                  </TabsContent>
 
-                    {comments && (
-                      <div className="mt-8 pt-8 border-t">{comments}</div>
-                    )}
-                  </div>
-                </TabsContent>
-
-                <TabsContent
-                  value="notes"
-                  className="flex-1 m-0 overflow-hidden"
-                >
-                  {notesPanel}
-                </TabsContent>
-              </Tabs>
+                  <TabsContent
+                    value="notes"
+                    className="flex-1 m-0 overflow-hidden"
+                  >
+                    {notesPanel}
+                  </TabsContent>
+                </Tabs>
+              ) : null}
             </div>
 
             {/* Desktop Content View (LG+) */}
-            <div className="hidden lg:block p-8 h-full custom-scrollbar overflow-y-auto">
+            <div
+              ref={desktopScrollRef}
+              className="hidden lg:block p-8 h-full custom-scrollbar overflow-y-auto"
+            >
               <div
                 className={cn(
                   "max-w-5xl pb-20 transition-all duration-300",
@@ -401,25 +637,22 @@ export function CourseContent({ data, comments }: iAppProps) {
                   <div className="space-y-8">
                     {allVideos.length > 0 ? (
                       <div key={activeVideo.id} className="space-y-8">
-                        {activeVideo.videoSource === "YOUTUBE" &&
-                        activeVideo.videoUrl ? (
-                          <div className="aspect-video bg-black rounded-2xl relative overflow-hidden shadow-2xl">
-                            <iframe
-                              src={`https://www.youtube.com/embed/${getYouTubeID(
-                                activeVideo.videoUrl
-                              )}`}
-                              className="w-full h-full"
-                              allowFullScreen
-                            />
-                          </div>
-                        ) : (
-                          <div className="shadow-2xl rounded-2xl overflow-hidden ring-1 ring-border">
-                            <VideoPlayer
-                              thumbnailKey={activeVideo.thumbnailKey ?? ""}
-                              videoKey={activeVideo.videoKey ?? ""}
-                            />
-                          </div>
-                        )}
+                        <div className="shadow-2xl rounded-2xl overflow-hidden ring-1 ring-border">
+                          <VideoPlayer
+                            thumbnailKey={activeVideo.thumbnailKey ?? ""}
+                            videoKey={activeVideo.videoKey ?? ""}
+                            videoUrl={activeVideo.videoUrl ?? ""}
+                            videoSource={
+                              activeVideo.videoSource as "UPLOAD" | "YOUTUBE"
+                            }
+                            title={activeVideo.title}
+                            onTimeUpdate={onTimeUpdate}
+                            onEnded={handleVideoEnded}
+                            videoRef={videoRef}
+                            lastTimeRef={lastTimeRef}
+                            isCompleted={isCompleted}
+                          />
+                        </div>
 
                         <div className="flex items-center justify-between">
                           <div className="space-y-1">
@@ -489,7 +722,12 @@ export function CourseContent({ data, comments }: iAppProps) {
                     )}
                   >
                     {data.description ? (
-                      <RenderDescription json={JSON.parse(data.description)} />
+                      <div ref={contentRef}>
+                        <RenderDescription
+                          json={JSON.parse(data.description)}
+                        />
+                        {readingQuestionsUI}
+                      </div>
                     ) : (
                       <p>No content available.</p>
                     )}
@@ -515,10 +753,4 @@ export function CourseContent({ data, comments }: iAppProps) {
   );
 
   return mainContent;
-}
-
-function getYouTubeID(url: string) {
-  const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/;
-  const match = url.match(regExp);
-  return match && match[2].length === 11 ? match[2] : null;
 }

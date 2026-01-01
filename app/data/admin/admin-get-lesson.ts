@@ -22,6 +22,8 @@ export async function adminGetLesson(id: string) {
       videoUrl: true,
       videoSource: true,
       videoTitle: true,
+      readingQuestions: true,
+      rewardOverride: true,
       additionalVideos: {
         orderBy: {
           position: "asc",

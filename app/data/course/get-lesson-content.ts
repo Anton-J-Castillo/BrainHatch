@@ -21,6 +21,7 @@ export async function getLessonContent(lessonId: string) {
       videoSource: true,
 
       videoTitle: true,
+      readingQuestions: true,
       position: true,
       additionalVideos: {
         orderBy: {
@@ -41,7 +42,10 @@ export async function getLessonContent(lessonId: string) {
         select: {
           completed: true,
           lessonId: true,
-          score: true, // Add score
+          score: true,
+          pointsAwarded: true,
+          firstTryScore: true,
+          videoProgress: true,
         },
       },
       Chapter: {
@@ -51,6 +55,7 @@ export async function getLessonContent(lessonId: string) {
             select: {
               slug: true,
               userId: true,
+              type: true,
             },
           },
         },

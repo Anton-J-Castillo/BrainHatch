@@ -7,11 +7,14 @@ import { headers } from "next/headers";
 import { cache } from "react";
 import { emitNotification } from "@/app/actions/notifications";
 
-interface GroupPermissions {
-  kick?: boolean;
-  manageRoles?: boolean;
-  editGroup?: boolean;
-}
+import {
+  GroupPermissions,
+  Friend,
+  IncomingRequest,
+  Conversation,
+  StudyGroup,
+  SocialData,
+} from "./types";
 
 export async function searchUsers(query: string) {
   const session = await auth.api.getSession({
@@ -113,9 +116,14 @@ export async function acceptFriendRequest(requestId: string) {
 }
 
 export async function getSocialData() {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
+  let session = null;
+  try {
+    session = await auth.api.getSession({
+      headers: await headers(),
+    });
+  } catch (error) {
+    console.error("getSocialData: Error getting session ->", error);
+  }
 
   if (!session) return null;
 
@@ -247,14 +255,25 @@ export async function getSocialData() {
       });
     }
   }
+  const typedStudyGroups = studyGroups.map((group) => ({
+    ...group,
+    roles: group.roles.map((role) => ({
+      ...role,
+      permissions: (role.permissions || {
+        kick: false,
+        manageRoles: false,
+        editGroup: false,
+      }) as unknown as GroupPermissions,
+    })),
+  }));
 
   return {
-    friends,
-    incomingRequests,
-    sentRequests,
-    conversations: conversationsWithUnread,
-    studyGroups,
-  };
+    friends: friends as unknown as Friend[],
+    incomingRequests: incomingRequests as unknown as IncomingRequest[],
+    sentRequests: sentRequests as unknown[],
+    conversations: conversationsWithUnread as unknown as Conversation[],
+    studyGroups: typedStudyGroups as StudyGroup[],
+  } as SocialData;
 }
 
 export async function removeFriend(friendId: string) {
@@ -788,6 +807,9 @@ export async function getPublicStudyGroups() {
             },
           },
         },
+        roles: {
+          orderBy: { order: "asc" },
+        },
       },
       orderBy: {
         createdAt: "desc",
@@ -795,7 +817,19 @@ export async function getPublicStudyGroups() {
       take: 20,
     });
 
-    return publicGroups;
+    const typedPublicGroups = publicGroups.map((group) => ({
+      ...group,
+      roles: group.roles.map((role) => ({
+        ...role,
+        permissions: (role.permissions || {
+          kick: false,
+          manageRoles: false,
+          editGroup: false,
+        }) as unknown as GroupPermissions,
+      })),
+    }));
+
+    return typedPublicGroups as StudyGroup[];
   } catch (error) {
     console.error("[getPublicStudyGroups] ERROR:", error);
     return [];

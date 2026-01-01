@@ -1,5 +1,5 @@
-import { getLessonForEdit } from "@/app/data/course/get-lesson-for-edit";
-import { LessonForm } from "@/components/dashboard/courses/lessons/LessonForm";
+import { adminGetLesson } from "@/app/data/admin/admin-get-lesson";
+import { LessonForm } from "./_components/LessonForm";
 
 type Params = Promise<{
   courseId: string;
@@ -9,14 +9,9 @@ type Params = Promise<{
 
 export default async function LessonIdPage({ params }: { params: Params }) {
   const { chapterId, courseId, lessonId } = await params;
-  const lesson = await getLessonForEdit(lessonId);
+  const lesson = await adminGetLesson(lessonId);
 
-  return (
-    <LessonForm
-      data={lesson}
-      chapterId={chapterId}
-      courseId={courseId}
-      redirectPath="/admin/courses"
-    />
-  );
+  if (!lesson) return <div>Lesson not found</div>;
+
+  return <LessonForm data={lesson} chapterId={chapterId} courseId={courseId} />;
 }

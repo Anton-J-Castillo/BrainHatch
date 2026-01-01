@@ -33,6 +33,8 @@ export async function updateLesson(
       description: result.data.description,
       type: result.data.type,
       lessonNumber: result.data.lessonNumber || null,
+      readingQuestions: result.data.readingQuestions, // result.data.readingQuestions is already an array from zod schema
+      rewardOverride: result.data.rewardOverride ?? null,
     };
 
     if (result.data.type === "VIDEO") {

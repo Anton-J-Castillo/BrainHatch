@@ -43,7 +43,7 @@ export default async function SlugPage({ params }: { params: Params }) {
       headers: await headers(),
     });
   } catch (error) {
-    console.error("Failed to get session:", error);
+    console.error("SlugPage: Error getting session ->", error);
   }
 
   // Helper function to get icon and color based on lesson type

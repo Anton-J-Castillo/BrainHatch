@@ -105,6 +105,20 @@ export const lessonSchema = z.object({
       })
     )
     .optional(),
+  readingQuestions: z
+    .array(
+      z.object({
+        question: z.string().min(1, "Question is required"),
+        answer: z.string().min(1, "Answer is required"),
+      })
+    )
+    .optional(),
+  rewardOverride: z
+    .preprocess(
+      (val) => (val === "" || val === null ? undefined : Number(val)),
+      z.number().optional()
+    )
+    .optional(),
 });
 
 export const quizQuestionSchema = z.object({
