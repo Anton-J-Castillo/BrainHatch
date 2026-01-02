@@ -12,6 +12,7 @@ import {
   BookIcon,
   ExternalLink,
 } from "lucide-react";
+import { createPortal } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { cn } from "@/lib/utils";
@@ -440,6 +441,25 @@ export function VideoPlayer({
     };
   }, []);
 
+  // Lock body scroll when fullscreen
+  useEffect(() => {
+    if (isFullscreen) {
+      document.body.style.overflow = "hidden";
+      // Force scroll to top of viewport for faux fullscreen
+      window.scrollTo(0, 0);
+    } else {
+      document.body.style.overflow = "";
+    }
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [isFullscreen]);
+
+  const [isMounted, setIsMounted] = useState(false);
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
+
   const handleMouseMove = () => {
     setShowControls(true);
     if (controlsTimeoutRef.current) clearTimeout(controlsTimeoutRef.current);
@@ -469,42 +489,42 @@ export function VideoPlayer({
     );
   }
 
-  return (
+  const playerContent = (
     <div
       ref={containerRef}
       className={cn(
-        "aspect-video bg-black rounded-xl relative overflow-hidden shadow-2xl group transition-all duration-500 border border-white/10",
+        "bg-black relative overflow-hidden transition-all duration-500",
         isFullscreen
-          ? "fixed inset-0 z-9999 rounded-none w-screen h-screen aspect-auto animate-in fade-in zoom-in-95 duration-300"
-          : "hover:ring-4 ring-primary/20"
+          ? "fixed inset-0 z-99999 w-screen h-dvh bg-black animate-in fade-in duration-300 touch-none"
+          : "rounded-xl shadow-2xl group border border-white/10 hover:ring-4 ring-primary/20 aspect-video"
       )}
       onMouseMove={handleMouseMove}
       onMouseLeave={() => isPlaying && setShowControls(false)}
-      onClick={togglePlay} // Clicking anywhere toggles play (including overlay)
+      onClick={togglePlay}
     >
-      {videoSource === "YOUTUBE" ? (
-        <div
-          id={youtubeContainerId}
-          ref={youtubeContainerRef}
-          className="w-full h-full pointer-events-none"
-        />
-      ) : (
-        // pointer-events-none on iframe container prevents YouTube native controls from capturing clicks,
-        // allowing our custom overlay to work.
-        <video
-          ref={videoRef}
-          key={constructedVideoUrl} // Re-mount video if URL changes
-          className="w-full h-full object-contain"
-          poster={thumbnailUrl}
-          src={constructedVideoUrl} // Directly setting src is sometimes better than source tag
-          onTimeUpdate={handleTimeUpdate}
-          onLoadedMetadata={handleLoadedMetadata}
-          onEnded={onEnded}
-          onPlay={() => setIsPlaying(true)}
-          onPause={() => setIsPlaying(false)}
-          playsInline
-        />
-      )}
+      <div className="absolute inset-0 flex items-center justify-center">
+        {videoSource === "YOUTUBE" ? (
+          <div
+            id={youtubeContainerId}
+            ref={youtubeContainerRef}
+            className="w-full h-full pointer-events-none"
+          />
+        ) : (
+          <video
+            ref={videoRef}
+            key={constructedVideoUrl}
+            className="w-full h-full object-contain"
+            poster={thumbnailUrl}
+            src={constructedVideoUrl}
+            onTimeUpdate={handleTimeUpdate}
+            onLoadedMetadata={handleLoadedMetadata}
+            onEnded={onEnded}
+            onPlay={() => setIsPlaying(true)}
+            onPause={() => setIsPlaying(false)}
+            playsInline
+          />
+        )}
+      </div>
 
       {/* Custom Controls Overlay */}
       <div
@@ -656,6 +676,13 @@ export function VideoPlayer({
       </div>
     </div>
   );
+
+  if (!isMounted)
+    return <div className="aspect-video bg-muted rounded-xl animate-pulse" />;
+
+  return isFullscreen
+    ? createPortal(playerContent, document.body)
+    : playerContent;
 }
 
 // Improved regex to handle various YouTube URL formats including shorts, youtu.be, etc.

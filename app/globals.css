@@ -324,6 +324,10 @@
   .animate-bounce-subtle {
     animation: bounce-subtle 2s ease-in-out infinite;
   }
+
+  .animate-spin-slow {
+    animation: rotate 12s linear infinite;
+  }
 }
 
 @keyframes gradient-x {

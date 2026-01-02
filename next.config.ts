@@ -29,7 +29,9 @@ const nextConfig: NextConfig = {
     return config;
   },
 
-  turbopack: {}, // Add this line
+  turbopack: {
+    root: ".",
+  },
 };
 
 export default withPWA(nextConfig);
