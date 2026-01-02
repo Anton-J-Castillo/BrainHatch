@@ -34,7 +34,7 @@ export function UserAvatarWithBorder({
       )}
     >
       {/* 1. Underlying Avatar - Sized to fit perfectly inside the ring */}
-      <div className="w-[84%] h-[84%] rounded-full overflow-hidden shrink-0">
+      <div className="w-[82%] h-[82%] rounded-full overflow-hidden shrink-0">
         <Avatar className="w-full h-full">
           <AvatarImage
             src={src || undefined}
@@ -45,27 +45,32 @@ export function UserAvatarWithBorder({
         </Avatar>
       </div>
 
-      {/* 2. Border "Donut" Overlay */}
+      {/* 2. Border Overlay - With aggressive "Ring Mask" to kill fake transparency */}
       <div
         className={cn(
           "absolute inset-0 pointer-events-none z-10",
           borderUrl.includes("neon-pulse") && "animate-spin-slow"
         )}
-        style={{
-          // Aggressively mask out the center (where the avatar is)
-          // AND mask out the corners of the square image.
-          // This creates a clean transparent "donut" even if the image is an opaque square.
-          maskImage:
-            "radial-gradient(circle, transparent 34%, black 35%, black 47%, transparent 48%)",
-          WebkitMaskImage:
-            "radial-gradient(circle, transparent 34%, black 35%, black 47%, transparent 48%)",
-        }}
       >
         <Image
           src={borderUrl}
           alt="Border"
           fill
-          className="object-contain scale-110" // Slight boost to cover any thin gaps
+          className="object-contain"
+          style={{
+            // This ring mask keeps ONLY the ring.
+            // - Transparent hole in the middle (0 to 33.5%)
+            // - Solid ring in between (34% to 48.5%)
+            // - Transparent corners (> 49%)
+            maskImage:
+              "radial-gradient(circle at center, transparent 33.5%, black 34%, black 48.5%, transparent 49%)",
+            WebkitMaskImage:
+              "radial-gradient(circle at center, transparent 33.5%, black 34%, black 48.5%, transparent 49%)",
+            maskRepeat: "no-repeat",
+            WebkitMaskRepeat: "no-repeat",
+            maskSize: "100% 100%",
+            WebkitMaskSize: "100% 100%",
+          }}
         />
       </div>
     </div>

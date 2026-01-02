@@ -495,35 +495,37 @@ export function VideoPlayer({
       className={cn(
         "bg-black relative overflow-hidden transition-all duration-500",
         isFullscreen
-          ? "fixed inset-0 z-99999 w-screen h-dvh bg-black animate-in fade-in duration-300 touch-none"
+          ? "fixed top-0 left-0 right-0 bottom-0 z-100000 w-screen h-dvh bg-black animate-in fade-in duration-300 touch-none"
           : "rounded-xl shadow-2xl group border border-white/10 hover:ring-4 ring-primary/20 aspect-video"
       )}
       onMouseMove={handleMouseMove}
       onMouseLeave={() => isPlaying && setShowControls(false)}
       onClick={togglePlay}
     >
-      <div className="absolute inset-0 flex items-center justify-center">
-        {videoSource === "YOUTUBE" ? (
-          <div
-            id={youtubeContainerId}
-            ref={youtubeContainerRef}
-            className="w-full h-full pointer-events-none"
-          />
-        ) : (
-          <video
-            ref={videoRef}
-            key={constructedVideoUrl}
-            className="w-full h-full object-contain"
-            poster={thumbnailUrl}
-            src={constructedVideoUrl}
-            onTimeUpdate={handleTimeUpdate}
-            onLoadedMetadata={handleLoadedMetadata}
-            onEnded={onEnded}
-            onPlay={() => setIsPlaying(true)}
-            onPause={() => setIsPlaying(false)}
-            playsInline
-          />
-        )}
+      <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+        <div className="w-full h-full max-w-full max-h-full flex items-center justify-center pointer-events-auto">
+          {videoSource === "YOUTUBE" ? (
+            <div
+              id={youtubeContainerId}
+              ref={youtubeContainerRef}
+              className="w-full h-full pointer-events-none"
+            />
+          ) : (
+            <video
+              ref={videoRef}
+              key={constructedVideoUrl}
+              className="w-full h-full object-contain"
+              poster={thumbnailUrl}
+              src={constructedVideoUrl}
+              onTimeUpdate={handleTimeUpdate}
+              onLoadedMetadata={handleLoadedMetadata}
+              onEnded={onEnded}
+              onPlay={() => setIsPlaying(true)}
+              onPause={() => setIsPlaying(false)}
+              playsInline
+            />
+          )}
+        </div>
       </div>
 
       {/* Custom Controls Overlay */}
