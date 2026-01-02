@@ -11,7 +11,14 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { tryCatch } from "@/hooks/try-catch";
-import { BookIcon, CheckCircle, ChevronDown, Sparkles } from "lucide-react";
+import {
+  BookIcon,
+  CheckCircle,
+  Sparkles,
+  Activity,
+  CheckCircle2,
+  XCircle,
+} from "lucide-react";
 import {
   useTransition,
   useState,
@@ -71,6 +78,9 @@ export function CourseContent({ data, comments }: iAppProps) {
   const [timeSpent, setTimeSpent] = useState(0);
   const [scrollPercentage, setScrollPercentage] = useState(0);
   const [readingAnswers, setReadingAnswers] = useState<string[]>([]);
+  const [questionStatus, setQuestionStatus] = useState<
+    Record<number, "correct" | "incorrect" | "none">
+  >({});
   const contentRef = useRef<HTMLDivElement>(null);
   const desktopScrollRef = useRef<HTMLDivElement>(null);
   const mobileScrollRef = useRef<HTMLDivElement>(null);
@@ -171,6 +181,30 @@ export function CourseContent({ data, comments }: iAppProps) {
 
   const videoRef = useRef<HTMLVideoElement>(null);
 
+  const handleCheckAnswer = useCallback(
+    (idx: number) => {
+      const questions =
+        (data.readingQuestions as { question: string; answer: string }[]) || [];
+      const q = questions[idx];
+      if (!q) return;
+
+      const userAns = readingAnswers[idx]?.trim().toLowerCase();
+      const isCorrect = userAns === q.answer.trim().toLowerCase();
+
+      setQuestionStatus((prev) => ({
+        ...prev,
+        [idx]: isCorrect ? "correct" : "incorrect",
+      }));
+
+      if (isCorrect) {
+        toast.success("Correct!", { id: `q-${idx}` });
+      } else {
+        toast.error("Not quite! Try again.", { id: `q-${idx}` });
+      }
+    },
+    [data.readingQuestions, readingAnswers]
+  );
+
   const readingQuestionsUI = useMemo(() => {
     const questions =
       (data.readingQuestions as { question: string; answer: string }[]) || [];
@@ -194,28 +228,85 @@ export function CourseContent({ data, comments }: iAppProps) {
           {questions.map((q, idx) => (
             <div
               key={idx}
-              className="space-y-4 p-6 bg-background/50 rounded-2xl border border-border/50 shadow-sm transition-all hover:shadow-md"
+              className={cn(
+                "space-y-4 p-6 bg-background/50 rounded-2xl border transition-all hover:shadow-md",
+                questionStatus[idx] === "correct"
+                  ? "border-green-500/30 bg-green-500/5 shadow-sm shadow-green-500/5"
+                  : questionStatus[idx] === "incorrect"
+                  ? "border-red-500/30 bg-red-500/5"
+                  : "border-border/50 shadow-sm"
+              )}
             >
-              <Label className="text-lg font-semibold leading-relaxed block">
-                {idx + 1}. {q.question}
-              </Label>
-              <Input
-                placeholder="Type your answer here..."
-                className="h-12 bg-background border-2 focus-visible:ring-primary/20"
-                value={readingAnswers[idx] || ""}
-                onChange={(e) => {
-                  const newAnswers = [...readingAnswers];
-                  newAnswers[idx] = e.target.value;
-                  setReadingAnswers(newAnswers);
-                }}
-                disabled={isCompleted}
-              />
+              <div className="flex items-start justify-between gap-4">
+                <Label className="text-lg font-semibold leading-relaxed block flex-1">
+                  {idx + 1}. {q.question}
+                </Label>
+                {questionStatus[idx] === "correct" && (
+                  <CheckCircle2 className="size-6 text-green-500 shrink-0" />
+                )}
+                {questionStatus[idx] === "incorrect" && (
+                  <XCircle className="size-6 text-red-500 shrink-0" />
+                )}
+              </div>
+              <div className="flex gap-3">
+                <Input
+                  placeholder="Type your answer here..."
+                  className={cn(
+                    "h-12 bg-background border-2 focus-visible:ring-primary/20",
+                    questionStatus[idx] === "correct" && "border-green-500/50"
+                  )}
+                  value={readingAnswers[idx] || ""}
+                  onChange={(e) => {
+                    const newAnswers = [...readingAnswers];
+                    newAnswers[idx] = e.target.value;
+                    setReadingAnswers(newAnswers);
+                    // Reset status when user types
+                    if (questionStatus[idx] !== "none") {
+                      setQuestionStatus((prev) => ({
+                        ...prev,
+                        [idx]: "none",
+                      }));
+                    }
+                  }}
+                  disabled={isCompleted || questionStatus[idx] === "correct"}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") handleCheckAnswer(idx);
+                  }}
+                />
+                <Button
+                  type="button"
+                  variant={
+                    questionStatus[idx] === "correct" ? "outline" : "default"
+                  }
+                  className={cn(
+                    "h-12 px-6",
+                    questionStatus[idx] === "correct" &&
+                      "text-green-500 border-green-500/50 hover:bg-green-500/5"
+                  )}
+                  onClick={() => handleCheckAnswer(idx)}
+                  disabled={
+                    isCompleted ||
+                    questionStatus[idx] === "correct" ||
+                    !readingAnswers[idx]?.trim()
+                  }
+                >
+                  {questionStatus[idx] === "correct"
+                    ? "✓ Done"
+                    : "Check Answer"}
+                </Button>
+              </div>
             </div>
           ))}
         </div>
       </div>
     );
-  }, [data.readingQuestions, readingAnswers, isCompleted]);
+  }, [
+    data.readingQuestions,
+    readingAnswers,
+    isCompleted,
+    questionStatus,
+    handleCheckAnswer,
+  ]);
 
   useEffect(() => {
     lastTimeRef.current = 0;
@@ -255,14 +346,17 @@ export function CourseContent({ data, comments }: iAppProps) {
     if (data.type === "READING") {
       const questions =
         (data.readingQuestions as { question: string; answer: string }[]) || [];
-      const questionsAnswered =
+      const allCorrect =
         questions.length === 0 ||
-        (readingAnswers.length === questions.length &&
-          readingAnswers.every((a) => a?.trim()));
+        questions.every((q: { answer: string }, idx: number) => {
+          return (
+            readingAnswers[idx]?.trim().toLowerCase() ===
+            q.answer.trim().toLowerCase()
+          );
+        });
+
       return (
-        scrollPercentage >= 95 &&
-        timeSpent >= minTimeRequired &&
-        questionsAnswered
+        scrollPercentage >= 95 && timeSpent >= minTimeRequired && allCorrect
       );
     }
     if (data.type === "VIDEO") {
@@ -490,10 +584,12 @@ export function CourseContent({ data, comments }: iAppProps) {
                   className="h-9 w-9"
                   title={showProgress ? "Hide Progress" : "Show Progress"}
                 >
-                  <ChevronDown
+                  <Activity
                     className={cn(
-                      "size-4 transition-transform",
-                      showProgress && "rotate-180"
+                      "size-4 transition-all duration-300",
+                      showProgress
+                        ? "text-primary scale-110"
+                        : "text-muted-foreground"
                     )}
                   />
                 </Button>
@@ -530,20 +626,20 @@ export function CourseContent({ data, comments }: iAppProps) {
                   <div className="flex justify-between items-center">
                     <span>Scroll</span>
                     <span
-                      className={cn(scrollPercentage >= 90 && "text-green-500")}
+                      className={cn(scrollPercentage >= 95 && "text-green-500")}
                     >
-                      {Math.min(100, Math.floor((scrollPercentage / 90) * 100))}
+                      {Math.min(100, Math.floor((scrollPercentage / 95) * 100))}
                       %
                     </span>
                   </div>
                   <Progress
                     value={Math.min(
                       100,
-                      Math.floor((scrollPercentage / 90) * 100)
+                      Math.floor((scrollPercentage / 95) * 100)
                     )}
                     className="h-1.5"
                     indicatorClassName={cn(
-                      scrollPercentage >= 90 ? "bg-green-500" : ""
+                      scrollPercentage >= 95 ? "bg-green-500" : ""
                     )}
                   />
                 </div>

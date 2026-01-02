@@ -1,4 +1,5 @@
 import { useState, useTransition } from "react";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import {
   Plus,
@@ -47,6 +48,10 @@ interface FlashcardSet {
     name: string;
     image: string | null;
   } | null;
+  _count?: {
+    favorites: number;
+  };
+  favorites?: { userId: string }[];
 }
 
 interface FlashcardsWidgetProps {
@@ -63,9 +68,24 @@ export function FlashcardsWidget({
   // Initialize with official set or personal set
   const officialSet = flashcardSets.find((s) => s.userId === null);
   const personalSet = flashcardSets.find(
-    (s) =>
-      s.userId !== null && s.user?.name !== undefined && s.id !== "community"
-  ); // Simple check for current user set
+    (s) => s.userId !== null && s.id !== "community" && s.isPublished === false
+  ); // Simple check for current user set (published: false usually means it's the personal one, or we check userId)
+  // Actually, get-lesson-content already filters this.
+
+  // Filter top 3 most favorited published sets (excluding user's own)
+  const topCommunitySets = flashcardSets
+    .filter(
+      (s) =>
+        s.isPublished && s.userId !== null && s.userId !== personalSet?.userId
+    )
+    .sort((a, b) => (b._count?.favorites || 0) - (a._count?.favorites || 0))
+    .slice(0, 3);
+
+  const displayedSets = [
+    ...(officialSet ? [officialSet] : []),
+    ...(personalSet ? [personalSet] : []),
+    ...topCommunitySets,
+  ];
 
   const [selectedSetId, setSelectedSetId] = useState<string>(
     personalSet?.id || officialSet?.id || ""
@@ -198,7 +218,7 @@ export function FlashcardsWidget({
               <div className="px-2 py-1.5 text-[10px] font-bold uppercase text-muted-foreground tracking-widest">
                 Flashcard Sets
               </div>
-              {flashcardSets.map((set) => (
+              {displayedSets.map((set) => (
                 <DropdownMenuItem
                   key={set.id}
                   onClick={() => handleSelectSet(set.id)}
@@ -206,23 +226,43 @@ export function FlashcardsWidget({
                 >
                   {set.userId === null ? (
                     <ShieldCheck className="size-3 text-primary" />
-                  ) : set.user ? (
-                    <Globe className="size-3" />
+                  ) : set.isPublished ? (
+                    <Globe className="size-3 text-green-500" />
                   ) : (
                     <User className="size-3" />
                   )}
-                  <span className="flex-1 truncate">
-                    {set.userId === null
-                      ? "Lesson Master Cards"
-                      : set.user
-                      ? `${set.user.name}'s Set`
-                      : "My Personal Set"}
-                  </span>
+                  <div className="flex-1 truncate flex flex-col">
+                    <span>
+                      {set.userId === null
+                        ? "Lesson Master Cards"
+                        : set.userId === personalSet?.userId && !set.isPublished
+                        ? "My Personal Set"
+                        : set.title ||
+                          (set.user
+                            ? `${set.user.name}'s Set`
+                            : "Community Set")}
+                    </span>
+                    {set.isPublished && (
+                      <span className="text-[9px] text-muted-foreground">
+                        {set._count?.favorites || 0} favorites
+                      </span>
+                    )}
+                  </div>
                   {selectedSetId === set.id && (
                     <div className="size-1.5 rounded-full bg-primary" />
                   )}
                 </DropdownMenuItem>
               ))}
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                className="text-xs font-medium text-primary cursor-pointer"
+                asChild
+              >
+                <Link href={`./${lessonId}/flashcards/discover`}>
+                  <Globe className="size-3 mr-2" />
+                  Explore more flashcards
+                </Link>
+              </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
                 className="text-xs font-medium text-primary"

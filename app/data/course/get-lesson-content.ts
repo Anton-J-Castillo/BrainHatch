@@ -106,6 +106,16 @@ export async function getLessonContent(lessonId: string) {
               image: true,
             },
           },
+          favorites: {
+            where: {
+              userId: session.id,
+            },
+          },
+          _count: {
+            select: {
+              favorites: true,
+            },
+          },
         },
       },
     },

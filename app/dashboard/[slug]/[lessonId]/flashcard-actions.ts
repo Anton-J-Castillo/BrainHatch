@@ -76,3 +76,46 @@ export async function togglePublishFlashcards(
     };
   }
 }
+
+export async function toggleFavoriteFlashcardSet(
+  setId: string,
+  lessonId: string
+): Promise<ApiResponse> {
+  const user = await requireUser();
+
+  try {
+    const existing = await prisma.flashcardFavorite.findUnique({
+      where: {
+        userId_flashcardSetId: {
+          userId: user.id,
+          flashcardSetId: setId,
+        },
+      },
+    });
+
+    if (existing) {
+      await prisma.flashcardFavorite.delete({
+        where: { id: existing.id },
+      });
+    } else {
+      await prisma.flashcardFavorite.create({
+        data: {
+          userId: user.id,
+          flashcardSetId: setId,
+        },
+      });
+    }
+
+    revalidatePath(`/dashboard/[slug]/${lessonId}`, "layout");
+    return {
+      status: "success",
+      message: existing ? "Removed from favorites" : "Added to favorites",
+    };
+  } catch (error) {
+    console.error("Favorite toggle error:", error);
+    return {
+      status: "error",
+      message: "Failed to update favorite status",
+    };
+  }
+}

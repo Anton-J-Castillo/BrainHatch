@@ -17,6 +17,9 @@ interface FlashcardSet {
     name: string;
     image: string | null;
   } | null;
+  _count?: {
+    favorites: number;
+  };
 }
 
 interface StudyToolsSidebarProps {

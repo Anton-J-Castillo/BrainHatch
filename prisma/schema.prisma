@@ -61,6 +61,7 @@ model User {
   studyGroups            StudyGroupMember[]
   createdGroups          StudyGroup[]    @relation("GroupCreator")
   flashcardSets          FlashcardSet[]
+  flashcardFavorites     FlashcardFavorite[]
 
   @@map("user")
 }
@@ -735,8 +736,23 @@ model FlashcardSet {
 
   lesson    Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
   user      User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  favorites FlashcardFavorite[]
 
   @@unique([lessonId, userId])
   @@index([lessonId])
   @@index([userId])
+}
+
+model FlashcardFavorite {
+  id             String       @id @default(cuid())
+  userId         String
+  flashcardSetId String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  flashcardSet   FlashcardSet @relation(fields: [flashcardSetId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@unique([userId, flashcardSetId])
+  @@index([userId])
+  @@index([flashcardSetId])
 }
