@@ -5,11 +5,31 @@ import { FlashcardsWidget } from "./FlashcardsWidget";
 import { Sparkles, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
-interface StudyToolsSidebarProps {
-  onClose: () => void;
+import { Prisma } from "@/lib/generated/prisma";
+
+interface FlashcardSet {
+  id: string;
+  userId: string | null;
+  title: string | null;
+  cards: Prisma.JsonValue;
+  isPublished: boolean;
+  user: {
+    name: string;
+    image: string | null;
+  } | null;
 }
 
-export function StudyToolsSidebar({ onClose }: StudyToolsSidebarProps) {
+interface StudyToolsSidebarProps {
+  onClose: () => void;
+  flashcardSets: FlashcardSet[];
+  lessonId: string;
+}
+
+export function StudyToolsSidebar({
+  onClose,
+  flashcardSets,
+  lessonId,
+}: StudyToolsSidebarProps) {
   return (
     <div className="flex flex-col h-full overflow-hidden bg-muted/5">
       <div className="p-4 border-b flex items-center justify-between bg-background shrink-0">
@@ -28,7 +48,7 @@ export function StudyToolsSidebar({ onClose }: StudyToolsSidebarProps) {
       </div>
       <div className="flex-1 overflow-y-auto p-4 custom-scrollbar space-y-6">
         <PomodoroWidget />
-        <FlashcardsWidget />
+        <FlashcardsWidget flashcardSets={flashcardSets} lessonId={lessonId} />
 
         <div className="p-4 rounded-xl bg-primary/5 border border-primary/10">
           <p className="text-xs text-primary font-medium mb-1 italic">

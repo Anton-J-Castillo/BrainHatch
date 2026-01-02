@@ -29,6 +29,7 @@ export async function adminGetLesson(id: string) {
           position: "asc",
         },
       },
+      flashcardSets: true,
     },
   });
 

@@ -95,6 +95,19 @@ export async function getLessonContent(lessonId: string) {
           createdAt: "desc",
         },
       },
+      flashcardSets: {
+        where: {
+          OR: [{ userId: null }, { userId: session.id }, { isPublished: true }],
+        },
+        include: {
+          user: {
+            select: {
+              name: true,
+              image: true,
+            },
+          },
+        },
+      },
     },
   });
 

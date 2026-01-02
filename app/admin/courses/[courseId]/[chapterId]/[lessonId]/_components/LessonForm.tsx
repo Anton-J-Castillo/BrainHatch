@@ -97,8 +97,22 @@ export function LessonForm({ chapterId, data, courseId }: iAppProps) {
       videos: initialVideos,
       readingQuestions:
         (data.readingQuestions as { question: string; answer: string }[]) || [],
+      flashcards:
+        (data.flashcardSets?.find((s) => s.userId === null)?.cards as {
+          question: string;
+          answer: string;
+        }[]) || [],
       rewardOverride: (data.rewardOverride as number | null) ?? undefined,
     },
+  });
+
+  const {
+    fields: flashcardFields,
+    append: appendFlashcard,
+    remove: removeFlashcard,
+  } = useFieldArray({
+    control: form.control,
+    name: "flashcards",
   });
 
   const {
@@ -574,7 +588,89 @@ export function LessonForm({ chapterId, data, courseId }: iAppProps) {
                 </div>
               )}
 
-              <Button disabled={pending} type="submit">
+              <div className="border-t pt-6">
+                <div className="flex items-center justify-between mb-4">
+                  <FormLabel className="text-lg font-bold">
+                    Official Flashcards (Optional)
+                  </FormLabel>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    onClick={() =>
+                      appendFlashcard({
+                        question: "",
+                        answer: "",
+                      })
+                    }
+                  >
+                    <Plus className="size-4 mr-2" />
+                    Add Flashcard
+                  </Button>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {flashcardFields.map((field, index) => (
+                    <Card key={field.id} className="relative group">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="absolute top-2 right-2 h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity text-destructive"
+                        onClick={() => removeFlashcard(index)}
+                      >
+                        <Trash className="size-3" />
+                      </Button>
+                      <CardContent className="pt-6 space-y-4">
+                        <FormField
+                          control={form.control}
+                          name={`flashcards.${index}.question`}
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel className="text-xs uppercase tracking-wider text-muted-foreground">
+                                Question (Front)
+                              </FormLabel>
+                              <FormControl>
+                                <Input
+                                  placeholder="Front side..."
+                                  {...field}
+                                  className="h-8 text-sm"
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        <FormField
+                          control={form.control}
+                          name={`flashcards.${index}.answer`}
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel className="text-xs uppercase tracking-wider text-muted-foreground">
+                                Answer (Back)
+                              </FormLabel>
+                              <FormControl>
+                                <Input
+                                  placeholder="Back side..."
+                                  {...field}
+                                  className="h-8 text-sm"
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              </div>
+
+              <Button
+                disabled={pending}
+                type="submit"
+                className="w-full sm:w-auto"
+              >
                 {pending ? "Saving..." : "Save Lesson"}
               </Button>
             </form>

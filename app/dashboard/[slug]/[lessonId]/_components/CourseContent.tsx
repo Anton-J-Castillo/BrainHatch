@@ -797,7 +797,11 @@ export function CourseContent({ data, comments }: iAppProps) {
                       value="study-tools"
                       className="flex-1 m-0 overflow-hidden"
                     >
-                      <StudyToolsSidebar onClose={() => {}} />
+                      <StudyToolsSidebar
+                        onClose={() => {}}
+                        flashcardSets={data.flashcardSets}
+                        lessonId={data.id}
+                      />
                     </TabsContent>
                   </Tabs>
                 ) : null}
@@ -940,7 +944,11 @@ export function CourseContent({ data, comments }: iAppProps) {
 
           {showStudyTools && !isQuiz && (
             <aside className="hidden lg:flex w-[400px] border-l shrink-0 flex-col overflow-hidden bg-background">
-              <StudyToolsSidebar onClose={() => setShowStudyTools(false)} />
+              <StudyToolsSidebar
+                onClose={() => setShowStudyTools(false)}
+                flashcardSets={data.flashcardSets}
+                lessonId={data.id}
+              />
             </aside>
           )}
         </div>

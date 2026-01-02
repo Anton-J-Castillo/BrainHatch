@@ -1,6 +1,4 @@
-"use client";
-
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Plus,
@@ -10,25 +8,74 @@ import {
   Layout,
   Trash2,
   BookOpen,
+  Save,
+  Globe,
+  User,
+  ShieldCheck,
+  ChevronDown,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  DropdownMenuSeparator,
+} from "@/components/ui/dropdown-menu";
+import {
+  savePersonalFlashcards,
+  togglePublishFlashcards,
+} from "../flashcard-actions";
+import { toast } from "sonner";
+
+import { Prisma } from "@/lib/generated/prisma";
 
 interface Flashcard {
-  id: string;
   question: string;
   answer: string;
 }
 
-export function FlashcardsWidget() {
-  const [cards, setCards] = useState<Flashcard[]>([
-    {
-      id: "1",
-      question: "What is React?",
-      answer: "A JavaScript library for building user interfaces.",
-    },
-  ]);
+interface FlashcardSet {
+  id: string;
+  userId: string | null;
+  title: string | null;
+  cards: Prisma.JsonValue;
+  isPublished: boolean;
+  user: {
+    name: string;
+    image: string | null;
+  } | null;
+}
+
+interface FlashcardsWidgetProps {
+  flashcardSets: FlashcardSet[];
+  lessonId: string;
+}
+
+export function FlashcardsWidget({
+  flashcardSets,
+  lessonId,
+}: FlashcardsWidgetProps) {
+  const [isPending, startTransition] = useTransition();
+
+  // Initialize with official set or personal set
+  const officialSet = flashcardSets.find((s) => s.userId === null);
+  const personalSet = flashcardSets.find(
+    (s) =>
+      s.userId !== null && s.user?.name !== undefined && s.id !== "community"
+  ); // Simple check for current user set
+
+  const [selectedSetId, setSelectedSetId] = useState<string>(
+    personalSet?.id || officialSet?.id || ""
+  );
+
+  const currentSet = flashcardSets.find((s) => s.id === selectedSetId);
+
+  const [localCards, setLocalCards] = useState<Flashcard[]>(
+    (currentSet?.cards as unknown as Flashcard[]) || []
+  );
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isFlipped, setIsFlipped] = useState(false);
   const [isAdding, setIsAdding] = useState(false);
@@ -36,25 +83,65 @@ export function FlashcardsWidget() {
   const [newQuestion, setNewQuestion] = useState("");
   const [newAnswer, setNewAnswer] = useState("");
 
+  // Handle set selection
+  const handleSelectSet = (id: string) => {
+    setSelectedSetId(id);
+    const set = flashcardSets.find((s) => s.id === id);
+    if (set) {
+      setLocalCards((set.cards as unknown as Flashcard[]) || []);
+      setCurrentIndex(0);
+      setIsFlipped(false);
+      setIsAdding(false);
+    }
+  };
+
+  const handleSaveToPersonal = () => {
+    startTransition(async () => {
+      const { status, message } = await savePersonalFlashcards(
+        lessonId,
+        localCards
+      );
+      if (status === "success") {
+        toast.success(message);
+      } else {
+        toast.error(message);
+      }
+    });
+  };
+
+  const handleTogglePublish = () => {
+    if (!currentSet) return;
+    startTransition(async () => {
+      const { status, message } = await togglePublishFlashcards(
+        lessonId,
+        !currentSet.isPublished
+      );
+      if (status === "success") {
+        toast.success(message);
+      } else {
+        toast.error(message);
+      }
+    });
+  };
+
   const handleAddCard = () => {
     if (newQuestion.trim() && newAnswer.trim()) {
       const newCard: Flashcard = {
-        id: Math.random().toString(36).substring(7),
         question: newQuestion,
         answer: newAnswer,
       };
-      setCards([...cards, newCard]);
+      setLocalCards([...localCards, newCard]);
       setNewQuestion("");
       setNewAnswer("");
       setIsAdding(false);
-      setCurrentIndex(cards.length);
+      setCurrentIndex(localCards.length);
       setIsFlipped(false);
     }
   };
 
-  const handleDeleteCard = (id: string) => {
-    const updatedCards = cards.filter((card) => card.id !== id);
-    setCards(updatedCards);
+  const handleDeleteCard = (idx: number) => {
+    const updatedCards = localCards.filter((_, i) => i !== idx);
+    setLocalCards(updatedCards);
     if (currentIndex >= updatedCards.length && updatedCards.length > 0) {
       setCurrentIndex(updatedCards.length - 1);
     } else if (updatedCards.length === 0) {
@@ -66,18 +153,22 @@ export function FlashcardsWidget() {
   const nextCard = () => {
     setIsFlipped(false);
     setTimeout(() => {
-      setCurrentIndex((prev) => (prev + 1) % cards.length);
+      setCurrentIndex((prev) => (prev + 1) % localCards.length);
     }, 150);
   };
 
   const prevCard = () => {
     setIsFlipped(false);
     setTimeout(() => {
-      setCurrentIndex((prev) => (prev - 1 + cards.length) % cards.length);
+      setCurrentIndex(
+        (prev) => (prev - 1 + localCards.length) % localCards.length
+      );
     }, 150);
   };
 
-  const currentCard = cards[currentIndex];
+  const currentCard = localCards[currentIndex];
+
+  const canEdit = currentSet?.userId !== null; // Allow editing if it's not official
 
   return (
     <div className="p-4 rounded-xl bg-background border shadow-sm space-y-4">
@@ -86,19 +177,83 @@ export function FlashcardsWidget() {
           <BookOpen className="size-4 text-primary" />
           Flashcards
         </h3>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="size-8"
-          onClick={() => setIsAdding(!isAdding)}
-        >
-          <Plus
-            className={cn(
-              "size-4 transition-transform",
-              isAdding && "rotate-45"
-            )}
-          />
-        </Button>
+        <div className="flex items-center gap-1">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="sm" className="h-8 gap-2 text-xs">
+                {currentSet?.userId === null ? (
+                  <ShieldCheck className="size-3 text-primary" />
+                ) : currentSet?.isPublished ? (
+                  <Globe className="size-3 text-green-500" />
+                ) : (
+                  <User className="size-3" />
+                )}
+                <span className="max-w-[80px] truncate">
+                  {currentSet?.userId === null ? "Official" : "My Cards"}
+                </span>
+                <ChevronDown className="size-3 opacity-50" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-[200px]">
+              <div className="px-2 py-1.5 text-[10px] font-bold uppercase text-muted-foreground tracking-widest">
+                Flashcard Sets
+              </div>
+              {flashcardSets.map((set) => (
+                <DropdownMenuItem
+                  key={set.id}
+                  onClick={() => handleSelectSet(set.id)}
+                  className="flex items-center gap-2 text-xs"
+                >
+                  {set.userId === null ? (
+                    <ShieldCheck className="size-3 text-primary" />
+                  ) : set.user ? (
+                    <Globe className="size-3" />
+                  ) : (
+                    <User className="size-3" />
+                  )}
+                  <span className="flex-1 truncate">
+                    {set.userId === null
+                      ? "Lesson Master Cards"
+                      : set.user
+                      ? `${set.user.name}'s Set`
+                      : "My Personal Set"}
+                  </span>
+                  {selectedSetId === set.id && (
+                    <div className="size-1.5 rounded-full bg-primary" />
+                  )}
+                </DropdownMenuItem>
+              ))}
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                className="text-xs font-medium text-primary"
+                onClick={() => {
+                  setSelectedSetId("");
+                  setLocalCards([]);
+                  setIsAdding(true);
+                }}
+              >
+                <Plus className="size-3 mr-2" />
+                New Set from Scratch
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          {canEdit && (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="size-8"
+              onClick={() => setIsAdding(!isAdding)}
+            >
+              <Plus
+                className={cn(
+                  "size-4 transition-transform",
+                  isAdding && "rotate-45"
+                )}
+              />
+            </Button>
+          )}
+        </div>
       </div>
 
       {isAdding ? (
@@ -126,10 +281,10 @@ export function FlashcardsWidget() {
             />
           </div>
           <Button className="w-full h-9" onClick={handleAddCard}>
-            Save Card
+            Save to current session
           </Button>
         </div>
-      ) : cards.length > 0 ? (
+      ) : localCards.length > 0 ? (
         <div className="space-y-4">
           <div
             className="group relative h-48 w-full perspective-[1000px] cursor-pointer"
@@ -141,7 +296,6 @@ export function FlashcardsWidget() {
                 isFlipped && "transform-[rotateY(180deg)]"
               )}
             >
-              {/* Front */}
               <div className="absolute inset-0 flex flex-col items-center justify-center p-6 backface-hidden">
                 <span className="text-[10px] font-bold uppercase text-primary/60 mb-2">
                   Question
@@ -154,12 +308,11 @@ export function FlashcardsWidget() {
                 </div>
               </div>
 
-              {/* Back */}
               <div className="absolute inset-0 flex flex-col items-center justify-center p-6 backface-hidden transform-[rotateY(180deg)] bg-primary/5 rounded-xl">
                 <span className="text-[10px] font-bold uppercase text-primary mb-2">
                   Answer
                 </span>
-                <p className="text-center text-sm line-clamp-5">
+                <p className="text-center text-sm line-clamp-5 whitespace-pre-wrap">
                   {currentCard.answer}
                 </p>
               </div>
@@ -168,14 +321,42 @@ export function FlashcardsWidget() {
 
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-1">
-              <Button
-                variant="ghost"
-                size="icon"
-                className="size-8 text-destructive/60 hover:text-destructive"
-                onClick={() => handleDeleteCard(currentCard.id)}
-              >
-                <Trash2 className="size-4" />
-              </Button>
+              {canEdit && (
+                <>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="size-8 text-destructive/60 hover:text-destructive"
+                    onClick={() => handleDeleteCard(currentIndex)}
+                  >
+                    <Trash2 className="size-4" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className={cn(
+                      "size-8 text-primary/60 hover:text-primary",
+                      isPending && "animate-pulse"
+                    )}
+                    onClick={handleSaveToPersonal}
+                    disabled={isPending}
+                  >
+                    <Save className="size-4" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className={cn(
+                      "size-8 text-muted-foreground hover:text-green-500",
+                      currentSet?.isPublished && "text-green-500"
+                    )}
+                    onClick={handleTogglePublish}
+                    disabled={isPending}
+                  >
+                    <Globe className="size-4" />
+                  </Button>
+                </>
+              )}
             </div>
 
             <div className="flex items-center gap-3">
@@ -188,7 +369,7 @@ export function FlashcardsWidget() {
                 <ChevronLeft className="size-4" />
               </Button>
               <span className="text-xs font-medium tabular-nums text-muted-foreground">
-                {currentIndex + 1} / {cards.length}
+                {currentIndex + 1} / {localCards.length}
               </span>
               <Button
                 variant="outline"
@@ -204,10 +385,12 @@ export function FlashcardsWidget() {
       ) : (
         <div className="flex flex-col items-center justify-center py-8 text-center bg-muted/10 rounded-xl border border-dashed">
           <Layout className="size-8 text-muted-foreground/40 mb-2" />
-          <p className="text-sm text-muted-foreground">No flashcards yet</p>
-          <Button variant="link" size="sm" onClick={() => setIsAdding(true)}>
-            Add your first card
-          </Button>
+          <p className="text-sm text-muted-foreground">Set is empty</p>
+          {canEdit && (
+            <Button variant="link" size="sm" onClick={() => setIsAdding(true)}>
+              Add your first card
+            </Button>
+          )}
         </div>
       )}
     </div>

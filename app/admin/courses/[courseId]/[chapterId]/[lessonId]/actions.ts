@@ -89,6 +89,36 @@ export async function updateLesson(
           where: { lessonId: lessonId },
         });
       }
+
+      // Handle Flashcards
+      if (result.data.flashcards && result.data.flashcards.length > 0) {
+        await tx.flashcardSet.upsert({
+          where: {
+            lessonId_userId: {
+              lessonId: lessonId,
+              userId: null as unknown as string,
+            },
+          },
+          update: {
+            cards: result.data.flashcards,
+          },
+          create: {
+            lessonId: lessonId,
+            userId: null as unknown as string,
+            cards: result.data.flashcards,
+            isPublished: true,
+          },
+        });
+      } else {
+        // If no flashcards provided, we keep existing ones or delete?
+        // Usually, if a creator removes all, we might want to delete the official set.
+        await tx.flashcardSet.deleteMany({
+          where: {
+            lessonId: lessonId,
+            userId: null as unknown as string,
+          },
+        });
+      }
     });
 
     console.log("Lesson updated successfully"); // Add logging

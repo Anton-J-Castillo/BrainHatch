@@ -4,6 +4,16 @@ import { Button } from "@/components/ui/button";
 import { Play, Pause, RotateCcw, Timer, Settings2 } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { usePomodoro } from "./PomodoroContext";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { useState } from "react";
 
 export function PomodoroWidget() {
   const {
@@ -11,10 +21,16 @@ export function PomodoroWidget() {
     timeLeft,
     isActive,
     initialTime,
+    workDuration,
+    breakDuration,
     toggleTimer,
     resetTimer,
     setMode,
+    updateSettings,
   } = usePomodoro();
+
+  const [tempWork, setTempWork] = useState(workDuration);
+  const [tempBreak, setTempBreak] = useState(breakDuration);
 
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
@@ -25,6 +41,13 @@ export function PomodoroWidget() {
   };
 
   const progress = ((initialTime - timeLeft) / initialTime) * 100;
+
+  const [isOpen, setIsOpen] = useState(false);
+
+  const handleSaveSettings = () => {
+    updateSettings(tempWork, tempBreak);
+    setIsOpen(false);
+  };
 
   return (
     <div className="p-4 rounded-xl bg-background border shadow-sm space-y-4">
@@ -89,9 +112,52 @@ export function PomodoroWidget() {
             <Play className="size-6 fill-current ml-1" />
           )}
         </Button>
-        <Button variant="outline" size="icon" className="size-10 rounded-full">
-          <Settings2 className="size-4" />
-        </Button>
+
+        <Dialog open={isOpen} onOpenChange={setIsOpen}>
+          <DialogTrigger asChild>
+            <Button
+              variant="outline"
+              size="icon"
+              className="size-10 rounded-full"
+            >
+              <Settings2 className="size-4" />
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="sm:max-w-[325px]">
+            <DialogHeader>
+              <DialogTitle>Timer Settings</DialogTitle>
+            </DialogHeader>
+            <div className="grid gap-4 py-4">
+              <div className="grid grid-cols-4 items-center gap-4">
+                <Label htmlFor="work" className="text-right text-xs">
+                  Work
+                </Label>
+                <Input
+                  id="work"
+                  type="number"
+                  value={tempWork}
+                  onChange={(e) => setTempWork(parseInt(e.target.value) || 1)}
+                  className="col-span-3 h-8 text-sm"
+                />
+              </div>
+              <div className="grid grid-cols-4 items-center gap-4">
+                <Label htmlFor="break" className="text-right text-xs">
+                  Break
+                </Label>
+                <Input
+                  id="break"
+                  type="number"
+                  value={tempBreak}
+                  onChange={(e) => setTempBreak(parseInt(e.target.value) || 1)}
+                  className="col-span-3 h-8 text-sm"
+                />
+              </div>
+            </div>
+            <Button size="sm" onClick={handleSaveSettings}>
+              Save Changes
+            </Button>
+          </DialogContent>
+        </Dialog>
       </div>
     </div>
   );

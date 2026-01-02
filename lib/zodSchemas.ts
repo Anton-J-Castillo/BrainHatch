@@ -115,6 +115,14 @@ export const lessonSchema = z.object({
     )
     .optional(),
   rewardOverride: z.number().optional(),
+  flashcards: z
+    .array(
+      z.object({
+        question: z.string().min(1, "Question is required"),
+        answer: z.string().min(1, "Answer is required"),
+      })
+    )
+    .optional(),
 });
 
 export const quizQuestionSchema = z.object({

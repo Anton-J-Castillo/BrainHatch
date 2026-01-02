@@ -60,6 +60,7 @@ model User {
   conversations          ConversationMember[]
   studyGroups            StudyGroupMember[]
   createdGroups          StudyGroup[]    @relation("GroupCreator")
+  flashcardSets          FlashcardSet[]
 
   @@map("user")
 }
@@ -292,6 +293,7 @@ model Lesson {
   additionalVideos LessonVideo[]
   bookmarks        Bookmark[]
   notes            Note[]
+  flashcardSets    FlashcardSet[]
 }
 
 model LessonVideo {
@@ -719,4 +721,22 @@ model UserInventory {
 
   @@index([userId])
   @@index([itemId])
+}
+
+model FlashcardSet {
+  id        String   @id @default(cuid())
+  title     String?
+  lessonId  String
+  userId    String?  // null for creator-provided "official" sets
+  cards     Json     // Array of { question, answer }
+  isPublished Boolean @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  lesson    Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  user      User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([lessonId, userId])
+  @@index([lessonId])
+  @@index([userId])
 }
