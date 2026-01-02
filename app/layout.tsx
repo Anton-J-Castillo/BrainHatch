@@ -18,9 +18,10 @@ export const metadata: Metadata = {
   title: "BrainHatch",
   description: "Website by Anton Jared Castillo",
   manifest: "/manifest.json",
+  themeColor: "#000000", // Makes the status bar black/dark to match the app theme
   appleWebApp: {
     capable: true,
-    statusBarStyle: "default",
+    statusBarStyle: "black-translucent",
     title: "BrainHatch",
   },
   formatDetection: {
