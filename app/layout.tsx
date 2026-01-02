@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/ui/theme-provider";
@@ -14,11 +14,14 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+export const viewport: Viewport = {
+  themeColor: "#000000",
+};
+
 export const metadata: Metadata = {
   title: "BrainHatch",
   description: "Website by Anton Jared Castillo",
   manifest: "/manifest.json",
-  themeColor: "#000000", // Makes the status bar black/dark to match the app theme
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
