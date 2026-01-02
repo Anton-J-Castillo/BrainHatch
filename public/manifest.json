@@ -2,7 +2,7 @@
   "name": "BrainHatch",
   "short_name": "BrainHatch",
   "description": "The professional learning platform.",
-  "start_url": "/dashboard",
+  "start_url": "/",
   "display": "standalone",
   "background_color": "#000000",
   "theme_color": "#000000",
