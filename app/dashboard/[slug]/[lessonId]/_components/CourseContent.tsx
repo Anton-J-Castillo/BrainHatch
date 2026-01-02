@@ -11,7 +11,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { tryCatch } from "@/hooks/try-catch";
-import { BookIcon, CheckCircle, ChevronDown } from "lucide-react";
+import { BookIcon, CheckCircle, ChevronDown, Sparkles } from "lucide-react";
 import {
   useTransition,
   useState,
@@ -34,9 +34,12 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { NotesSection } from "./NotesSection";
 import { cn } from "@/lib/utils";
 import { VideoPlayer } from "./VideoPlayer";
+import { StudyToolsSidebar } from "./StudyToolsSidebar";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
+import { PomodoroProvider } from "./PomodoroContext";
+import { Timer } from "lucide-react";
 
 interface iAppProps {
   data: LessonContentType;
@@ -56,6 +59,9 @@ export function CourseContent({ data, comments }: iAppProps) {
   const [currentTime, setCurrentTime] = useState(0);
   const [isBookmarked, setIsBookmarked] = useState(data.bookmarks.length > 0);
   const [showNotes, setShowNotes] = useState(false);
+  const [showStudyTools, setShowStudyTools] = useState(false);
+
+  const isQuiz = data.type === "QUIZ";
 
   // --- BRAIN POINTS LOGIC ---
   const isCompleted = data.lessonProgress.length > 0;
@@ -406,7 +412,11 @@ export function CourseContent({ data, comments }: iAppProps) {
         <Button
           variant="ghost"
           size="icon"
-          onClick={() => setShowNotes(!showNotes)}
+          onClick={() => {
+            setShowNotes(!showNotes);
+            setShowStudyTools(false);
+          }}
+          disabled={isQuiz}
           className={cn(
             "hidden lg:flex transition-colors",
             showNotes ? "text-primary bg-primary/10" : "text-muted-foreground"
@@ -414,6 +424,25 @@ export function CourseContent({ data, comments }: iAppProps) {
           title={showNotes ? "Hide Notes" : "Show Notes"}
         >
           <MessageSquare className="size-6" />
+        </Button>
+
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={() => {
+            setShowStudyTools(!showStudyTools);
+            setShowNotes(false);
+          }}
+          disabled={isQuiz}
+          className={cn(
+            "hidden lg:flex transition-colors",
+            showStudyTools
+              ? "text-primary bg-primary/10"
+              : "text-muted-foreground"
+          )}
+          title={showStudyTools ? "Hide Study Tools" : "Show Study Tools"}
+        >
+          <Sparkles className="size-6" />
         </Button>
 
         <Button
@@ -589,94 +618,235 @@ export function CourseContent({ data, comments }: iAppProps) {
 
   const mainContent = (
     <div className="flex flex-col h-screen overflow-hidden bg-background">
-      {header}
+      <PomodoroProvider>
+        {header}
 
-      <div className="flex-1 flex overflow-hidden">
-        {/* Main Lesson Area */}
-        <div className="flex-1 flex flex-col overflow-hidden relative">
-          {/* Mobile Video Area (Sticky/Fixed) */}
-          {data.type === "VIDEO" && allVideos.length > 0 && (
-            <div className="lg:hidden shrink-0 border-b bg-background z-20">
-              <div className="p-4 bg-muted/20">
-                <div className="shadow-lg rounded-lg overflow-hidden ring-1 ring-border">
-                  <VideoPlayer
-                    thumbnailKey={activeVideo.thumbnailKey ?? ""}
-                    videoKey={activeVideo.videoKey ?? ""}
-                    videoUrl={activeVideo.videoUrl ?? ""}
-                    videoSource={
-                      activeVideo.videoSource as "UPLOAD" | "YOUTUBE"
-                    }
-                    title={activeVideo.title}
-                    onTimeUpdate={onTimeUpdate}
-                    onEnded={handleVideoEnded}
-                    videoRef={videoRef}
-                    lastTimeRef={lastTimeRef}
-                    isCompleted={isCompleted}
-                  />
+        <div className="flex-1 flex overflow-hidden">
+          {/* Main Lesson Area */}
+          <div className="flex-1 flex flex-col overflow-hidden relative">
+            {/* Mobile Video Area (Sticky/Fixed) */}
+            {data.type === "VIDEO" && allVideos.length > 0 && (
+              <div className="lg:hidden shrink-0 border-b bg-background z-20">
+                <div className="p-4 bg-muted/20">
+                  <div className="shadow-lg rounded-lg overflow-hidden ring-1 ring-border">
+                    <VideoPlayer
+                      thumbnailKey={activeVideo.thumbnailKey ?? ""}
+                      videoKey={activeVideo.videoKey ?? ""}
+                      videoUrl={activeVideo.videoUrl ?? ""}
+                      videoSource={
+                        activeVideo.videoSource as "UPLOAD" | "YOUTUBE"
+                      }
+                      title={activeVideo.title}
+                      onTimeUpdate={onTimeUpdate}
+                      onEnded={handleVideoEnded}
+                      videoRef={videoRef}
+                      lastTimeRef={lastTimeRef}
+                      isCompleted={isCompleted}
+                    />
+                  </div>
                 </div>
               </div>
-            </div>
-          )}
+            )}
 
-          {/* Scrollable Content Area */}
-          <div className="flex-1 overflow-y-auto w-full scrollbar-hide">
-            <div className="lg:hidden h-full flex flex-col">
-              {isMounted ? (
-                <Tabs defaultValue="content" className="flex flex-col flex-1">
-                  <TabsList className="w-full grid grid-cols-2 rounded-none border-b shrink-0 bg-background">
-                    <TabsTrigger value="content" className="rounded-none">
-                      Lesson
-                    </TabsTrigger>
-                    <TabsTrigger
-                      value="notes"
-                      className="rounded-none flex items-center gap-2"
-                    >
-                      Notes
-                      <span className="text-[10px] bg-primary text-primary-foreground px-1.5 rounded-full">
-                        {data.notes.length}
-                      </span>
-                    </TabsTrigger>
-                  </TabsList>
-
-                  <TabsContent
-                    value="content"
-                    className="flex-1 m-0 p-0 overflow-hidden"
-                  >
-                    <div
-                      ref={mobileScrollRef}
-                      className="h-full overflow-y-auto w-full p-6 scrollbar-hide"
-                    >
-                      <div className="max-w-4xl mx-auto space-y-6">
-                        {data.type === "READING" && (
-                          <>
-                            <div className="prose dark:prose-invert max-w-none">
-                              {data.description ? (
-                                <RenderDescription
-                                  json={JSON.parse(data.description)}
-                                />
-                              ) : (
-                                <p>No content available.</p>
-                              )}
+            {/* Scrollable Content Area */}
+            <div className="flex-1 overflow-y-auto w-full scrollbar-hide">
+              <div className="lg:hidden h-full flex flex-col">
+                {isMounted ? (
+                  <Tabs defaultValue="content" className="flex flex-col flex-1">
+                    <TabsList className="w-full grid grid-cols-3 h-auto p-1 rounded-none border-b shrink-0 bg-background">
+                      <TabsTrigger
+                        value="content"
+                        className="flex flex-col gap-1 py-2 data-[state=active]:bg-primary/5 rounded-md"
+                      >
+                        <BookIcon className="size-4" />
+                        <span className="text-[10px] font-medium">Lesson</span>
+                      </TabsTrigger>
+                      {!isQuiz ? (
+                        <>
+                          <TabsTrigger
+                            value="notes"
+                            className="flex flex-col gap-1 py-2 data-[state=active]:bg-primary/5 rounded-md relative"
+                          >
+                            <div className="relative">
+                              <MessageSquare className="size-4" />
+                              <span className="absolute -top-1.5 -right-2 text-[9px] bg-primary text-primary-foreground px-1 py-0.5 rounded-full min-w-[14px] flex items-center justify-center font-bold">
+                                {data.notes.length}
+                              </span>
                             </div>
-                            {readingQuestionsUI}
-                          </>
-                        )}
-                        {data.type === "QUIZ" && data.quiz && (
-                          <QuizTaker
-                            questions={data.quiz.questions}
-                            onComplete={onSubmit}
-                            onUncomplete={handleUnmark}
-                            isCompleted={data.lessonProgress.length > 0}
-                            initialScore={(() => {
-                              const score = data.lessonProgress[0]?.score;
-                              if (score == null) return undefined;
-                              const qCount = data.quiz?.questions.length || 0;
-                              return Math.round((score / 100) * qCount);
-                            })()}
-                          />
-                        )}
-                        {data.type === "VIDEO" && (
-                          <div className="space-y-6">
+                            <span className="text-[10px] font-medium">
+                              Notes
+                            </span>
+                          </TabsTrigger>
+                          <TabsTrigger
+                            value="study-tools"
+                            className="flex flex-col gap-1 py-2 data-[state=active]:bg-primary/5 rounded-md"
+                          >
+                            <Timer className="size-4" />
+                            <span className="text-[10px] font-medium">
+                              Tools
+                            </span>
+                          </TabsTrigger>
+                        </>
+                      ) : (
+                        <>
+                          <div className="flex flex-col items-center justify-center opacity-30 cursor-not-allowed grayscale">
+                            <MessageSquare className="size-4" />
+                            <span className="text-[10px] font-medium">
+                              Notes
+                            </span>
+                          </div>
+                          <div className="flex flex-col items-center justify-center opacity-30 cursor-not-allowed grayscale">
+                            <Timer className="size-4" />
+                            <span className="text-[10px] font-medium">
+                              Tools
+                            </span>
+                          </div>
+                        </>
+                      )}
+                    </TabsList>
+
+                    <TabsContent
+                      value="content"
+                      className="flex-1 m-0 p-0 overflow-hidden"
+                    >
+                      <div
+                        ref={mobileScrollRef}
+                        className="h-full overflow-y-auto w-full p-6 scrollbar-hide"
+                      >
+                        <div className="max-w-4xl mx-auto space-y-6">
+                          {data.type === "READING" && (
+                            <>
+                              <div className="prose dark:prose-invert max-w-none">
+                                {data.description ? (
+                                  <RenderDescription
+                                    json={JSON.parse(data.description)}
+                                  />
+                                ) : (
+                                  <p>No content available.</p>
+                                )}
+                              </div>
+                              {readingQuestionsUI}
+                            </>
+                          )}
+                          {data.type === "QUIZ" && data.quiz && (
+                            <QuizTaker
+                              questions={data.quiz.questions}
+                              onComplete={onSubmit}
+                              onUncomplete={handleUnmark}
+                              isCompleted={data.lessonProgress.length > 0}
+                              initialScore={(() => {
+                                const score = data.lessonProgress[0]?.score;
+                                if (score == null) return undefined;
+                                const qCount = data.quiz?.questions.length || 0;
+                                return Math.round((score / 100) * qCount);
+                              })()}
+                            />
+                          )}
+                          {data.type === "VIDEO" && (
+                            <div className="space-y-6">
+                              {allVideos.length > 1 && (
+                                <Select
+                                  value={activeVideoIndex.toString()}
+                                  onValueChange={(v) =>
+                                    setActiveVideoIndex(parseInt(v))
+                                  }
+                                >
+                                  <SelectTrigger className="w-full">
+                                    <SelectValue placeholder="Select Video" />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    {allVideos.map((v, i) => (
+                                      <SelectItem
+                                        key={v.id}
+                                        value={i.toString()}
+                                      >
+                                        {i + 1}. {v.title}
+                                      </SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                              )}
+                              <div className="bg-muted/30 p-6 rounded-xl border">
+                                <h3 className="text-xl font-bold mb-3">
+                                  About this lesson
+                                </h3>
+                                {data.description && (
+                                  <RenderDescription
+                                    json={JSON.parse(data.description)}
+                                  />
+                                )}
+                              </div>
+                            </div>
+                          )}
+
+                          {comments && (
+                            <div className="mt-8 pt-8 border-t">{comments}</div>
+                          )}
+                        </div>
+                      </div>
+                    </TabsContent>
+
+                    <TabsContent
+                      value="notes"
+                      className="flex-1 m-0 overflow-hidden"
+                    >
+                      {notesPanel}
+                    </TabsContent>
+
+                    <TabsContent
+                      value="study-tools"
+                      className="flex-1 m-0 overflow-hidden"
+                    >
+                      <StudyToolsSidebar onClose={() => {}} />
+                    </TabsContent>
+                  </Tabs>
+                ) : null}
+              </div>
+
+              {/* Desktop Content View (LG+) */}
+              <div
+                ref={desktopScrollRef}
+                className="hidden lg:block p-8 h-full custom-scrollbar overflow-y-auto"
+              >
+                <div
+                  className={cn(
+                    "max-w-5xl pb-20 transition-all duration-300",
+                    showNotes || showStudyTools
+                      ? "mx-auto"
+                      : "ml-0 lg:ml-8 xl:ml-12"
+                  )}
+                >
+                  {data.type === "VIDEO" ? (
+                    <div className="space-y-8">
+                      {allVideos.length > 0 ? (
+                        <div key={activeVideo.id} className="space-y-8">
+                          <div className="shadow-2xl rounded-2xl overflow-hidden ring-1 ring-border">
+                            <VideoPlayer
+                              thumbnailKey={activeVideo.thumbnailKey ?? ""}
+                              videoKey={activeVideo.videoKey ?? ""}
+                              videoUrl={activeVideo.videoUrl ?? ""}
+                              videoSource={
+                                activeVideo.videoSource as "UPLOAD" | "YOUTUBE"
+                              }
+                              title={activeVideo.title}
+                              onTimeUpdate={onTimeUpdate}
+                              onEnded={handleVideoEnded}
+                              videoRef={videoRef}
+                              lastTimeRef={lastTimeRef}
+                              isCompleted={isCompleted}
+                            />
+                          </div>
+
+                          <div className="flex items-center justify-between">
+                            <div className="space-y-1">
+                              <h2 className="text-2xl font-bold">
+                                {activeVideo.title}
+                              </h2>
+                              <p className="text-muted-foreground text-sm">
+                                Video {activeVideoIndex + 1} of{" "}
+                                {allVideos.length}
+                              </p>
+                            </div>
                             {allVideos.length > 1 && (
                               <Select
                                 value={activeVideoIndex.toString()}
@@ -684,8 +854,8 @@ export function CourseContent({ data, comments }: iAppProps) {
                                   setActiveVideoIndex(parseInt(v))
                                 }
                               >
-                                <SelectTrigger className="w-full">
-                                  <SelectValue placeholder="Select Video" />
+                                <SelectTrigger className="w-[250px]">
+                                  <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
                                   {allVideos.map((v, i) => (
@@ -696,168 +866,85 @@ export function CourseContent({ data, comments }: iAppProps) {
                                 </SelectContent>
                               </Select>
                             )}
-                            <div className="bg-muted/30 p-6 rounded-xl border">
-                              <h3 className="text-xl font-bold mb-3">
-                                About this lesson
-                              </h3>
-                              {data.description && (
-                                <RenderDescription
-                                  json={JSON.parse(data.description)}
-                                />
-                              )}
-                            </div>
                           </div>
-                        )}
 
-                        {comments && (
-                          <div className="mt-8 pt-8 border-t">{comments}</div>
-                        )}
-                      </div>
+                          <div className="bg-muted/30 p-8 rounded-2xl border border-border/50 backdrop-blur-sm">
+                            <h3 className="text-xl font-bold mb-4">
+                              Description
+                            </h3>
+                            {data.description && (
+                              <RenderDescription
+                                json={JSON.parse(data.description)}
+                              />
+                            )}
+                          </div>
+                        </div>
+                      ) : (
+                        <p>No video available.</p>
+                      )}
                     </div>
-                  </TabsContent>
-
-                  <TabsContent
-                    value="notes"
-                    className="flex-1 m-0 overflow-hidden"
-                  >
-                    {notesPanel}
-                  </TabsContent>
-                </Tabs>
-              ) : null}
-            </div>
-
-            {/* Desktop Content View (LG+) */}
-            <div
-              ref={desktopScrollRef}
-              className="hidden lg:block p-8 h-full custom-scrollbar overflow-y-auto"
-            >
-              <div
-                className={cn(
-                  "max-w-5xl pb-20 transition-all duration-300",
-                  showNotes ? "mx-auto" : "ml-0 lg:ml-8 xl:ml-12"
-                )}
-              >
-                {data.type === "VIDEO" ? (
-                  <div className="space-y-8">
-                    {allVideos.length > 0 ? (
-                      <div key={activeVideo.id} className="space-y-8">
-                        <div className="shadow-2xl rounded-2xl overflow-hidden ring-1 ring-border">
-                          <VideoPlayer
-                            thumbnailKey={activeVideo.thumbnailKey ?? ""}
-                            videoKey={activeVideo.videoKey ?? ""}
-                            videoUrl={activeVideo.videoUrl ?? ""}
-                            videoSource={
-                              activeVideo.videoSource as "UPLOAD" | "YOUTUBE"
-                            }
-                            title={activeVideo.title}
-                            onTimeUpdate={onTimeUpdate}
-                            onEnded={handleVideoEnded}
-                            videoRef={videoRef}
-                            lastTimeRef={lastTimeRef}
-                            isCompleted={isCompleted}
+                  ) : data.type === "QUIZ" && data.quiz ? (
+                    <div
+                      className={cn(
+                        "max-w-4xl transition-all duration-300",
+                        showNotes || showStudyTools ? "mx-auto" : "ml-0"
+                      )}
+                    >
+                      <QuizTaker
+                        questions={data.quiz.questions}
+                        onComplete={onSubmit}
+                        onUncomplete={handleUnmark}
+                        isCompleted={data.lessonProgress.length > 0}
+                        initialScore={(() => {
+                          const score = data.lessonProgress[0]?.score;
+                          if (score == null) return undefined;
+                          const qCount = data.quiz?.questions.length || 0;
+                          return Math.round((score / 100) * qCount);
+                        })()}
+                      />
+                    </div>
+                  ) : (
+                    <div
+                      className={cn(
+                        "max-w-4xl prose dark:prose-invert prose-lg transition-all duration-300",
+                        showNotes || showStudyTools ? "mx-auto" : "ml-0"
+                      )}
+                    >
+                      {data.description ? (
+                        <div ref={contentRef}>
+                          <RenderDescription
+                            json={JSON.parse(data.description)}
                           />
+                          {readingQuestionsUI}
                         </div>
+                      ) : (
+                        <p>No content available.</p>
+                      )}
+                    </div>
+                  )}
 
-                        <div className="flex items-center justify-between">
-                          <div className="space-y-1">
-                            <h2 className="text-2xl font-bold">
-                              {activeVideo.title}
-                            </h2>
-                            <p className="text-muted-foreground text-sm">
-                              Video {activeVideoIndex + 1} of {allVideos.length}
-                            </p>
-                          </div>
-                          {allVideos.length > 1 && (
-                            <Select
-                              value={activeVideoIndex.toString()}
-                              onValueChange={(v) =>
-                                setActiveVideoIndex(parseInt(v))
-                              }
-                            >
-                              <SelectTrigger className="w-[250px]">
-                                <SelectValue />
-                              </SelectTrigger>
-                              <SelectContent>
-                                {allVideos.map((v, i) => (
-                                  <SelectItem key={v.id} value={i.toString()}>
-                                    {i + 1}. {v.title}
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                          )}
-                        </div>
-
-                        <div className="bg-muted/30 p-8 rounded-2xl border border-border/50 backdrop-blur-sm">
-                          <h3 className="text-xl font-bold mb-4">
-                            Description
-                          </h3>
-                          {data.description && (
-                            <RenderDescription
-                              json={JSON.parse(data.description)}
-                            />
-                          )}
-                        </div>
-                      </div>
-                    ) : (
-                      <p>No video available.</p>
-                    )}
-                  </div>
-                ) : data.type === "QUIZ" && data.quiz ? (
-                  <div
-                    className={cn(
-                      "max-w-4xl transition-all duration-300",
-                      showNotes ? "mx-auto" : "ml-0"
-                    )}
-                  >
-                    <QuizTaker
-                      questions={data.quiz.questions}
-                      onComplete={onSubmit}
-                      onUncomplete={handleUnmark}
-                      isCompleted={data.lessonProgress.length > 0}
-                      initialScore={(() => {
-                        const score = data.lessonProgress[0]?.score;
-                        if (score == null) return undefined;
-                        const qCount = data.quiz?.questions.length || 0;
-                        return Math.round((score / 100) * qCount);
-                      })()}
-                    />
-                  </div>
-                ) : (
-                  <div
-                    className={cn(
-                      "max-w-4xl prose dark:prose-invert prose-lg transition-all duration-300",
-                      showNotes ? "mx-auto" : "ml-0"
-                    )}
-                  >
-                    {data.description ? (
-                      <div ref={contentRef}>
-                        <RenderDescription
-                          json={JSON.parse(data.description)}
-                        />
-                        {readingQuestionsUI}
-                      </div>
-                    ) : (
-                      <p>No content available.</p>
-                    )}
-                  </div>
-                )}
-
-                {comments && (
-                  <div className="mt-12 pt-12 border-t">{comments}</div>
-                )}
+                  {comments && (
+                    <div className="mt-12 pt-12 border-t">{comments}</div>
+                  )}
+                </div>
               </div>
             </div>
           </div>
-        </div>
 
-        {/* Desktop Side Panel (LG+) */}
-        {showNotes && (
-          <aside className="hidden lg:flex w-[400px] border-l shrink-0 flex-col overflow-hidden bg-background">
-            {notesPanel}
-          </aside>
-        )}
-      </div>
+          {/* Desktop Side Panel (LG+) */}
+          {showNotes && !isQuiz && (
+            <aside className="hidden lg:flex w-[400px] border-l shrink-0 flex-col overflow-hidden bg-background">
+              {notesPanel}
+            </aside>
+          )}
+
+          {showStudyTools && !isQuiz && (
+            <aside className="hidden lg:flex w-[400px] border-l shrink-0 flex-col overflow-hidden bg-background">
+              <StudyToolsSidebar onClose={() => setShowStudyTools(false)} />
+            </aside>
+          )}
+        </div>
+      </PomodoroProvider>
     </div>
   );
 

@@ -254,6 +254,7 @@ model Course {
   user             User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   enrollment       Enrollment[]
   reviews          CourseReview[]
+  prerequisites    String[]
 }
 
 model Chapter {

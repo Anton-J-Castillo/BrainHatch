@@ -8,7 +8,7 @@ import {
   CourseSchemaType,
   courseStatus,
 } from "@/lib/zodSchemas";
-import { Edit2, Loader2, SparkleIcon } from "lucide-react";
+import { Edit2, Loader2, SparkleIcon, X } from "lucide-react";
 import { useForm, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -63,6 +63,7 @@ export function EditCourseForm({
       status: data.status,
       slug: data.slug,
       smallDescription: data.smallDescription,
+      prerequisites: data.prerequisites || [],
     },
   });
 
@@ -280,6 +281,79 @@ export function EditCourseForm({
             )}
           />
         </div>
+
+        <FormField
+          control={form.control}
+          name="prerequisites"
+          render={({ field }) => (
+            <FormItem className="w-full">
+              <FormLabel>Recommended Prerequisites</FormLabel>
+              <div className="space-y-4">
+                <div className="flex gap-2">
+                  <Input
+                    placeholder="e.g. Basic JavaScript"
+                    id="prerequisite-input"
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        const input = e.currentTarget;
+                        const value = input.value.trim();
+                        if (value && !field.value?.includes(value)) {
+                          field.onChange([...(field.value || []), value]);
+                          input.value = "";
+                        }
+                      }
+                    }}
+                  />
+                  <Button
+                    type="button"
+                    onClick={() => {
+                      const input = document.getElementById(
+                        "prerequisite-input"
+                      ) as HTMLInputElement;
+                      const value = input.value.trim();
+                      if (value && !field.value?.includes(value)) {
+                        field.onChange([...(field.value || []), value]);
+                        input.value = "";
+                      }
+                    }}
+                  >
+                    Add
+                  </Button>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {(field.value || []).map((p: string, i: number) => (
+                    <div
+                      key={i}
+                      className="flex items-center gap-1 bg-primary/10 text-primary px-3 py-1 rounded-full text-sm font-medium border border-primary/20"
+                    >
+                      {p}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          field.onChange(
+                            field.value?.filter(
+                              (_: string, idx: number) => idx !== i
+                            )
+                          );
+                        }}
+                        className="hover:text-destructive transition-colors"
+                      >
+                        <X className="size-3" />
+                      </button>
+                    </div>
+                  ))}
+                  {(!field.value || field.value.length === 0) && (
+                    <p className="text-sm text-muted-foreground italic">
+                      No prerequisites added yet.
+                    </p>
+                  )}
+                </div>
+              </div>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
 
         <FormField
           control={form.control}

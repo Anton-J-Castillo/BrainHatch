@@ -66,6 +66,7 @@ export const courseSchema = z.object({
   status: z.enum(courseStatus, {
     message: "Please select a valid course status",
   }),
+  prerequisites: z.array(z.string()).optional(),
 });
 
 export const chapterSchema = z.object({
