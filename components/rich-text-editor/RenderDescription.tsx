@@ -44,6 +44,23 @@ export function RenderDescription({ json }: RenderDescriptionProps) {
 
   return (
     <div className="prose prose-sm sm:prose lg:prose-lg xl:prose-xl dark:prose-invert prose-li:marker:text-primary w-full! max-w-none! wrap-break-word">
+      <style jsx global>{`
+        .prose iframe {
+          width: 100% !important;
+          aspect-ratio: 16 / 9;
+          height: auto !important;
+          border-radius: 0.75rem;
+          margin-top: 2rem;
+          margin-bottom: 2rem;
+        }
+        @media (max-width: 640px) {
+          .prose iframe {
+            border-radius: 0.5rem;
+            margin-top: 1rem;
+            margin-bottom: 1rem;
+          }
+        }
+      `}</style>
       {parse(output)}
     </div>
   );

@@ -59,16 +59,21 @@ export function VideoPlayer({
 
   const constructedVideoUrl = useConstructUrl(videoKey || "");
   const thumbnailUrl = useConstructUrl(thumbnailKey || "");
+  const youtubeContainerId = useRef(
+    `youtube-player-${Math.random().toString(36).substr(2, 9)}`
+  );
 
   const youtubeContainerRef = useRef<HTMLDivElement>(null);
 
   const onTimeUpdateRef = useRef(onTimeUpdate);
   const onEndedRef = useRef(onEnded);
+  const isCompletedRef = useRef(isCompleted);
 
   useEffect(() => {
     onTimeUpdateRef.current = onTimeUpdate;
     onEndedRef.current = onEnded;
-  }, [onTimeUpdate, onEnded]);
+    isCompletedRef.current = isCompleted;
+  }, [onTimeUpdate, onEnded, isCompleted]);
 
   // --- YouTube IFrame API Setup ---
   useEffect(() => {
@@ -94,7 +99,7 @@ export function VideoPlayer({
 
       try {
         youtubePlayerRef.current = new (window as any).YT.Player(
-          youtubeContainerRef.current, // Use ref instead of ID string
+          youtubeContainerId.current, // Use unique ID to prevent conflicts
           {
             videoId: videoId,
             height: "100%",
@@ -132,15 +137,36 @@ export function VideoPlayer({
       }
     };
 
-    if (!(window as any).YT) {
+    const setupScript = () => {
+      if ((window as any).YT && (window as any).YT.Player) {
+        initPlayer();
+        return;
+      }
+
+      // If already loading, just wait
+      if (document.querySelector('script[src*="youtube.com/iframe_api"]')) {
+        const checkInterval = setInterval(() => {
+          if ((window as any).YT && (window as any).YT.Player) {
+            clearInterval(checkInterval);
+            initPlayer();
+          }
+        }, 100);
+        return;
+      }
+
       const tag = document.createElement("script");
       tag.src = "https://www.youtube.com/iframe_api";
       const firstScriptTag = document.getElementsByTagName("script")[0];
       firstScriptTag.parentNode?.insertBefore(tag, firstScriptTag);
-      (window as any).onYouTubeIframeAPIReady = initPlayer;
-    } else {
-      initPlayer();
-    }
+
+      const previousCallback = (window as any).onYouTubeIframeAPIReady;
+      (window as any).onYouTubeIframeAPIReady = () => {
+        if (previousCallback) previousCallback();
+        initPlayer();
+      };
+    };
+
+    setupScript();
 
     const interval = setInterval(() => {
       if (
@@ -169,7 +195,7 @@ export function VideoPlayer({
             if (time > currentMax) {
               // Natural progression - update max watched time
               lastTimeRef.current = time;
-            } else if (!isCompleted && time > currentMax + 10) {
+            } else if (!isCompletedRef.current && time > currentMax + 10) {
               // Big skip detected (more than 10 seconds ahead of max watched)
               // Debounce toast AND revert to prevent spam (only once per 3 seconds)
               const now = Date.now();
@@ -195,32 +221,34 @@ export function VideoPlayer({
       clearInterval(interval);
       if (youtubePlayerRef.current) {
         try {
-          // In strict mode, destroy might remove the iframe.
-          // We need to restore the div if we want re-init to work, but
-          // using a ref based approach usually handles this better if component unmounts.
-          // If just updating, we might want to keep it?
-          // For now, destroy safely.
+          if (youtubePlayerRef.current.getIframe()) {
+            youtubePlayerRef.current.stopVideo?.();
+          }
           youtubePlayerRef.current.destroy();
+        } catch (e) {
+          console.error("Error during YT player cleanup", e);
+        } finally {
           youtubePlayerRef.current = null;
           isYoutubeReady.current = false;
-        } catch (e) {
-          console.error("Error destroying YouTube player", e);
         }
       }
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [videoSource, videoUrl]); // isCompleted and lastTimeRef are accessed via refs
+  }, [videoSource, videoUrl, youtubeContainerId, lastTimeRef]);
 
   // --- Unified Controls Logic ---
   const togglePlay = useCallback(() => {
     if (videoSource === "YOUTUBE") {
-      if (!youtubePlayerRef.current) return;
+      if (!youtubePlayerRef.current || !isYoutubeReady.current) return;
       if (isPlaying) {
-        youtubePlayerRef.current.pauseVideo();
+        if (typeof youtubePlayerRef.current.pauseVideo === "function") {
+          youtubePlayerRef.current.pauseVideo();
+        }
       } else {
-        youtubePlayerRef.current.playVideo();
+        if (typeof youtubePlayerRef.current.playVideo === "function") {
+          youtubePlayerRef.current.playVideo();
+        }
       }
-      setIsPlaying(!isPlaying); // Optimistic update, but state change listener will confirm
+      setIsPlaying(!isPlaying);
     } else {
       if (!videoRef.current) return;
       if (isPlaying) {
@@ -240,8 +268,12 @@ export function VideoPlayer({
 
     // Skip prevention
     if (!isCompleted && time > (lastTimeRef.current || 0) + 5) {
+      const now = Date.now();
+      if (now - lastToastTimeRef.current > 3000) {
+        toast.error("Don't skip ahead! Watch the video to earn BrainPoints.");
+        lastToastTimeRef.current = now;
+      }
       videoRef.current.currentTime = lastTimeRef.current || 0;
-      toast.error("Don't skip ahead! Watch the video to earn BrainPoints.");
     } else {
       lastTimeRef.current = time;
     }
@@ -263,16 +295,24 @@ export function VideoPlayer({
     const allowSeek = isCompleted || newTime <= (lastTimeRef.current || 0) + 5;
 
     if (videoSource === "YOUTUBE") {
-      if (!youtubePlayerRef.current) return;
+      if (!youtubePlayerRef.current || !isYoutubeReady.current) return;
       if (allowSeek) {
-        youtubePlayerRef.current.seekTo(newTime, true);
+        if (typeof youtubePlayerRef.current.seekTo === "function") {
+          youtubePlayerRef.current.seekTo(newTime, true);
+        }
         setCurrentTime(newTime);
       } else {
         // Snap back to the allowed time
         const reseekTime = lastTimeRef.current || 0;
-        youtubePlayerRef.current.seekTo(reseekTime, true);
+        if (typeof youtubePlayerRef.current.seekTo === "function") {
+          youtubePlayerRef.current.seekTo(reseekTime, true);
+        }
         setCurrentTime(reseekTime); // Force UI update
-        toast.error("You must watch the video sequentially.");
+        const now = Date.now();
+        if (now - lastToastTimeRef.current > 3000) {
+          toast.error("You must watch the video sequentially.");
+          lastToastTimeRef.current = now;
+        }
       }
     } else {
       if (!videoRef.current) return;
@@ -284,18 +324,26 @@ export function VideoPlayer({
         const reseekTime = lastTimeRef.current || 0;
         videoRef.current.currentTime = reseekTime;
         setCurrentTime(reseekTime); // Force UI update
-        toast.error("You must watch the video sequentially.");
+        const now = Date.now();
+        if (now - lastToastTimeRef.current > 3000) {
+          toast.error("You must watch the video sequentially.");
+          lastToastTimeRef.current = now;
+        }
       }
     }
   };
 
   const toggleMute = () => {
     if (videoSource === "YOUTUBE") {
-      if (!youtubePlayerRef.current) return;
+      if (!youtubePlayerRef.current || !isYoutubeReady.current) return;
       if (isMuted) {
-        youtubePlayerRef.current.unMute();
+        if (typeof youtubePlayerRef.current.unMute === "function") {
+          youtubePlayerRef.current.unMute();
+        }
       } else {
-        youtubePlayerRef.current.mute();
+        if (typeof youtubePlayerRef.current.mute === "function") {
+          youtubePlayerRef.current.mute();
+        }
       }
       setIsMuted(!isMuted);
     } else {
@@ -309,8 +357,10 @@ export function VideoPlayer({
     const newVolume = value[0];
 
     if (videoSource === "YOUTUBE") {
-      if (!youtubePlayerRef.current) return;
-      youtubePlayerRef.current.setVolume(newVolume * 100); // YouTube wants 0-100
+      if (!youtubePlayerRef.current || !isYoutubeReady.current) return;
+      if (typeof youtubePlayerRef.current.setVolume === "function") {
+        youtubePlayerRef.current.setVolume(newVolume * 100); // YouTube wants 0-100
+      }
       setVolume(newVolume);
       setIsMuted(newVolume === 0);
     } else {
@@ -323,14 +373,41 @@ export function VideoPlayer({
 
   const toggleFullscreen = () => {
     if (!containerRef.current) return;
-    if (!document.fullscreenElement) {
-      containerRef.current.requestFullscreen();
+    const element = containerRef.current as any;
+    const doc = document as any;
+
+    if (!doc.fullscreenElement && !doc.webkitFullscreenElement) {
+      if (element.requestFullscreen) {
+        element.requestFullscreen();
+      } else if (element.webkitRequestFullscreen) {
+        element.webkitRequestFullscreen();
+      }
       setIsFullscreen(true);
     } else {
-      document.exitFullscreen();
+      if (doc.exitFullscreen) {
+        doc.exitFullscreen().catch(() => {});
+      } else if (doc.webkitExitFullscreen) {
+        doc.webkitExitFullscreen();
+      }
       setIsFullscreen(false);
     }
   };
+
+  useEffect(() => {
+    const handleFullscreenChange = () => {
+      const doc = document as any;
+      setIsFullscreen(!!(doc.fullscreenElement || doc.webkitFullscreenElement));
+    };
+    document.addEventListener("fullscreenchange", handleFullscreenChange);
+    document.addEventListener("webkitfullscreenchange", handleFullscreenChange);
+    return () => {
+      document.removeEventListener("fullscreenchange", handleFullscreenChange);
+      document.removeEventListener(
+        "webkitfullscreenchange",
+        handleFullscreenChange
+      );
+    };
+  }, []);
 
   const handleMouseMove = () => {
     setShowControls(true);
@@ -367,7 +444,7 @@ export function VideoPlayer({
       className={cn(
         "aspect-video bg-black rounded-xl relative overflow-hidden shadow-2xl group transition-all duration-500 border border-white/10",
         isFullscreen
-          ? "rounded-none h-screen w-screen"
+          ? "fixed inset-0 z-9999 rounded-none w-screen h-screen animate-in fade-in zoom-in-95 duration-300"
           : "hover:ring-4 ring-primary/20"
       )}
       onMouseMove={handleMouseMove}
@@ -376,6 +453,7 @@ export function VideoPlayer({
     >
       {videoSource === "YOUTUBE" ? (
         <div
+          id={youtubeContainerId.current}
           ref={youtubeContainerRef}
           className="w-full h-full pointer-events-none"
         />
@@ -405,27 +483,27 @@ export function VideoPlayer({
         )}
       >
         {/* Top: Title */}
-        <div className="flex items-center justify-between">
-          <h3 className="text-white font-medium truncate drop-shadow-md">
+        <div className="flex items-center justify-between gap-4">
+          <h3 className="text-white font-medium truncate drop-shadow-md text-sm sm:text-base">
             {title}
           </h3>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
             {videoSource === "YOUTUBE" && videoUrl && (
               <a
                 href={videoUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={(e) => e.stopPropagation()}
-                className="text-white/70 hover:text-white transition-colors"
+                className="text-white/70 hover:text-white transition-colors p-1"
                 title="Watch on YouTube"
               >
-                <ExternalLink className="size-4" />
+                <ExternalLink className="size-3.5 sm:size-4" />
               </a>
             )}
             <Button
               variant="ghost"
               size="icon"
-              className="text-white hover:bg-white/20 h-8 w-8"
+              className="text-white hover:bg-white/20 h-7 w-7 sm:h-8 sm:w-8"
               onClick={(e) => {
                 e.stopPropagation();
                 // Playback rate mostly for native, complicated for YT combined
@@ -434,14 +512,20 @@ export function VideoPlayer({
                   videoRef.current.playbackRate = newRate;
                 } else if (
                   videoSource === "YOUTUBE" &&
-                  youtubePlayerRef.current
+                  youtubePlayerRef.current &&
+                  isYoutubeReady.current
                 ) {
-                  youtubePlayerRef.current.setPlaybackRate(newRate);
+                  if (
+                    typeof youtubePlayerRef.current.setPlaybackRate ===
+                    "function"
+                  ) {
+                    youtubePlayerRef.current.setPlaybackRate(newRate);
+                  }
                 }
                 setPlaybackRate(newRate);
               }}
             >
-              <span className="text-xs font-bold leading-none">
+              <span className="text-[10px] sm:text-xs font-bold">
                 {playbackRate}x
               </span>
             </Button>
@@ -449,22 +533,25 @@ export function VideoPlayer({
         </div>
 
         {/* Middle: Play Button Overlay */}
-        <div className="flex-1 flex items-center justify-center">
+        <div className="flex-1 flex items-center justify-center min-h-0">
           {!isPlaying && (
             <button
               onClick={(e) => {
                 e.stopPropagation();
                 togglePlay();
               }}
-              className="bg-primary/90 text-primary-foreground p-6 rounded-full shadow-2xl transform transition hover:scale-110 active:scale-95"
+              className="bg-primary/90 text-primary-foreground p-4 sm:p-6 rounded-full shadow-2xl transform transition hover:scale-110 active:scale-95"
             >
-              <Play className="size-10 fill-current" />
+              <Play className="size-8 sm:size-10 fill-current" />
             </button>
           )}
         </div>
 
         {/* Bottom: Controls */}
-        <div className="space-y-4" onClick={(e) => e.stopPropagation()}>
+        <div
+          className="sm:space-y-4 space-y-2 shrink-0"
+          onClick={(e) => e.stopPropagation()}
+        >
           <div className="group/slider relative">
             <Slider
               value={[currentTime]}
@@ -475,22 +562,22 @@ export function VideoPlayer({
             />
           </div>
 
-          <div className="flex items-center justify-between gap-4">
-            <div className="flex items-center gap-4">
+          <div className="flex items-center justify-between gap-2 sm:gap-4 h-8 sm:h-10">
+            <div className="flex items-center gap-2 sm:gap-4 h-full">
               <Button
                 variant="ghost"
                 size="icon"
-                className="text-white hover:bg-white/20 h-10 w-10 shrink-0"
+                className="text-white hover:bg-white/20 h-full w-8 sm:w-10 shrink-0"
                 onClick={togglePlay}
               >
                 {isPlaying ? (
-                  <Pause className="size-6 fill-current" />
+                  <Pause className="size-5 sm:size-6 fill-current" />
                 ) : (
-                  <Play className="size-6 fill-current" />
+                  <Play className="size-5 sm:size-6 fill-current" />
                 )}
               </Button>
 
-              <div className="flex items-center gap-2 group/volume">
+              <div className="flex items-center gap-1 sm:gap-2 group/volume h-full">
                 <Button
                   variant="ghost"
                   size="icon"
@@ -498,12 +585,12 @@ export function VideoPlayer({
                   onClick={toggleMute}
                 >
                   {isMuted || volume === 0 ? (
-                    <VolumeX className="size-5" />
+                    <VolumeX className="size-4 sm:size-5" />
                   ) : (
-                    <Volume2 className="size-5" />
+                    <Volume2 className="size-4 sm:size-5" />
                   )}
                 </Button>
-                <div className="w-0 overflow-hidden group-hover/volume:w-24 transition-all duration-300">
+                <div className="hidden sm:block w-0 overflow-hidden group-hover/volume:w-24 transition-all duration-300">
                   <Slider
                     value={[isMuted ? 0 : volume]}
                     max={1}
@@ -514,22 +601,22 @@ export function VideoPlayer({
                 </div>
               </div>
 
-              <div className="text-white text-xs font-mono select-none">
+              <div className="text-white text-[10px] sm:text-xs font-mono select-none whitespace-nowrap">
                 {formatTime(currentTime)} / {formatTime(duration)}
               </div>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center h-full">
               <Button
                 variant="ghost"
                 size="icon"
-                className="text-white hover:bg-white/20 h-10 w-10"
+                className="text-white hover:bg-white/20 h-full w-8 sm:w-10"
                 onClick={toggleFullscreen}
               >
                 {isFullscreen ? (
-                  <Minimize className="size-6" />
+                  <Minimize className="size-5 sm:size-6" />
                 ) : (
-                  <Maximize className="size-6" />
+                  <Maximize className="size-5 sm:size-6" />
                 )}
               </Button>
             </div>

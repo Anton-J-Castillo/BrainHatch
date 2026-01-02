@@ -404,12 +404,17 @@ export function CourseContent({ data, comments }: iAppProps) {
 
   const onTimeUpdate = useCallback(
     (time: number, duration?: number) => {
+      // Round current time to match Note timestamps or 1 decimal for smoothness
       setCurrentTime(time);
 
       // Update current video progress percentage using passed duration
       if (activeVideo && duration && duration > 0) {
-        const progress = (time / duration) * 100;
-        setCurrentVideoProgress(Math.min(100, progress));
+        // Floor to integer to prevent flickering of the progress number
+        const progress = Math.floor((time / duration) * 100);
+        setCurrentVideoProgress((prev) => {
+          if (prev === progress) return prev;
+          return Math.min(100, progress);
+        });
       }
     },
     [activeVideo]
@@ -595,12 +600,15 @@ export function CourseContent({ data, comments }: iAppProps) {
                 </Button>
               )}
             {showProgress && data.type === "READING" && isOriginal && (
-              <div className="hidden sm:flex items-center gap-6 text-xs font-medium text-muted-foreground">
-                <div className="flex flex-col gap-1 w-24">
-                  <div className="flex justify-between items-center">
-                    <span>Time</span>
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-6 text-[10px] sm:text-xs font-bold text-muted-foreground mt-3 sm:mt-0 flex-1 sm:flex-none bg-muted/20 sm:bg-transparent p-2 sm:p-0 rounded-lg border border-border/50 sm:border-none">
+                <div className="flex flex-col gap-1 w-full sm:w-24">
+                  <div className="flex justify-between items-center whitespace-nowrap px-1">
+                    <span className="uppercase tracking-tighter opacity-60">
+                      Time
+                    </span>
                     <span
                       className={cn(
+                        "font-mono",
                         timeSpent >= minTimeRequired && "text-green-500"
                       )}
                     >
@@ -616,17 +624,23 @@ export function CourseContent({ data, comments }: iAppProps) {
                       100,
                       Math.floor((timeSpent / minTimeRequired) * 100)
                     )}
-                    className="h-1.5"
+                    className="h-1 sm:h-1.5"
                     indicatorClassName={cn(
                       timeSpent >= minTimeRequired ? "bg-green-500" : ""
                     )}
                   />
                 </div>
-                <div className="flex flex-col gap-1 w-24">
-                  <div className="flex justify-between items-center">
-                    <span>Scroll</span>
+                <div className="hidden sm:block w-px h-4 bg-border/50" />
+                <div className="flex flex-col gap-1 w-full sm:w-24">
+                  <div className="flex justify-between items-center whitespace-nowrap px-1">
+                    <span className="uppercase tracking-tighter opacity-60">
+                      Scroll
+                    </span>
                     <span
-                      className={cn(scrollPercentage >= 95 && "text-green-500")}
+                      className={cn(
+                        "font-mono",
+                        scrollPercentage >= 95 && "text-green-500"
+                      )}
                     >
                       {Math.min(100, Math.floor((scrollPercentage / 95) * 100))}
                       %
@@ -637,7 +651,7 @@ export function CourseContent({ data, comments }: iAppProps) {
                       100,
                       Math.floor((scrollPercentage / 95) * 100)
                     )}
-                    className="h-1.5"
+                    className="h-1 sm:h-1.5"
                     indicatorClassName={cn(
                       scrollPercentage >= 95 ? "bg-green-500" : ""
                     )}
@@ -646,12 +660,15 @@ export function CourseContent({ data, comments }: iAppProps) {
               </div>
             )}
             {showProgress && data.type === "VIDEO" && isOriginal && (
-              <div className="hidden sm:flex items-center gap-4 text-xs font-medium text-muted-foreground">
-                <div className="flex flex-col gap-1 w-32">
-                  <div className="flex justify-between items-center">
-                    <span>Video Progress</span>
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-4 text-[10px] sm:text-xs font-bold text-muted-foreground mt-3 sm:mt-0 flex-1 sm:flex-none bg-muted/20 sm:bg-transparent p-2 sm:p-0 rounded-lg border border-border/50 sm:border-none">
+                <div className="flex flex-col gap-1 w-full sm:w-32">
+                  <div className="flex justify-between items-center whitespace-nowrap px-1">
+                    <span className="uppercase tracking-tighter opacity-60">
+                      Video Progress
+                    </span>
                     <span
                       className={cn(
+                        "font-mono",
                         videoProgressPercentage >= 100 && "text-green-500"
                       )}
                     >
@@ -660,7 +677,7 @@ export function CourseContent({ data, comments }: iAppProps) {
                   </div>
                   <Progress
                     value={videoProgressPercentage}
-                    className="h-1.5"
+                    className="h-1 sm:h-1.5"
                     indicatorClassName={cn(
                       videoProgressPercentage >= 100 ? "bg-green-500" : ""
                     )}
@@ -713,7 +730,7 @@ export function CourseContent({ data, comments }: iAppProps) {
   );
 
   const mainContent = (
-    <div className="flex flex-col h-screen overflow-hidden bg-background">
+    <div className="flex flex-col h-full overflow-x-hidden bg-background">
       <PomodoroProvider>
         {header}
 
@@ -722,9 +739,9 @@ export function CourseContent({ data, comments }: iAppProps) {
           <div className="flex-1 flex flex-col overflow-hidden relative">
             {/* Mobile Video Area (Sticky/Fixed) */}
             {data.type === "VIDEO" && allVideos.length > 0 && (
-              <div className="lg:hidden shrink-0 border-b bg-background z-20">
-                <div className="p-4 bg-muted/20">
-                  <div className="shadow-lg rounded-lg overflow-hidden ring-1 ring-border">
+              <div className="lg:hidden shrink-0 border-b bg-background z-20 w-full overflow-hidden">
+                <div className="p-6 bg-muted/20">
+                  <div className="max-w-4xl mx-auto shadow-lg rounded-lg overflow-hidden ring-1 ring-border">
                     <VideoPlayer
                       thumbnailKey={activeVideo.thumbnailKey ?? ""}
                       videoKey={activeVideo.videoKey ?? ""}
@@ -1011,7 +1028,7 @@ export function CourseContent({ data, comments }: iAppProps) {
                       )}
                     >
                       {data.description ? (
-                        <div ref={contentRef}>
+                        <div ref={contentRef} className="pb-24">
                           <RenderDescription
                             json={JSON.parse(data.description)}
                           />
