@@ -17,8 +17,18 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "BrainHatch",
   description: "Website by Anton Jared Castillo",
+  manifest: "/manifest.json",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "BrainHatch",
+  },
+  formatDetection: {
+    telephone: false,
+  },
   icons: {
     icon: "/BrainHatchLogo2.png",
+    apple: "/pwa-icon-192.png",
   },
 };
 
