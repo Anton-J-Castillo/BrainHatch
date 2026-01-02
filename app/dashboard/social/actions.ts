@@ -38,7 +38,9 @@ export async function searchUsers(query: string) {
     select: {
       id: true,
       name: true,
+      email: true,
       image: true,
+      equippedBorderUrl: true,
       sentFriendRequests: {
         where: { receiverId: session.user.id },
       },
@@ -140,7 +142,12 @@ export async function getSocialData() {
       where: { userId: session.user.id },
       include: {
         friend: {
-          select: { id: true, name: true, image: true },
+          select: {
+            id: true,
+            name: true,
+            image: true,
+            equippedBorderUrl: true,
+          },
         },
       },
     }),
@@ -149,7 +156,12 @@ export async function getSocialData() {
       where: { receiverId: session.user.id, status: "PENDING" },
       include: {
         sender: {
-          select: { id: true, name: true, image: true },
+          select: {
+            id: true,
+            name: true,
+            image: true,
+            equippedBorderUrl: true,
+          },
         },
       },
     }),
@@ -182,6 +194,7 @@ export async function getSocialData() {
                 image: true,
                 equippedBannerId: true,
                 equippedBorderId: true,
+                equippedBorderUrl: true,
                 equippedBadgeIds: true,
                 inventory: {
                   select: {
@@ -367,6 +380,7 @@ export async function getConversation(chatId: string) {
                 id: true,
                 name: true,
                 image: true,
+                equippedBorderUrl: true,
               },
             },
           },
@@ -379,6 +393,7 @@ export async function getConversation(chatId: string) {
                 id: true,
                 name: true,
                 image: true,
+                equippedBorderUrl: true,
               },
             },
           },

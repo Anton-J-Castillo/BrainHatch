@@ -23,6 +23,7 @@ export async function getIndividualCourse(slug: string) {
           id: true,
           name: true,
           image: true,
+          equippedBorderUrl: true,
         },
       },
       chapter: {

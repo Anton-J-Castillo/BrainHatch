@@ -1,7 +1,7 @@
 "use client";
 
 import { CardContent } from "@/components/ui/card";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { UserAvatarWithBorder } from "@/components/cosmetics/UserAvatarWithBorder";
 import {
   IconMessage,
   IconPlus,
@@ -31,6 +31,7 @@ interface Friend {
     id: string;
     name: string | null;
     image: string | null;
+    equippedBorderUrl?: string | null;
   };
 }
 
@@ -54,6 +55,7 @@ interface Conversation {
       image: string | null;
       equippedBannerId?: string | null;
       equippedBorderId?: string | null;
+      equippedBorderUrl?: string | null;
       equippedBadgeIds?: string[];
       inventory?: {
         item: {
@@ -154,12 +156,13 @@ export function ChatList({
                   className="flex items-center justify-between p-3 rounded-lg hover:bg-muted/50 transition-colors border border-transparent hover:border-border"
                 >
                   <div className="flex items-center gap-3">
-                    <Avatar className="size-10">
-                      <AvatarImage src={f.friend?.image || ""} />
-                      <AvatarFallback>
-                        {f.friend?.name?.charAt(0) || "?"}
-                      </AvatarFallback>
-                    </Avatar>
+                    <UserAvatarWithBorder
+                      src={f.friend?.image || ""}
+                      alt={f.friend?.name || "Friend"}
+                      borderUrl={f.friend?.equippedBorderUrl}
+                      className="size-10"
+                      fallback={f.friend?.name?.charAt(0) || "?"}
+                    />
                     <span className="font-medium">
                       {f.friend?.name || "Unknown"}
                     </span>
@@ -243,21 +246,26 @@ export function ChatList({
               >
                 <CardContent className="p-5 flex items-center gap-5 relative z-10 w-full">
                   <div className="relative">
-                    <Avatar className="size-14 border-2 border-primary/10 transition-transform group-hover:scale-110">
-                      <AvatarImage
-                        src={
-                          (conv.isGroup
-                            ? conv.image || conv.studyGroup?.image
-                            : participant?.image) || ""
-                        }
-                      />
-                      <AvatarFallback>
-                        {(conv.isGroup
+                    <UserAvatarWithBorder
+                      src={
+                        (conv.isGroup
+                          ? conv.image || conv.studyGroup?.image
+                          : participant?.image) || ""
+                      }
+                      alt={
+                        (conv.isGroup
                           ? conv.name || conv.studyGroup?.name
-                          : participant?.name || "U"
-                        )?.charAt(0)}
-                      </AvatarFallback>
-                    </Avatar>
+                          : participant?.name) || "U"
+                      }
+                      borderUrl={
+                        !conv.isGroup ? participant?.equippedBorderUrl : null
+                      }
+                      className="size-14 border-2 border-primary/10 transition-transform group-hover:scale-110"
+                      fallback={(conv.isGroup
+                        ? conv.name || conv.studyGroup?.name
+                        : participant?.name || "U"
+                      )?.charAt(0)}
+                    />
                     {conv.hasUnread && (
                       <div className="absolute -top-0.5 -right-0.5 size-3.5 bg-red-500 border-2 border-background rounded-full animate-bounce shadow-sm" />
                     )}

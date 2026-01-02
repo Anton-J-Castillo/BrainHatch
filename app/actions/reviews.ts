@@ -125,6 +125,7 @@ export async function getCourseReviews(courseId: string) {
             id: true,
             name: true,
             image: true,
+            equippedBorderUrl: true,
           },
         },
       },

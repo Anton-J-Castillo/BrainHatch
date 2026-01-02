@@ -41,7 +41,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { NotesSection } from "./NotesSection";
 import { cn } from "@/lib/utils";
 import { VideoPlayer } from "./VideoPlayer";
-import { VideoDebugger } from "./VideoDebugger";
 import { StudyToolsSidebar } from "./StudyToolsSidebar";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -762,7 +761,6 @@ export function CourseContent({ data, comments }: iAppProps) {
             {data.type === "VIDEO" && allVideos.length > 0 && (
               <div className="lg:hidden shrink-0 border-b bg-background z-20 w-full overflow-hidden">
                 <div className="p-6 bg-muted/20">
-                  <VideoDebugger videoKey={activeVideo.videoKey ?? ""} />
                   <div className="max-w-4xl mx-auto shadow-lg rounded-lg overflow-hidden ring-1 ring-border">
                     <VideoPlayer
                       thumbnailKey={activeVideo.thumbnailKey ?? ""}

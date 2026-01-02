@@ -182,6 +182,7 @@ export async function getUserProfile(userId: string) {
         image: true,
         lastNameChange: true,
         bio: true,
+        equippedBorderUrl: true,
       },
     });
 
@@ -246,6 +247,7 @@ export async function getPublicProfileData(userId: string) {
           equippedBadgeIds: true,
           equippedBannerId: true,
           equippedBorderId: true,
+          equippedBorderUrl: true,
         },
       }),
       prisma.tutorProfile.findUnique({

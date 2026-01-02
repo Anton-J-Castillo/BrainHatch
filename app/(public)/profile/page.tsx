@@ -130,6 +130,7 @@ export default async function ProfilePage() {
               currentEmail={userProfile.email}
               currentImage={userProfile.image}
               currentBio={userProfile.bio}
+              equippedBorderUrl={userProfile.equippedBorderUrl}
             />
           </TabsContent>
 

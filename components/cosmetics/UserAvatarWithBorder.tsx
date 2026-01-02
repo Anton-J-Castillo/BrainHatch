@@ -33,8 +33,8 @@ export function UserAvatarWithBorder({
         className
       )}
     >
-      {/* 1. Underlying Avatar - Sized to fit perfectly inside the ring */}
-      <div className="w-[82%] h-[82%] rounded-full overflow-hidden shrink-0">
+      {/* 1. Underlying Avatar - Sized to fill the border ring area */}
+      <div className="w-[94%] h-[94%] rounded-full overflow-hidden shrink-0">
         <Avatar className="w-full h-full">
           <AvatarImage
             src={src || undefined}
@@ -58,14 +58,13 @@ export function UserAvatarWithBorder({
           fill
           className="object-contain"
           style={{
-            // This ring mask keeps ONLY the ring.
-            // - Transparent hole in the middle (0 to 33.5%)
-            // - Solid ring in between (34% to 48.5%)
-            // - Transparent corners (> 49%)
+            // This mask creates a sharp ring to hide everything else.
+            // The "Golden Legacy" ring is roughly 44% - 48.5% radius.
+            // We make the center transparent hole LARGER to push up to the gold.
             maskImage:
-              "radial-gradient(circle at center, transparent 33.5%, black 34%, black 48.5%, transparent 49%)",
+              "radial-gradient(circle at center, transparent 43.5%, black 44%, black 48.5%, transparent 49%)",
             WebkitMaskImage:
-              "radial-gradient(circle at center, transparent 33.5%, black 34%, black 48.5%, transparent 49%)",
+              "radial-gradient(circle at center, transparent 43.5%, black 44%, black 48.5%, transparent 49%)",
             maskRepeat: "no-repeat",
             WebkitMaskRepeat: "no-repeat",
             maskSize: "100% 100%",

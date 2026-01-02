@@ -1,7 +1,7 @@
 "use client";
 
 import { Card, CardContent } from "@/components/ui/card";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { UserAvatarWithBorder } from "@/components/cosmetics/UserAvatarWithBorder";
 import { Button } from "@/components/ui/button";
 import {
   IconMessage,
@@ -38,6 +38,7 @@ interface Friend {
     id: string;
     name: string | null;
     image: string | null;
+    equippedBorderUrl?: string | null;
   };
 }
 
@@ -47,6 +48,7 @@ interface IncomingRequest {
     id: string;
     name: string | null;
     image: string | null;
+    equippedBorderUrl?: string | null;
   };
 }
 
@@ -116,12 +118,13 @@ export function FriendsList({
                     href={`/dashboard/user/${req.sender.id}`}
                     className="flex items-center gap-3 hover:opacity-80 transition-opacity"
                   >
-                    <Avatar className="size-10">
-                      <AvatarImage src={req.sender.image || ""} />
-                      <AvatarFallback>
-                        {req.sender.name?.charAt(0)}
-                      </AvatarFallback>
-                    </Avatar>
+                    <UserAvatarWithBorder
+                      src={req.sender.image || ""}
+                      alt={req.sender.name || "User"}
+                      borderUrl={req.sender.equippedBorderUrl}
+                      className="size-10"
+                      fallback={req.sender.name?.charAt(0)}
+                    />
                     <p className="font-medium text-sm">{req.sender.name}</p>
                   </Link>
                   <div className="flex items-center gap-1">
@@ -160,12 +163,13 @@ export function FriendsList({
               <CardContent className="p-4">
                 <div className="flex items-center gap-4">
                   <Link href={`/dashboard/user/${friendship.friend.id}`}>
-                    <Avatar className="size-12 border-2 border-primary/10 transition-transform hover:scale-105">
-                      <AvatarImage src={friendship.friend.image || ""} />
-                      <AvatarFallback>
-                        {friendship.friend.name?.charAt(0)}
-                      </AvatarFallback>
-                    </Avatar>
+                    <UserAvatarWithBorder
+                      src={friendship.friend.image || ""}
+                      alt={friendship.friend.name || "Friend"}
+                      borderUrl={friendship.friend.equippedBorderUrl}
+                      className="size-12 border-2 border-primary/10 transition-transform hover:scale-105"
+                      fallback={friendship.friend.name?.charAt(0)}
+                    />
                   </Link>
                   <div className="flex-1 min-w-0">
                     <Link

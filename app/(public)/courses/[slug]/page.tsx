@@ -29,6 +29,7 @@ import { getCourseReviews } from "@/app/actions/reviews";
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { UserAvatarWithBorder } from "@/components/cosmetics/UserAvatarWithBorder";
 
 type Params = Promise<{ slug: string }>;
 
@@ -134,15 +135,13 @@ export default async function SlugPage({ params }: { params: Params }) {
                   variant="secondary"
                   className="flex items-center gap-1.5 px-2 py-1 rounded-full border-primary/20 bg-primary/5 hover:bg-primary/10 transition-colors cursor-pointer"
                 >
-                  <Avatar className="size-5 border border-primary/20 shrink-0">
-                    <AvatarImage
-                      src={course.user.image ?? "/default-avatar.png"}
-                      alt={course.user.name ?? "Author"}
-                    />
-                    <AvatarFallback className="text-[6px] font-bold">
-                      {course.user.name?.charAt(0) ?? "A"}
-                    </AvatarFallback>
-                  </Avatar>
+                  <UserAvatarWithBorder
+                    src={course.user.image ?? "/default-avatar.png"}
+                    alt={course.user.name ?? "Author"}
+                    borderUrl={course.user.equippedBorderUrl}
+                    className="size-5 border border-primary/20 shrink-0"
+                    fallback={course.user.name?.charAt(0) ?? "A"}
+                  />
                   <span className="text-xs font-medium text-primary">
                     By {course.user.name}
                   </span>

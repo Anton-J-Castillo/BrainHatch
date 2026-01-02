@@ -24,7 +24,7 @@ import {
   checkNameAvailability,
   getTimeUntilNextNameChange,
 } from "@/app/actions/profile";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { UserAvatarWithBorder } from "@/components/cosmetics/UserAvatarWithBorder";
 import { IconUpload, IconCheck, IconX } from "@tabler/icons-react";
 import { useDebounce } from "@/hooks/use-debounce";
 import { env } from "@/lib/env";
@@ -43,6 +43,7 @@ interface ProfileFormProps {
   currentEmail: string;
   currentImage: string | null;
   currentBio: string | null;
+  equippedBorderUrl?: string | null;
 }
 
 export function ProfileForm({
@@ -51,6 +52,7 @@ export function ProfileForm({
   currentEmail,
   currentImage,
   currentBio,
+  equippedBorderUrl,
 }: ProfileFormProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
@@ -237,19 +239,17 @@ export function ProfileForm({
     <div className="space-y-8">
       {/* Profile Image Section */}
       <div className="flex flex-col items-center gap-4">
-        <Avatar className="h-32 w-32">
-          <AvatarImage
-            src={
-              pendingImage ||
-              previewImage ||
-              `https://avatar.vercel.sh/${currentEmail}`
-            }
-            alt={currentName}
-          />
-          <AvatarFallback className="text-4xl">
-            {currentName.charAt(0).toUpperCase()}
-          </AvatarFallback>
-        </Avatar>
+        <UserAvatarWithBorder
+          src={
+            pendingImage ||
+            previewImage ||
+            `https://avatar.vercel.sh/${currentEmail}`
+          }
+          alt={currentName}
+          borderUrl={equippedBorderUrl}
+          className="h-32 w-32"
+          fallback={currentName.charAt(0).toUpperCase()}
+        />
         <div className="flex flex-col items-center gap-2">
           <label htmlFor="image-upload">
             <Button

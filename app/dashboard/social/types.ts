@@ -17,6 +17,7 @@ export interface Friend {
     id: string;
     name: string | null;
     image: string | null;
+    equippedBorderUrl?: string | null;
   };
 }
 
@@ -26,6 +27,7 @@ export interface IncomingRequest {
     id: string;
     name: string | null;
     image: string | null;
+    equippedBorderUrl?: string | null;
   };
 }
 
@@ -63,6 +65,7 @@ export interface Conversation {
       image: string | null;
       equippedBannerId?: string | null;
       equippedBorderId?: string | null;
+      equippedBorderUrl?: string | null;
       equippedBadgeIds?: string[];
       inventory?: {
         item: {

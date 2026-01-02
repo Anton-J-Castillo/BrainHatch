@@ -8,7 +8,7 @@ import {
   useEffect,
   useMemo,
 } from "react";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { UserAvatarWithBorder } from "@/components/cosmetics/UserAvatarWithBorder";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import Link from "next/link";
@@ -33,6 +33,7 @@ export interface User {
   id: string;
   name: string | null;
   image: string | null;
+  equippedBorderUrl?: string | null;
 }
 
 export interface Message {
@@ -173,12 +174,13 @@ export function ChatWindow({
             href={`/dashboard/user/${otherMember.userId}`}
             className="flex items-center gap-4 hover:opacity-90 transition-opacity"
           >
-            <Avatar className="size-10 border-2 border-primary/20">
-              <AvatarImage src={image || otherMember?.user.image || ""} />
-              <AvatarFallback>
-                {(title || otherMember?.user.name)?.charAt(0) || "U"}
-              </AvatarFallback>
-            </Avatar>
+            <UserAvatarWithBorder
+              src={image || otherMember?.user.image || ""}
+              alt={title || otherMember?.user.name || "U"}
+              borderUrl={otherMember?.user.equippedBorderUrl}
+              className="size-10 border-2 border-primary/20"
+              fallback={(title || otherMember?.user.name)?.charAt(0) || "U"}
+            />
             <div>
               <div className="flex items-center gap-2">
                 <h2 className="font-bold text-lg leading-tight hover:underline">
@@ -194,12 +196,13 @@ export function ChatWindow({
         ) : (
           <div className="flex items-center gap-4">
             {/* Note: Group chat avatar logic might differ, keeping simple for now but using AvatarWithBorder if possible */}
-            <Avatar className="size-10 border-2 border-primary/20">
-              <AvatarImage src={image || otherMember?.user.image || ""} />
-              <AvatarFallback>
-                {(title || otherMember?.user.name)?.charAt(0)}
-              </AvatarFallback>
-            </Avatar>
+            <UserAvatarWithBorder
+              src={image || otherMember?.user.image || ""}
+              alt={title || otherMember?.user.name || "U"}
+              borderUrl={otherMember?.user.equippedBorderUrl}
+              className="size-10 border-2 border-primary/20"
+              fallback={(title || otherMember?.user.name)?.charAt(0)}
+            />
             <div>
               <div className="flex items-center gap-2">
                 <h2 className="font-bold text-lg leading-tight">

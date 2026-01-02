@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
-import { useState, useRef, useEffect, useCallback, useId } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import {
   Play,
   Pause,
@@ -12,7 +12,6 @@ import {
   BookIcon,
   ExternalLink,
 } from "lucide-react";
-import { createPortal } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { cn } from "@/lib/utils";
@@ -52,6 +51,8 @@ export function VideoPlayer({
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [showControls, setShowControls] = useState(true);
   const [playbackRate, setPlaybackRate] = useState(1);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [isApiLoading, setIsApiLoading] = useState(true);
   const containerRef = useRef<HTMLDivElement>(null);
   const controlsTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const youtubePlayerRef = useRef<any>(null);
@@ -60,8 +61,6 @@ export function VideoPlayer({
 
   const constructedVideoUrl = useConstructUrl(videoKey || "");
   const thumbnailUrl = useConstructUrl(thumbnailKey || "");
-  const youtubeId = useId();
-  const youtubeContainerId = `youtube-player-${youtubeId.replace(/:/g, "")}`;
 
   const youtubeContainerRef = useRef<HTMLDivElement>(null);
 
@@ -82,58 +81,101 @@ export function VideoPlayer({
     }
 
     const videoId = getYouTubeID(videoUrl);
-    if (!videoId) return;
+    if (!videoId) {
+      setLoadError("Invalid YouTube URL");
+      setIsApiLoading(false);
+      return;
+    }
+
+    let retryCount = 0;
+    const maxRetries = 50; // 5 seconds total
 
     const initPlayer = () => {
-      // Check if player is already initialized
-      if (youtubePlayerRef.current) {
+      if (youtubePlayerRef.current) return;
+
+      if (!(window as any).YT || !(window as any).YT.Player) {
+        if (retryCount < maxRetries) {
+          retryCount++;
+          setTimeout(initPlayer, 100);
+        } else {
+          setLoadError("YouTube API failed to load. Please refresh.");
+          setIsApiLoading(false);
+        }
         return;
       }
 
-      if (!(window as any).YT || !(window as any).YT.Player) {
+      if (!youtubeContainerRef.current) {
+        // Wait for ref
         setTimeout(initPlayer, 100);
         return;
       }
 
-      if (!youtubeContainerRef.current) return;
-
       try {
+        console.log("[VideoPlayer] Initializing YT Player for ID:", videoId);
         youtubePlayerRef.current = new (window as any).YT.Player(
-          youtubeContainerId, // Use unique ID to prevent conflicts
+          youtubeContainerRef.current,
           {
             videoId: videoId,
             height: "100%",
             width: "100%",
             playerVars: {
               autoplay: 0,
-              controls: 0, // Disable native controls
-              disablekb: 1, // Disable keyboard controls
-              modestbranding: 1, // Minimize YouTube branding
-              rel: 0, // Don't show related videos
+              controls: 0,
+              disablekb: 1,
+              modestbranding: 1,
+              rel: 0,
               enablejsapi: 1,
-              origin: window.location.origin,
-              iv_load_policy: 3, // Hide video annotations
-              fs: 0, // Hide fullscreen button
-              cc_load_policy: 0, // Hide closed captions by default
+              origin:
+                typeof window !== "undefined"
+                  ? window.location.origin
+                  : undefined,
+              iv_load_policy: 3,
+              fs: 0,
+              cc_load_policy: 0,
             },
             events: {
               onStateChange: (event: any) => {
-                if (event.data === 0) {
-                  // Use ref current value
+                if (event.data === (window as any).YT.PlayerState.ENDED) {
                   if (onEndedRef.current) onEndedRef.current();
+                } else if (
+                  event.data === (window as any).YT.PlayerState.PLAYING
+                ) {
+                  setIsPlaying(true);
+                  setLoadError(null);
+                  setIsApiLoading(false);
+                } else if (
+                  event.data === (window as any).YT.PlayerState.PAUSED
+                ) {
+                  setIsPlaying(false);
                 }
               },
               onReady: () => {
+                console.log("[VideoPlayer] YT Player Ready");
                 isYoutubeReady.current = true;
+                setIsApiLoading(false);
+                setLoadError(null);
               },
               onError: (event: any) => {
-                console.error("YouTube Player Error:", event.data);
+                console.error("[VideoPlayer] YT Player Error:", event.data);
+                const errorMap: Record<number, string> = {
+                  2: "Invalid video ID",
+                  5: "HTML5 player error",
+                  100: "Video not found or private",
+                  101: "Embedded playback not allowed",
+                  150: "Embedded playback not allowed",
+                };
+                setLoadError(
+                  errorMap[event.data] || `Playback Error (${event.data})`
+                );
+                setIsApiLoading(false);
               },
             },
           }
         );
       } catch (e) {
-        console.error("Error creating YouTube player", e);
+        console.error("[VideoPlayer] Error creating YouTube player:", e);
+        setLoadError("Failed to initialize player");
+        setIsApiLoading(false);
       }
     };
 
@@ -233,7 +275,7 @@ export function VideoPlayer({
         }
       }
     };
-  }, [videoSource, videoUrl, youtubeContainerId, lastTimeRef]);
+  }, [videoSource, videoUrl, lastTimeRef]);
 
   // --- Unified Controls Logic ---
   const togglePlay = useCallback(() => {
@@ -495,7 +537,7 @@ export function VideoPlayer({
       className={cn(
         "bg-black relative overflow-hidden transition-all duration-500",
         isFullscreen
-          ? "fixed top-0 left-0 right-0 bottom-0 z-100000 w-screen h-dvh bg-black animate-in fade-in duration-300 touch-none"
+          ? "fixed top-0 left-0 right-0 bottom-0 z-1000000 w-screen h-dvh bg-black animate-in fade-in duration-300 touch-none"
           : "rounded-xl shadow-2xl group border border-white/10 hover:ring-4 ring-primary/20 aspect-video"
       )}
       onMouseMove={handleMouseMove}
@@ -505,11 +547,44 @@ export function VideoPlayer({
       <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
         <div className="w-full h-full max-w-full max-h-full flex items-center justify-center pointer-events-auto">
           {videoSource === "YOUTUBE" ? (
-            <div
-              id={youtubeContainerId}
-              ref={youtubeContainerRef}
-              className="w-full h-full pointer-events-none"
-            />
+            <div className="w-full h-full relative">
+              <div
+                ref={youtubeContainerRef}
+                className="w-full h-full bg-black shadow-inner"
+              />
+              {(isApiLoading || loadError) && (
+                <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/90 z-50 p-4 text-center">
+                  {loadError ? (
+                    <>
+                      <div className="text-red-400 font-bold mb-2">
+                        Error Loading Video
+                      </div>
+                      <div className="text-white/60 text-xs mb-4">
+                        {loadError}
+                      </div>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="bg-white/10 hover:bg-white/20 border-white/20"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          window.location.reload();
+                        }}
+                      >
+                        Retry
+                      </Button>
+                    </>
+                  ) : (
+                    <>
+                      <div className="size-8 rounded-full border-2 border-primary/20 border-t-primary animate-spin mb-4" />
+                      <div className="text-white/40 text-sm font-medium animate-pulse">
+                        Connecting to YouTube...
+                      </div>
+                    </>
+                  )}
+                </div>
+              )}
+            </div>
           ) : (
             <video
               ref={videoRef}
@@ -682,9 +757,7 @@ export function VideoPlayer({
   if (!isMounted)
     return <div className="aspect-video bg-muted rounded-xl animate-pulse" />;
 
-  return isFullscreen
-    ? createPortal(playerContent, document.body)
-    : playerContent;
+  return playerContent;
 }
 
 // Improved regex to handle various YouTube URL formats including shorts, youtu.be, etc.
