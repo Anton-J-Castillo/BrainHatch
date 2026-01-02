@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
-import { useState, useRef, useEffect, useCallback } from "react";
+import { useState, useRef, useEffect, useCallback, useId } from "react";
 import {
   Play,
   Pause,
@@ -59,9 +59,8 @@ export function VideoPlayer({
 
   const constructedVideoUrl = useConstructUrl(videoKey || "");
   const thumbnailUrl = useConstructUrl(thumbnailKey || "");
-  const youtubeContainerId = useRef(
-    `youtube-player-${Math.random().toString(36).substr(2, 9)}`
-  );
+  const youtubeId = useId();
+  const youtubeContainerId = `youtube-player-${youtubeId.replace(/:/g, "")}`;
 
   const youtubeContainerRef = useRef<HTMLDivElement>(null);
 
@@ -99,7 +98,7 @@ export function VideoPlayer({
 
       try {
         youtubePlayerRef.current = new (window as any).YT.Player(
-          youtubeContainerId.current, // Use unique ID to prevent conflicts
+          youtubeContainerId, // Use unique ID to prevent conflicts
           {
             videoId: videoId,
             height: "100%",
@@ -453,7 +452,7 @@ export function VideoPlayer({
     >
       {videoSource === "YOUTUBE" ? (
         <div
-          id={youtubeContainerId.current}
+          id={youtubeContainerId}
           ref={youtubeContainerRef}
           className="w-full h-full pointer-events-none"
         />

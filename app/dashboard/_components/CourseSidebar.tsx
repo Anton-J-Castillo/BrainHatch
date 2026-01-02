@@ -14,11 +14,19 @@ import { usePathname } from "next/navigation";
 import { useCourseProgress } from "@/hooks/use-course-progress";
 import { cn } from "@/lib/utils";
 
+import { useState, useEffect } from "react";
+
 interface iAppProps {
   course: CourseSidebarDataType["course"];
 }
 
 export function CourseSidebar({ course }: iAppProps) {
+  const [isMounted, setIsMounted] = useState(false);
+  useEffect(() => {
+    // eslint-disable-next-line
+    setIsMounted(true);
+  }, []);
+
   const pathName = usePathname();
   const currentLessonId = pathName.split("/").pop();
 
@@ -34,6 +42,8 @@ export function CourseSidebar({ course }: iAppProps) {
   );
   const defaultOpenIndex =
     firstIncompleteChapterIndex !== -1 ? firstIncompleteChapterIndex : 0;
+
+  if (!isMounted) return null;
 
   return (
     <div className="flex flex-col h-full">

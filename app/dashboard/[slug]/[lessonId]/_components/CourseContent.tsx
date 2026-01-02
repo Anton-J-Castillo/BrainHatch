@@ -41,6 +41,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { NotesSection } from "./NotesSection";
 import { cn } from "@/lib/utils";
 import { VideoPlayer } from "./VideoPlayer";
+import { VideoDebugger } from "./VideoDebugger";
 import { StudyToolsSidebar } from "./StudyToolsSidebar";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -91,7 +92,7 @@ export function CourseContent({ data, comments }: iAppProps) {
   >((data.lessonProgress[0]?.videoProgress as Record<string, boolean>) || {});
   const lastTimeRef = useRef(0);
 
-  const [currentVideoProgress, setCurrentVideoProgress] = useState(0); // 0-100 for current video
+  // const [currentVideoProgress, setCurrentVideoProgress] = useState(0); // 0-100 for current video
   const [showProgress, setShowProgress] = useState(false); // Collapsed by default
   const [stableVideoProgress, setStableVideoProgress] = useState(0);
   const [prevLessonId, setPrevLessonId] = useState(data.id);
@@ -100,7 +101,7 @@ export function CourseContent({ data, comments }: iAppProps) {
   if (data.id !== prevLessonId) {
     setPrevLessonId(data.id);
     setStableVideoProgress(0);
-    setCurrentVideoProgress(0);
+    // setCurrentVideoProgress(0);
   }
 
   // Calculate reading requirements
@@ -319,8 +320,6 @@ export function CourseContent({ data, comments }: iAppProps) {
 
   useEffect(() => {
     lastTimeRef.current = 0;
-    // eslint-disable-next-line
-    setCurrentVideoProgress(0); // Reset progress when switching videos
   }, [activeVideoIndex]);
 
   const allVideos = useMemo(() => {
@@ -402,34 +401,28 @@ export function CourseContent({ data, comments }: iAppProps) {
 
       // Update current video progress percentage using passed duration
       if (activeVideo && duration && duration > 0) {
-        // Floor to integer to prevent flickering of the progress number
         const progress = Math.floor((time / duration) * 100);
-        setCurrentVideoProgress((prev) => {
-          if (prev === progress) return prev;
+        const currentProgress = Math.min(100, progress);
+        const totalVideos = allVideos.length;
 
-          // Calculate and update stable overall progress immediately
-          const currentProgress = Math.min(100, progress);
-          const totalVideos = allVideos.length;
-          if (totalVideos > 0) {
-            const completedCount = allVideos.filter(
-              (v) => videoWatchedStatus[v.id]
-            ).length;
-            // Only count if current video is not already marked as watched
-            let rawOverall = 0;
-            if (activeVideo && !videoWatchedStatus[activeVideo.id]) {
-              rawOverall = Math.floor(
-                ((completedCount + currentProgress / 100) / totalVideos) * 100
-              );
-            } else {
-              rawOverall = Math.floor((completedCount / totalVideos) * 100);
-            }
-            if (rawOverall > 0) {
-              setStableVideoProgress((p) => Math.max(p, rawOverall));
-            }
+        if (totalVideos > 0) {
+          const completedCount = allVideos.filter(
+            (v) => videoWatchedStatus[v.id]
+          ).length;
+
+          let rawOverall = 0;
+          if (activeVideo && !videoWatchedStatus[activeVideo.id]) {
+            rawOverall = Math.floor(
+              ((completedCount + currentProgress / 100) / totalVideos) * 100
+            );
+          } else {
+            rawOverall = Math.floor((completedCount / totalVideos) * 100);
           }
 
-          return currentProgress;
-        });
+          if (rawOverall > 0) {
+            setStableVideoProgress((p) => Math.max(p, rawOverall));
+          }
+        }
       }
     },
     [activeVideo, allVideos, videoWatchedStatus]
@@ -769,6 +762,7 @@ export function CourseContent({ data, comments }: iAppProps) {
             {data.type === "VIDEO" && allVideos.length > 0 && (
               <div className="lg:hidden shrink-0 border-b bg-background z-20 w-full overflow-hidden">
                 <div className="p-6 bg-muted/20">
+                  <VideoDebugger videoKey={activeVideo.videoKey ?? ""} />
                   <div className="max-w-4xl mx-auto shadow-lg rounded-lg overflow-hidden ring-1 ring-border">
                     <VideoPlayer
                       thumbnailKey={activeVideo.thumbnailKey ?? ""}
