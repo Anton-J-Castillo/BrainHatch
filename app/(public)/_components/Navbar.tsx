@@ -57,6 +57,10 @@ export function Navbar() {
                     ? session?.user.name
                     : session?.user.email.split("@")[0]
                 }
+                borderUrl={
+                  (session.user as { equippedBorderUrl?: string | null })
+                    .equippedBorderUrl
+                }
               />
             ) : (
               <>

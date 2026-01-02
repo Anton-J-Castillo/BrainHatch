@@ -29,6 +29,7 @@ model User {
   equippedBadgeIds  String[]          // Array of up to 5 equipped badge IDs
   equippedBannerId  String?
   equippedBorderId  String?
+  equippedBorderUrl String?
   stripeCustomerId String?           @unique
   lastNameChange   DateTime?
   comments         Comment[]

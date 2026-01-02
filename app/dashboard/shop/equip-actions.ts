@@ -62,10 +62,18 @@ export async function equipItem(
       });
     } else {
       // Handle single banner/border
+      const item = await prisma.shopItem.findUnique({
+        where: { id: itemId },
+        select: { imageUrl: true },
+      });
+
       const updateData =
         itemType === "BANNER"
           ? { equippedBannerId: itemId }
-          : { equippedBorderId: itemId };
+          : {
+              equippedBorderId: itemId,
+              equippedBorderUrl: item?.imageUrl || null,
+            };
 
       // Reset existing items of same type in inventory
       await prisma.userInventory.updateMany({
@@ -139,7 +147,7 @@ export async function unequipItem(
         itemType === "BANNER"
           ? { equippedBannerId: null }
           : itemType === "BORDER"
-          ? { equippedBorderId: null }
+          ? { equippedBorderId: null, equippedBorderUrl: null }
           : {};
 
       await prisma.userInventory.updateMany({

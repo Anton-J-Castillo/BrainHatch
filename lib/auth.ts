@@ -39,6 +39,14 @@ export const auth = betterAuth({
         type: "boolean",
         defaultValue: false,
       },
+      equippedBorderId: {
+        type: "string",
+        required: false,
+      },
+      equippedBorderUrl: {
+        type: "string",
+        required: false,
+      },
     },
   },
   emailAndPassword: {

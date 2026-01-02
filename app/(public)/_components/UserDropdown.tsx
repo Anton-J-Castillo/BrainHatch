@@ -7,7 +7,7 @@ import {
   User,
 } from "lucide-react";
 
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { UserAvatarWithBorder } from "@/components/cosmetics/UserAvatarWithBorder";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -25,22 +25,25 @@ interface iAppProps {
   name: string;
   email: string;
   image: string;
+  borderUrl?: string | null;
 }
 
-export function UserDropdown({ email, name, image }: iAppProps) {
+export function UserDropdown({ email, name, image, borderUrl }: iAppProps) {
   const handleSignOut = useSignOut();
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" className="h-auto p-0 hover:bg-transparent">
-          <Avatar>
-            <AvatarImage src={image} alt="Profile image" />
-            <AvatarFallback>{name[0].toUpperCase()}</AvatarFallback>
-          </Avatar>
+          <UserAvatarWithBorder
+            src={image}
+            alt="Profile image"
+            borderUrl={borderUrl}
+            className="size-10" // Increased slightly to account for border
+          />
           <ChevronDownIcon
             size={16}
-            className="opacity-60"
+            className="opacity-60 ml-1"
             aria-hidden="true"
           />
         </Button>

@@ -9,7 +9,7 @@ import {
   IconSettings,
 } from "@tabler/icons-react";
 
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { UserAvatarWithBorder } from "@/components/cosmetics/UserAvatarWithBorder";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -66,20 +66,18 @@ export function NavUser() {
               size="lg"
               className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
             >
-              <Avatar className="h-8 w-8 rounded-lg">
-                <AvatarImage
-                  src={
-                    session?.user.image ??
-                    `https://avatar.vercel.sh/${session?.user.email}`
-                  }
-                  alt={session?.user.name}
-                />
-                <AvatarFallback className="rounded-lg">
-                  {session?.user.name && session.user.name.length > 0
-                    ? session.user.name.charAt(0).toUpperCase()
-                    : session?.user.email.charAt(0).toUpperCase()}
-                </AvatarFallback>
-              </Avatar>
+              <UserAvatarWithBorder
+                src={
+                  session?.user.image ??
+                  `https://avatar.vercel.sh/${session?.user.email}`
+                }
+                alt={session?.user.name}
+                borderUrl={
+                  (session?.user as { equippedBorderUrl?: string | null })
+                    .equippedBorderUrl
+                }
+                className="h-8 w-8 rounded-lg"
+              />
               <div className="grid flex-1 text-left text-sm leading-tight">
                 <span className="truncate font-medium">
                   {session?.user.name && session.user.name.length > 0
@@ -101,20 +99,18 @@ export function NavUser() {
           >
             <DropdownMenuLabel className="p-0 font-normal">
               <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
-                <Avatar className="h-8 w-8 rounded-lg">
-                  <AvatarImage
-                    src={
-                      session?.user.image ??
-                      `https://avatar.vercel.sh/${session?.user.email}`
-                    }
-                    alt={session?.user.name}
-                  />
-                  <AvatarFallback className="rounded-lg">
-                    {session?.user.name && session.user.name.length > 0
-                      ? session.user.name.charAt(0).toUpperCase()
-                      : session?.user.email.charAt(0).toUpperCase()}
-                  </AvatarFallback>
-                </Avatar>
+                <UserAvatarWithBorder
+                  src={
+                    session?.user.image ??
+                    `https://avatar.vercel.sh/${session?.user.email}`
+                  }
+                  alt={session?.user.name}
+                  borderUrl={
+                    (session?.user as { equippedBorderUrl?: string | null })
+                      .equippedBorderUrl
+                  }
+                  className="h-8 w-8 rounded-lg"
+                />
                 <div className="grid flex-1 text-left text-sm leading-tight">
                   <span className="truncate font-medium">
                     {session?.user.name && session.user.name.length > 0

@@ -370,27 +370,59 @@ export function VideoPlayer({
     }
   };
 
-  const toggleFullscreen = () => {
+  const toggleFullscreen = useCallback(async () => {
     if (!containerRef.current) return;
     const element = containerRef.current as any;
     const doc = document as any;
 
-    if (!doc.fullscreenElement && !doc.webkitFullscreenElement) {
-      if (element.requestFullscreen) {
-        element.requestFullscreen();
-      } else if (element.webkitRequestFullscreen) {
-        element.webkitRequestFullscreen();
+    if (!isFullscreen) {
+      // Entering Fullscreen
+      try {
+        if (element.requestFullscreen) {
+          await element.requestFullscreen();
+        } else if (element.webkitRequestFullscreen) {
+          await element.webkitRequestFullscreen();
+        }
+
+        // Try to lock orientation to landscape
+        try {
+          if (screen.orientation && (screen.orientation as any).lock) {
+            await (screen.orientation as any).lock("landscape");
+          } else if ((window.screen as any).lockOrientation) {
+            (window.screen as any).lockOrientation("landscape");
+          }
+        } catch {
+          console.warn("Orientation lock failed");
+        }
+      } catch {
+        console.warn(
+          "Native fullscreen failed, falling back to CSS fullscreen"
+        );
       }
       setIsFullscreen(true);
     } else {
-      if (doc.exitFullscreen) {
-        doc.exitFullscreen().catch(() => {});
-      } else if (doc.webkitExitFullscreen) {
-        doc.webkitExitFullscreen();
+      // Exiting Fullscreen
+      try {
+        if (doc.exitFullscreen) {
+          await doc.exitFullscreen();
+        } else if (doc.webkitExitFullscreen) {
+          await doc.webkitExitFullscreen();
+        }
+
+        // Unlock orientation
+        try {
+          if (screen.orientation && (screen.orientation as any).unlock) {
+            (screen.orientation as any).unlock();
+          }
+        } catch {
+          // Ignore
+        }
+      } catch {
+        console.warn("Native exit fullscreen failed");
       }
       setIsFullscreen(false);
     }
-  };
+  }, [isFullscreen]);
 
   useEffect(() => {
     const handleFullscreenChange = () => {
@@ -443,7 +475,7 @@ export function VideoPlayer({
       className={cn(
         "aspect-video bg-black rounded-xl relative overflow-hidden shadow-2xl group transition-all duration-500 border border-white/10",
         isFullscreen
-          ? "fixed inset-0 z-9999 rounded-none w-screen h-screen animate-in fade-in zoom-in-95 duration-300"
+          ? "fixed inset-0 z-9999 rounded-none w-screen h-screen aspect-auto animate-in fade-in zoom-in-95 duration-300"
           : "hover:ring-4 ring-primary/20"
       )}
       onMouseMove={handleMouseMove}
