@@ -93,6 +93,15 @@ export function CourseContent({ data, comments }: iAppProps) {
 
   const [currentVideoProgress, setCurrentVideoProgress] = useState(0); // 0-100 for current video
   const [showProgress, setShowProgress] = useState(false); // Collapsed by default
+  const [stableVideoProgress, setStableVideoProgress] = useState(0);
+  const [prevLessonId, setPrevLessonId] = useState(data.id);
+
+  // Reset progress when changing lessons (render-phase reset to avoid cascading renders)
+  if (data.id !== prevLessonId) {
+    setPrevLessonId(data.id);
+    setStableVideoProgress(0);
+    setCurrentVideoProgress(0);
+  }
 
   // Calculate reading requirements
   const characterCount = useMemo(() => {
@@ -337,7 +346,14 @@ export function CourseContent({ data, comments }: iAppProps) {
         (v.videoSource === "UPLOAD" && v.videoKey) ||
         (v.videoSource === "YOUTUBE" && v.videoUrl)
     );
-  }, [data]);
+  }, [
+    data.videoSource,
+    data.videoKey,
+    data.videoUrl,
+    data.thumbnailKey,
+    data.videoTitle,
+    data.additionalVideos,
+  ]);
 
   const activeVideo = allVideos[activeVideoIndex];
 
@@ -376,31 +392,8 @@ export function CourseContent({ data, comments }: iAppProps) {
     videoWatchedStatus,
   ]);
 
-  const videoProgressPercentage = useMemo(() => {
-    if (data.type !== "VIDEO") return 0;
-    const totalVideos = allVideos.length;
-    if (totalVideos === 0) return 0;
-
-    // Calculate progress: completed videos + current video progress
-    const completedCount = allVideos.filter(
-      (v) => videoWatchedStatus[v.id]
-    ).length;
-
-    // If currently watching a video, add its partial progress
-    let currentProgress = 0;
-    if (activeVideo && !videoWatchedStatus[activeVideo.id]) {
-      currentProgress = currentVideoProgress / 100; // Convert to 0-1 range
-    }
-
-    const totalProgress = completedCount + currentProgress;
-    return Math.round((totalProgress / totalVideos) * 100);
-  }, [
-    data.type,
-    allVideos,
-    videoWatchedStatus,
-    activeVideo,
-    currentVideoProgress,
-  ]);
+  // Handle stable progress updates in callbacks instead of mirroring effect
+  // to avoid cascading renders flagged by lint.
 
   const onTimeUpdate = useCallback(
     (time: number, duration?: number) => {
@@ -413,11 +406,33 @@ export function CourseContent({ data, comments }: iAppProps) {
         const progress = Math.floor((time / duration) * 100);
         setCurrentVideoProgress((prev) => {
           if (prev === progress) return prev;
-          return Math.min(100, progress);
+
+          // Calculate and update stable overall progress immediately
+          const currentProgress = Math.min(100, progress);
+          const totalVideos = allVideos.length;
+          if (totalVideos > 0) {
+            const completedCount = allVideos.filter(
+              (v) => videoWatchedStatus[v.id]
+            ).length;
+            // Only count if current video is not already marked as watched
+            let rawOverall = 0;
+            if (activeVideo && !videoWatchedStatus[activeVideo.id]) {
+              rawOverall = Math.floor(
+                ((completedCount + currentProgress / 100) / totalVideos) * 100
+              );
+            } else {
+              rawOverall = Math.floor((completedCount / totalVideos) * 100);
+            }
+            if (rawOverall > 0) {
+              setStableVideoProgress((p) => Math.max(p, rawOverall));
+            }
+          }
+
+          return currentProgress;
         });
       }
     },
-    [activeVideo]
+    [activeVideo, allVideos, videoWatchedStatus]
   );
 
   const handleVideoEnded = useCallback(() => {
@@ -430,11 +445,19 @@ export function CourseContent({ data, comments }: iAppProps) {
 
     setVideoWatchedStatus(updated);
 
+    // Calculate and update stable overall progress immediately
+    const totalVideos = allVideos.length;
+    if (totalVideos > 0) {
+      const completedCount = allVideos.filter((v) => updated[v.id]).length;
+      const rawOverall = Math.floor((completedCount / totalVideos) * 100);
+      setStableVideoProgress((p) => Math.max(p, rawOverall));
+    }
+
     // Auto-save progress after state update (not during)
     saveVideoProgress(data.id, updated).catch(console.error);
 
     toast.success(`Watched ${activeVideo.title}`);
-  }, [activeVideo, data.id, videoWatchedStatus]);
+  }, [activeVideo, allVideos, data.id, videoWatchedStatus]);
 
   const handleToggleBookmark = async () => {
     startTransition(async () => {
@@ -599,90 +622,95 @@ export function CourseContent({ data, comments }: iAppProps) {
                   />
                 </Button>
               )}
-            {showProgress && data.type === "READING" && isOriginal && (
+            {showProgress && isOriginal && (
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-6 text-[10px] sm:text-xs font-bold text-muted-foreground mt-3 sm:mt-0 flex-1 sm:flex-none bg-muted/20 sm:bg-transparent p-2 sm:p-0 rounded-lg border border-border/50 sm:border-none">
-                <div className="flex flex-col gap-1 w-full sm:w-24">
-                  <div className="flex justify-between items-center whitespace-nowrap px-1">
-                    <span className="uppercase tracking-tighter opacity-60">
-                      Time
-                    </span>
-                    <span
-                      className={cn(
-                        "font-mono",
-                        timeSpent >= minTimeRequired && "text-green-500"
+                {data.type === "READING" && (
+                  <>
+                    <div className="flex flex-col gap-1 w-full sm:w-24">
+                      <div className="flex justify-between items-center whitespace-nowrap px-1">
+                        <span className="uppercase tracking-tighter opacity-60">
+                          Time
+                        </span>
+                        <span
+                          className={cn(
+                            "font-mono",
+                            timeSpent >= minTimeRequired && "text-green-500"
+                          )}
+                        >
+                          {Math.min(
+                            100,
+                            Math.floor((timeSpent / minTimeRequired) * 100)
+                          )}
+                          %
+                        </span>
+                      </div>
+                      <Progress
+                        value={Math.min(
+                          100,
+                          Math.floor((timeSpent / minTimeRequired) * 100)
+                        )}
+                        className="h-1 sm:h-1.5"
+                        indicatorClassName={cn(
+                          timeSpent >= minTimeRequired ? "bg-green-500" : ""
+                        )}
+                      />
+                    </div>
+                    <div className="hidden sm:block w-px h-4 bg-border/50" />
+                    <div className="flex flex-col gap-1 w-full sm:w-24">
+                      <div className="flex justify-between items-center whitespace-nowrap px-1">
+                        <span className="uppercase tracking-tighter opacity-60">
+                          Scroll
+                        </span>
+                        <span
+                          className={cn(
+                            "font-mono",
+                            scrollPercentage >= 95 && "text-green-500"
+                          )}
+                        >
+                          {Math.min(
+                            100,
+                            Math.floor((scrollPercentage / 95) * 100)
+                          )}
+                          %
+                        </span>
+                      </div>
+                      <Progress
+                        value={Math.min(
+                          100,
+                          Math.floor((scrollPercentage / 95) * 100)
+                        )}
+                        className="h-1 sm:h-1.5"
+                        indicatorClassName={cn(
+                          scrollPercentage >= 95 ? "bg-green-500" : ""
+                        )}
+                      />
+                    </div>
+                  </>
+                )}
+                {data.type === "VIDEO" && (
+                  <div className="flex flex-col gap-1 w-full sm:w-32">
+                    <div className="flex justify-between items-center whitespace-nowrap px-1">
+                      <span className="uppercase tracking-tighter opacity-60">
+                        Video Progress
+                      </span>
+                      <span
+                        className={cn(
+                          "font-mono",
+                          stableVideoProgress >= 100 && "text-green-500"
+                        )}
+                      >
+                        {stableVideoProgress}%
+                      </span>
+                    </div>
+                    <Progress
+                      value={stableVideoProgress}
+                      className="h-1 sm:h-1.5"
+                      indicatorClassName={cn(
+                        stableVideoProgress >= 100 ? "bg-green-500" : ""
                       )}
-                    >
-                      {Math.min(
-                        100,
-                        Math.floor((timeSpent / minTimeRequired) * 100)
-                      )}
-                      %
-                    </span>
+                    />
                   </div>
-                  <Progress
-                    value={Math.min(
-                      100,
-                      Math.floor((timeSpent / minTimeRequired) * 100)
-                    )}
-                    className="h-1 sm:h-1.5"
-                    indicatorClassName={cn(
-                      timeSpent >= minTimeRequired ? "bg-green-500" : ""
-                    )}
-                  />
-                </div>
-                <div className="hidden sm:block w-px h-4 bg-border/50" />
-                <div className="flex flex-col gap-1 w-full sm:w-24">
-                  <div className="flex justify-between items-center whitespace-nowrap px-1">
-                    <span className="uppercase tracking-tighter opacity-60">
-                      Scroll
-                    </span>
-                    <span
-                      className={cn(
-                        "font-mono",
-                        scrollPercentage >= 95 && "text-green-500"
-                      )}
-                    >
-                      {Math.min(100, Math.floor((scrollPercentage / 95) * 100))}
-                      %
-                    </span>
-                  </div>
-                  <Progress
-                    value={Math.min(
-                      100,
-                      Math.floor((scrollPercentage / 95) * 100)
-                    )}
-                    className="h-1 sm:h-1.5"
-                    indicatorClassName={cn(
-                      scrollPercentage >= 95 ? "bg-green-500" : ""
-                    )}
-                  />
-                </div>
-              </div>
-            )}
-            {showProgress && data.type === "VIDEO" && isOriginal && (
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-4 text-[10px] sm:text-xs font-bold text-muted-foreground mt-3 sm:mt-0 flex-1 sm:flex-none bg-muted/20 sm:bg-transparent p-2 sm:p-0 rounded-lg border border-border/50 sm:border-none">
-                <div className="flex flex-col gap-1 w-full sm:w-32">
-                  <div className="flex justify-between items-center whitespace-nowrap px-1">
-                    <span className="uppercase tracking-tighter opacity-60">
-                      Video Progress
-                    </span>
-                    <span
-                      className={cn(
-                        "font-mono",
-                        videoProgressPercentage >= 100 && "text-green-500"
-                      )}
-                    >
-                      {videoProgressPercentage}%
-                    </span>
-                  </div>
-                  <Progress
-                    value={videoProgressPercentage}
-                    className="h-1 sm:h-1.5"
-                    indicatorClassName={cn(
-                      videoProgressPercentage >= 100 ? "bg-green-500" : ""
-                    )}
-                  />
-                </div>
+                )}
               </div>
             )}
             <Button
