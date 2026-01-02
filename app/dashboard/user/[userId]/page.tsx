@@ -10,6 +10,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { UserBadge, type BadgeConfig } from "@/components/cosmetics/UserBadge";
 import { UserBanner } from "@/components/cosmetics/UserBanner";
 import { cn } from "@/lib/utils";
+import { UsernameDisplay } from "@/components/cosmetics/UsernameDisplay";
 
 export default async function UserProfilePage({
   params,
@@ -26,6 +27,7 @@ export default async function UserProfilePage({
     isOwnProfile,
     equippedBadges,
     equippedBanner,
+    equippedTheme,
   } = await getPublicProfileData(userId);
 
   if (!user) {
@@ -45,8 +47,8 @@ export default async function UserProfilePage({
   const isAdmin = user.role === "admin";
   const isTutor = !!tutor;
   const isCreator = user.canCreateCourses;
-  const themeClass = user.equippedProfileTheme
-    ? `profile-theme-${user.equippedProfileTheme}`
+  const themeClass = equippedTheme?.themeId
+    ? `profile-theme-${equippedTheme.themeId}`
     : "";
 
   return (
@@ -80,9 +82,12 @@ export default async function UserProfilePage({
                           ? "text-white"
                           : "text-foreground"
                       )}
-                      style={{ color: "var(--profile-text)" }}
                     >
-                      {user.name}
+                      <UsernameDisplay
+                        name={user.name || "User"}
+                        effect={user.usernameEffect}
+                        className="text-4xl md:text-6xl font-black tracking-tight drop-shadow-xl"
+                      />
                     </h1>
                     <div className="flex flex-wrap items-center justify-center md:justify-start gap-2 w-full md:w-auto">
                       <ProfileBadges
@@ -138,7 +143,7 @@ export default async function UserProfilePage({
                   {!isOwnProfile && (
                     <ProfileFriendButtons
                       targetUserId={userId}
-                      targetUserName={user.name}
+                      targetUserName={user.name || "User"}
                       friendshipStatus={friendshipStatus}
                     />
                   )}
@@ -161,7 +166,18 @@ export default async function UserProfilePage({
           </div>
 
           {studyGroups.length === 0 ? (
-            <Card className="bg-muted/30 border-dashed">
+            <Card
+              className="bg-muted/30 border-dashed"
+              style={
+                user.equippedProfileTheme
+                  ? ({
+                      backgroundColor: "var(--profile-card)",
+                      borderColor: "var(--profile-border)",
+                      color: "var(--profile-text)",
+                    } as React.CSSProperties)
+                  : undefined
+              }
+            >
               <CardContent className="h-40 flex items-center justify-center text-muted-foreground italic">
                 Not part of any public communities yet.
               </CardContent>
@@ -175,6 +191,15 @@ export default async function UserProfilePage({
                       key={group.id}
                       href={`/dashboard/social/group/${group.id}`}
                       className="flex flex-col items-center gap-3 w-48 p-5 rounded-2xl border bg-card hover:border-primary/50 hover:shadow-lg transition-all group shrink-0"
+                      style={
+                        user.equippedProfileTheme
+                          ? ({
+                              backgroundColor: "var(--profile-card)",
+                              borderColor: "var(--profile-border)",
+                              color: "var(--profile-text)",
+                            } as React.CSSProperties)
+                          : undefined
+                      }
                     >
                       <div className="size-20 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center overflow-hidden transition-transform group-hover:scale-105 shadow-inner">
                         {group.image ? (
@@ -218,7 +243,18 @@ export default async function UserProfilePage({
           </div>
 
           {createdCourses.length === 0 ? (
-            <Card className="bg-muted/30 border-dashed">
+            <Card
+              className="bg-muted/30 border-dashed"
+              style={
+                user.equippedProfileTheme
+                  ? ({
+                      backgroundColor: "var(--profile-card)",
+                      borderColor: "var(--profile-border)",
+                      color: "var(--profile-text)",
+                    } as React.CSSProperties)
+                  : undefined
+              }
+            >
               <CardContent className="h-40 flex items-center justify-center text-muted-foreground italic">
                 No courses published yet.
               </CardContent>

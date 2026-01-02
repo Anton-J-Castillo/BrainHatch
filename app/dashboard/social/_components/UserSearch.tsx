@@ -13,12 +13,14 @@ import { searchUsers, sendFriendRequest } from "../actions";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { toast } from "sonner";
 import Link from "next/link";
+import { UsernameDisplay } from "@/components/cosmetics/UsernameDisplay";
 
 interface SearchUser {
   id: string;
   name: string | null;
   email: string | null;
   image: string | null;
+  usernameEffect?: string | null;
   friendships: unknown[];
   friendshipsOf: unknown[];
   sentFriendRequests: unknown[];
@@ -104,7 +106,12 @@ export function UserSearch() {
                     href={`/dashboard/user/${user.id}`}
                     className="hover:underline"
                   >
-                    <p className="font-medium">{user.name}</p>
+                    <p className="font-medium">
+                      <UsernameDisplay
+                        name={user.name || "User"}
+                        effect={user.usernameEffect}
+                      />
+                    </p>
                   </Link>
                   <p className="text-xs text-muted-foreground truncate">
                     {user.email}

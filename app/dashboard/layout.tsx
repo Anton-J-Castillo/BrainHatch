@@ -20,13 +20,29 @@ export default async function DashboardLayout({
     return redirect("/login");
   }
 
-  const user = await prisma.user.findUnique({
+  const userRaw = await prisma.user.findUnique({
     where: { id: session.user.id },
-    select: { canCreateCourses: true },
+    select: {
+      canCreateCourses: true,
+      equippedProfileTheme: true,
+    },
   });
+
+  // Fetch equipped theme data
+  const equippedThemeItem = userRaw?.equippedProfileTheme
+    ? await prisma.shopItem.findUnique({
+        where: { id: userRaw.equippedProfileTheme },
+        select: { badgeConfig: true },
+      })
+    : null;
+
+  const themeConfig = equippedThemeItem?.badgeConfig as Record<string, unknown>;
+  const themeId = themeConfig?.themeId;
+  const themeClass = themeId ? `profile-theme-${themeId}` : "";
 
   return (
     <SidebarProvider
+      className={themeClass}
       style={
         {
           "--sidebar-width": "calc(var(--spacing) * 72)",
@@ -34,8 +50,11 @@ export default async function DashboardLayout({
         } as React.CSSProperties
       }
     >
-      <AppSidebar variant="inset" canCreateCourses={user?.canCreateCourses} />
-      <SidebarInset>
+      <AppSidebar
+        variant="inset"
+        canCreateCourses={userRaw?.canCreateCourses}
+      />
+      <SidebarInset className="bg-background transition-colors duration-500">
         <SiteHeader />
         <div className="flex flex-1 flex-col">
           <div className="@container/main flex flex-1 flex-col gap-2">

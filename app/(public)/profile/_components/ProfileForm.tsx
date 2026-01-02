@@ -21,7 +21,6 @@ import {
   updateProfileName,
   updateProfileImage,
   updateProfileBio,
-  updateProfileTheme,
   checkNameAvailability,
   getTimeUntilNextNameChange,
 } from "@/app/actions/profile";
@@ -29,7 +28,6 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { IconUpload, IconCheck, IconX } from "@tabler/icons-react";
 import { useDebounce } from "@/hooks/use-debounce";
 import { env } from "@/lib/env";
-import { cn } from "@/lib/utils";
 
 const formSchema = z.object({
   name: z
@@ -37,7 +35,6 @@ const formSchema = z.object({
     .min(2, "Name must be at least 2 characters")
     .max(50, "Name must be less than 50 characters"),
   bio: z.string().max(500, "Bio must be less than 500 characters").optional(),
-  theme: z.string().optional(),
 });
 
 interface ProfileFormProps {
@@ -46,7 +43,6 @@ interface ProfileFormProps {
   currentEmail: string;
   currentImage: string | null;
   currentBio: string | null;
-  currentTheme: string | null;
 }
 
 export function ProfileForm({
@@ -55,7 +51,6 @@ export function ProfileForm({
   currentEmail,
   currentImage,
   currentBio,
-  currentTheme,
 }: ProfileFormProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
@@ -74,7 +69,6 @@ export function ProfileForm({
     defaultValues: {
       name: currentName,
       bio: currentBio || "",
-      theme: currentTheme || "none",
     },
   });
 
@@ -165,18 +159,6 @@ export function ProfileForm({
         const bioResult = await updateProfileBio(userId, values.bio || "");
         if (!bioResult.success) {
           toast.error(bioResult.error || "Failed to update bio");
-          return;
-        }
-      }
-
-      // Update theme if changed
-      if (values.theme !== (currentTheme || "none")) {
-        const themeResult = await updateProfileTheme(
-          userId,
-          values.theme || "none"
-        );
-        if (!themeResult.success) {
-          toast.error(themeResult.error || "Failed to update theme");
           return;
         }
       }
@@ -355,58 +337,6 @@ export function ProfileForm({
             )}
           />
 
-          <FormField
-            control={form.control}
-            name="theme"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Profile Theme</FormLabel>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                  {[
-                    { id: "none", name: "Default", color: "bg-slate-200" },
-                    {
-                      id: "midnight",
-                      name: "Midnight",
-                      color: "bg-indigo-950",
-                    },
-                    { id: "solar", name: "Solar", color: "bg-orange-600" },
-                    {
-                      id: "cyberpunk",
-                      name: "Cyberpunk",
-                      color: "bg-pink-600",
-                    },
-                  ].map((theme) => (
-                    <div
-                      key={theme.id}
-                      onClick={() => field.onChange(theme.id)}
-                      className={cn(
-                        "cursor-pointer rounded-xl border-2 p-3 transition-all hover:scale-105 active:scale-95 flex flex-col items-center gap-2",
-                        field.value === theme.id
-                          ? "border-primary bg-primary/5 shadow-md shadow-primary/10"
-                          : "border-border bg-card hover:border-primary/50"
-                      )}
-                    >
-                      <div
-                        className={cn(
-                          "size-8 rounded-full shadow-inner",
-                          theme.color
-                        )}
-                      />
-                      <span className="text-xs font-semibold">
-                        {theme.name}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-                <FormDescription>
-                  Select a theme that will be applied to your public profile
-                  page.
-                </FormDescription>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-
           <Button
             type="submit"
             disabled={
@@ -415,7 +345,6 @@ export function ProfileForm({
               (watchedValues.name !== currentName &&
                 (!nameAvailability.available || nameAvailability.checking)) ||
               (watchedValues.name === currentName &&
-                watchedValues.theme === (currentTheme || "none") &&
                 !pendingImage &&
                 watchedBio === (currentBio || ""))
             }

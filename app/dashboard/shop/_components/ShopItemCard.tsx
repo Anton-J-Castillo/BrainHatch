@@ -12,6 +12,10 @@ import { IconLoader2, IconCheck } from "@tabler/icons-react";
 import { PurchaseDialog } from "./PurchaseDialog";
 import { cn } from "@/lib/utils";
 import { UserBadge, type BadgeConfig } from "@/components/cosmetics/UserBadge";
+import {
+  UsernameDisplay,
+  type UsernameEffect,
+} from "@/components/cosmetics/UsernameDisplay";
 
 interface ShopItem {
   id: string;
@@ -81,7 +85,6 @@ export function ShopItemCard({
 
   const isBadge = item.type === "BADGE";
   const isNameEffect = item.type === "USERNAME_EFFECT";
-  const config = item.badgeConfig; // No cast needed now
 
   return (
     <>
@@ -131,31 +134,33 @@ export function ShopItemCard({
             </div>
           ) : isNameEffect ? (
             <div className="flex flex-col items-center justify-center p-4 text-center w-full h-full group-hover:scale-110 transition-transform duration-500">
-              <span
-                className={cn(
-                  "text-xl font-bold px-2 py-1",
-                  config?.effectType === "rgb" &&
-                    "bg-linear-to-r from-red-500 via-green-500 to-blue-500 bg-clip-text text-transparent animate-gradient-x",
-                  config?.effectType === "glitch" &&
-                    "animate-pulse text-red-500 font-mono",
-                  config?.effectType === "fire" &&
-                    "text-orange-500 animate-pulse"
-                  // Add other mappings as needed
-                )}
-                style={{
-                  fontFamily: config?.fontFamily || "inherit",
-                  fontSize: config?.fontSize || "1.2rem",
-                  color:
-                    config?.effectType === "rgb"
-                      ? undefined
-                      : config?.color || item.imageUrl,
-                }}
-              >
-                User Name
-              </span>
+              <UsernameDisplay
+                name="User Name"
+                effect={item.badgeConfig as UsernameEffect}
+                className="text-xl font-bold px-2 py-1"
+              />
               <span className="text-[10px] text-muted-foreground uppercase tracking-widest mt-2">
                 {item.name} Style
               </span>
+            </div>
+          ) : item.type === "THEME" ? (
+            <div className="flex items-center justify-center w-full h-full transition-all duration-700 group-hover:scale-110">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="size-16 text-primary"
+              >
+                <circle cx="13.5" cy="6.5" r=".5" fill="currentColor" />
+                <circle cx="17.5" cy="10.5" r=".5" fill="currentColor" />
+                <circle cx="8.5" cy="7.5" r=".5" fill="currentColor" />
+                <circle cx="6.5" cy="12.5" r=".5" fill="currentColor" />
+                <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z" />
+              </svg>
             </div>
           ) : (
             <div className="relative w-full h-full p-8 transition-all duration-700 group-hover:scale-110">

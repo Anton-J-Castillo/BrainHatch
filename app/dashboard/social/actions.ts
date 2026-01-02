@@ -226,7 +226,12 @@ export async function getSocialData() {
         members: {
           include: {
             user: {
-              select: { id: true, name: true, image: true },
+              select: {
+                id: true,
+                name: true,
+                image: true,
+                usernameEffect: true,
+              },
             },
           },
         },
@@ -723,7 +728,12 @@ export const getGroupData = cache(async (groupId: string) => {
         members: {
           include: {
             user: {
-              select: { id: true, name: true, image: true },
+              select: {
+                id: true,
+                name: true,
+                image: true,
+                usernameEffect: true,
+              },
             },
             role: true,
           },

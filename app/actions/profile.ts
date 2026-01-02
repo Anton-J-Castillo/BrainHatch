@@ -365,14 +365,55 @@ export async function getPublicProfileData(userId: string) {
         })
       : null;
 
+    // Fetch equipped username effect
+    let effectIdToFetch = user?.usernameEffect;
+    if (user?.usernameEffect) {
+      try {
+        const parsed = JSON.parse(user.usernameEffect);
+        if (parsed && typeof parsed === "object" && parsed.effectId) {
+          effectIdToFetch = parsed.effectId;
+        }
+      } catch {
+        // Legacy raw ID
+      }
+    }
+
+    const equippedUsernameEffect = effectIdToFetch
+      ? await prisma.shopItem.findUnique({
+          where: { id: effectIdToFetch },
+          select: {
+            id: true,
+            badgeConfig: true,
+          },
+        })
+      : null;
+
+    // Fetch equipped theme
+    const equippedTheme = user?.equippedProfileTheme
+      ? await prisma.shopItem.findUnique({
+          where: { id: user.equippedProfileTheme },
+          select: {
+            id: true,
+            badgeConfig: true,
+          },
+        })
+      : null;
+
     return {
-      user,
+      user: {
+        ...user,
+        usernameEffect: equippedUsernameEffect?.badgeConfig
+          ? JSON.stringify(equippedUsernameEffect.badgeConfig)
+          : null,
+      },
       tutor,
       createdCourses,
       studyGroups,
       equippedBadges,
       equippedBanner,
       equippedBorder,
+      equippedTheme:
+        (equippedTheme?.badgeConfig as Record<string, any>) || null,
       friendshipStatus: {
         isFriend: !!friendship,
         hasSentRequest: sentRequest?.status === "PENDING",

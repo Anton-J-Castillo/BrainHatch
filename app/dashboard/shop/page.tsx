@@ -18,6 +18,8 @@ export default async function ShopPage() {
       brainPoints: true,
       equippedBadgeIds: true,
       equippedBannerId: true,
+      equippedProfileTheme: true,
+      usernameEffect: true,
     },
   });
 
@@ -85,6 +87,8 @@ export default async function ShopPage() {
           brainPoints: user?.brainPoints || 0,
           equippedBadgeIds: user?.equippedBadgeIds || [],
           equippedBannerId: user?.equippedBannerId || null,
+          equippedProfileTheme: user?.equippedProfileTheme || null,
+          usernameEffect: user?.usernameEffect || null,
         }}
         ownedItemIds={ownedItemIds}
       />

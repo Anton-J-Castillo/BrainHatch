@@ -62,21 +62,21 @@ export async function equipItem(
       });
     } else {
       // Handle single banner/theme/effect
-      const item = await prisma.shopItem.findUnique({
-        where: { id: itemId },
-        select: { imageUrl: true, badgeConfig: true },
-      });
-
       let updateData = {};
       if (itemType === "BANNER") {
         updateData = { equippedBannerId: itemId };
       } else if (itemType === "THEME") {
         updateData = { equippedProfileTheme: itemId };
       } else if (itemType === "USERNAME_EFFECT") {
+        const item = await prisma.shopItem.findUnique({
+          where: { id: itemId },
+          select: { badgeConfig: true },
+        });
         updateData = {
-          usernameEffect: item?.badgeConfig
-            ? JSON.stringify(item.badgeConfig)
-            : null,
+          usernameEffect: JSON.stringify({
+            effectId: itemId,
+            config: item?.badgeConfig || {},
+          }),
         };
       }
 
@@ -104,7 +104,8 @@ export async function equipItem(
     revalidatePath("/profile");
     revalidatePath("/dashboard/shop");
     return { success: true };
-  } catch {
+  } catch (error) {
+    console.error("[equipItem] Error:", error);
     return { error: "Failed to equip item" };
   }
 }

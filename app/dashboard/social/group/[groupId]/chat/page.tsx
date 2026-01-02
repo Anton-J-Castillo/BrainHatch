@@ -1,7 +1,7 @@
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { getGroupData, getGroupMessages } from "../../../actions";
+import { getGroupData, getGroupMessages, markAsRead } from "../../../actions";
 import {
   ChatWindow,
   type Conversation,
@@ -29,6 +29,9 @@ export default async function GroupChatPage({
   if (!group || !group.conversation) {
     redirect(`/dashboard/social/group/${groupId}`);
   }
+
+  // Mark as read when page is loaded
+  await markAsRead(group.conversation.id);
 
   const initialConversation = {
     ...group.conversation,

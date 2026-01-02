@@ -32,6 +32,8 @@ interface ShopClientProps {
     brainPoints: number;
     equippedBadgeIds: string[];
     equippedBannerId: string | null;
+    equippedProfileTheme: string | null;
+    usernameEffect: string | null;
   };
   ownedItemIds: Set<string>;
 }
@@ -127,7 +129,28 @@ export function ShopClient({ items, user, ownedItemIds }: ShopClientProps) {
                 const isEquipped =
                   item.type === "BADGE"
                     ? user.equippedBadgeIds.includes(item.id)
-                    : user.equippedBannerId === item.id;
+                    : item.type === "BANNER"
+                    ? user.equippedBannerId === item.id
+                    : item.type === "THEME"
+                    ? user.equippedProfileTheme === item.id
+                    : item.type === "USERNAME_EFFECT"
+                    ? (() => {
+                        if (!user.usernameEffect) return false;
+                        try {
+                          const parsed = JSON.parse(user.usernameEffect);
+                          if (
+                            parsed &&
+                            typeof parsed === "object" &&
+                            parsed.effectId
+                          ) {
+                            return parsed.effectId === item.id;
+                          }
+                          return user.usernameEffect === item.id;
+                        } catch {
+                          return user.usernameEffect === item.id;
+                        }
+                      })()
+                    : false;
 
                 return (
                   <motion.div
@@ -168,7 +191,28 @@ export function ShopClient({ items, user, ownedItemIds }: ShopClientProps) {
                   const isEquipped =
                     item.type === "BADGE"
                       ? user.equippedBadgeIds.includes(item.id)
-                      : user.equippedBannerId === item.id;
+                      : item.type === "BANNER"
+                      ? user.equippedBannerId === item.id
+                      : item.type === "THEME"
+                      ? user.equippedProfileTheme === item.id
+                      : item.type === "USERNAME_EFFECT"
+                      ? (() => {
+                          if (!user.usernameEffect) return false;
+                          try {
+                            const parsed = JSON.parse(user.usernameEffect);
+                            if (
+                              parsed &&
+                              typeof parsed === "object" &&
+                              parsed.effectId
+                            ) {
+                              return parsed.effectId === item.id;
+                            }
+                            return user.usernameEffect === item.id;
+                          } catch {
+                            return user.usernameEffect === item.id;
+                          }
+                        })()
+                      : false;
 
                   return (
                     <motion.div

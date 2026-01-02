@@ -40,6 +40,8 @@ export default async function ProfilePage() {
     select: {
       equippedBadgeIds: true,
       equippedBannerId: true,
+      equippedProfileTheme: true,
+      usernameEffect: true,
     },
   });
 
@@ -67,6 +69,42 @@ export default async function ProfilePage() {
     ? await prisma.shopItem.findUnique({ where: { id: user.equippedBannerId } })
     : null;
   const equippedBanner = equippedBannerRaw;
+
+  // Fetch equipped theme
+  const equippedThemeRaw = user?.equippedProfileTheme
+    ? await prisma.shopItem.findUnique({
+        where: { id: user.equippedProfileTheme },
+      })
+    : null;
+  const equippedTheme = equippedThemeRaw
+    ? {
+        ...equippedThemeRaw,
+        badgeConfig: equippedThemeRaw.badgeConfig as unknown as BadgeConfig,
+      }
+    : null;
+
+  // Fetch equipped username effect
+  let effectIdToFetch = user?.usernameEffect;
+  if (user?.usernameEffect) {
+    try {
+      const parsed = JSON.parse(user.usernameEffect);
+      if (parsed && typeof parsed === "object" && parsed.effectId) {
+        effectIdToFetch = parsed.effectId;
+      }
+    } catch {
+      // If parsing fails, it's a legacy raw ID string
+      effectIdToFetch = user.usernameEffect;
+    }
+  }
+
+  const usernameEffectRaw = effectIdToFetch
+    ? await prisma.shopItem.findUnique({
+        where: { id: effectIdToFetch },
+      })
+    : null;
+  const usernameEffectConfig = usernameEffectRaw
+    ? (usernameEffectRaw.badgeConfig as unknown as BadgeConfig)
+    : null;
 
   // Fetch user inventory
   const inventoryRaw = await prisma.userInventory.findMany({
@@ -124,7 +162,6 @@ export default async function ProfilePage() {
               currentEmail={userProfile.email}
               currentImage={userProfile.image}
               currentBio={userProfile.bio}
-              currentTheme={userProfile.equippedProfileTheme}
             />
           </TabsContent>
 
@@ -132,6 +169,9 @@ export default async function ProfilePage() {
             <CosmeticsTab
               equippedBadges={equippedBadges}
               equippedBanner={equippedBanner}
+              equippedTheme={equippedTheme}
+              usernameEffectConfig={usernameEffectConfig}
+              rawUsernameEffect={user?.usernameEffect}
               inventory={inventory}
             />
           </TabsContent>

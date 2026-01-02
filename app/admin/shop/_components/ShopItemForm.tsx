@@ -204,11 +204,32 @@ export function ShopItemForm({ initialData, onSuccess }: ShopItemFormProps) {
     }
   };
 
+  const isBadgeType = itemType === "BADGE";
+  const isReadyToSubmit =
+    isBadgeType || itemType === "USERNAME_EFFECT" || itemType === "THEME"
+      ? true // Validated in handleSubmit
+      : uploadedImageUrl;
+
   const handleSubmit = async (formData: FormData) => {
     // For badges, use the color picker value
-    const finalImageUrl = itemType === "BADGE" ? badgeColor : uploadedImageUrl;
+    // For Name Effects/Themes, we might not have an image, so we use a placeholder or color if available
+    let finalImageUrl = uploadedImageUrl;
 
-    if (!finalImageUrl) {
+    if (itemType === "BADGE") {
+      finalImageUrl = badgeColor;
+    } else if (itemType === "USERNAME_EFFECT") {
+      // Allow empty image for effects (will use color/CSS)
+      finalImageUrl = finalImageUrl || badgeColor || "#3b82f6";
+    } else if (itemType === "THEME") {
+      // Allow empty image for themes (will use ID)
+      finalImageUrl = finalImageUrl || "/placeholder-theme.png";
+    }
+
+    if (
+      !finalImageUrl &&
+      itemType !== "USERNAME_EFFECT" &&
+      itemType !== "THEME"
+    ) {
       toast.error(
         itemType === "BADGE"
           ? "Please select a color"
@@ -315,12 +336,6 @@ export function ShopItemForm({ initialData, onSuccess }: ShopItemFormProps) {
       }
     }
   };
-
-  const isBadgeType = itemType === "BADGE";
-  const isReadyToSubmit =
-    isBadgeType || itemType === "USERNAME_EFFECT"
-      ? badgeColor || uploadedImageUrl
-      : uploadedImageUrl;
 
   // Wrap in Card only if not initialData (implies full page form), otherwise simple div for modal?
   // Actually, keeping Card style is fine for consistency.

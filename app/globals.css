@@ -339,8 +339,9 @@
     animation: effect-rgb 5s linear infinite;
   }
 
-  /* Profile Themes */
+  /* Profile Themes - Global Variable Overrides */
   .profile-theme-midnight {
+    /* Base Color Tokens */
     --profile-bg: #030014;
     --profile-card: #0a0421;
     --profile-accent: #7c3aed;
@@ -350,9 +351,42 @@
     --profile-text-muted: #a78bfa;
     --profile-border: #2e1065;
     --profile-glow: rgba(124, 58, 237, 0.5);
+
+    /* --- GLOBAL COMPONENT MAPPING --- */
+    color-scheme: dark;
+    background-color: var(--profile-bg);
+    color: var(--profile-text);
+
+    --background: var(--profile-bg);
+    --foreground: var(--profile-text);
+    --card: var(--profile-card);
+    --card-foreground: var(--profile-text);
+    --popover: var(--profile-card);
+    --popover-foreground: var(--profile-text);
+    --primary: var(--profile-primary);
+    --primary-foreground: #ffffff;
+    --secondary: var(--profile-secondary);
+    --secondary-foreground: #ffffff;
+    --muted: #1e1b4b;
+    --muted-foreground: var(--profile-text-muted);
+    --accent: var(--profile-accent);
+    --accent-foreground: #ffffff;
+    --border: var(--profile-border);
+    --input: var(--profile-border);
+    --ring: var(--profile-primary);
+
+    --sidebar: var(--profile-bg);
+    --sidebar-foreground: var(--profile-text-muted);
+    --sidebar-primary: var(--profile-primary);
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: var(--profile-accent);
+    --sidebar-accent-foreground: #ffffff;
+    --sidebar-border: var(--profile-border);
+    --sidebar-ring: var(--profile-primary);
   }
 
   .profile-theme-solar {
+    /* Base Color Tokens */
     --profile-bg: #450a0a;
     --profile-card: #7f1d1d;
     --profile-accent: #f97316;
@@ -362,11 +396,44 @@
     --profile-text-muted: #fef3c7;
     --profile-border: #991b1b;
     --profile-glow: rgba(249, 115, 22, 0.5);
+
+    /* --- GLOBAL COMPONENT MAPPING --- */
+    color-scheme: dark;
+    background-color: var(--profile-bg);
+    color: var(--profile-text);
+
+    --background: var(--profile-bg);
+    --foreground: var(--profile-text);
+    --card: var(--profile-card);
+    --card-foreground: var(--profile-text);
+    --popover: var(--profile-card);
+    --popover-foreground: var(--profile-text);
+    --primary: var(--profile-primary);
+    --primary-foreground: #450a0a;
+    --secondary: var(--profile-secondary);
+    --secondary-foreground: #450a0a;
+    --muted: #7f1d1d;
+    --muted-foreground: var(--profile-text-muted);
+    --accent: var(--profile-accent);
+    --accent-foreground: #ffffff;
+    --border: var(--profile-border);
+    --input: var(--profile-border);
+    --ring: var(--profile-primary);
+
+    --sidebar: var(--profile-bg);
+    --sidebar-foreground: var(--profile-text-muted);
+    --sidebar-primary: var(--profile-primary);
+    --sidebar-primary-foreground: #450a0a;
+    --sidebar-accent: var(--profile-accent);
+    --sidebar-accent-foreground: #ffffff;
+    --sidebar-border: var(--profile-border);
+    --sidebar-ring: var(--profile-primary);
   }
 
   .profile-theme-cyberpunk {
+    /* Base Color Tokens */
     --profile-bg: #000000;
-    --profile-card: #0c0a09;
+    --profile-card: #1c1917;
     --profile-accent: #06b6d4;
     --profile-primary: #ec4899;
     --profile-secondary: #8b5cf6;
@@ -374,6 +441,243 @@
     --profile-text-muted: #d6d3d1;
     --profile-border: #292524;
     --profile-glow: rgba(236, 72, 153, 0.5);
+
+    /* --- GLOBAL COMPONENT MAPPING --- */
+    color-scheme: dark;
+    background-color: var(--profile-bg);
+    color: var(--profile-text);
+
+    --background: var(--profile-bg);
+    --foreground: var(--profile-text);
+    --card: var(--profile-card);
+    --card-foreground: var(--profile-text);
+    --popover: var(--profile-card);
+    --popover-foreground: var(--profile-text);
+    --primary: var(--profile-primary);
+    --primary-foreground: #ffffff;
+    --secondary: var(--profile-secondary);
+    --secondary-foreground: #ffffff;
+    --muted: #1c1917;
+    --muted-foreground: var(--profile-text-muted);
+    --accent: var(--profile-accent);
+    --accent-foreground: #ffffff;
+    --border: var(--profile-border);
+    --input: var(--profile-border);
+    --ring: var(--profile-primary);
+
+    --sidebar: var(--profile-bg);
+    --sidebar-foreground: var(--profile-text-muted);
+    --sidebar-primary: var(--profile-primary);
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: var(--profile-accent);
+    --sidebar-accent-foreground: #ffffff;
+    --sidebar-border: var(--profile-border);
+    --sidebar-ring: var(--profile-primary);
+  }
+
+  .profile-theme-sunset {
+    /* Base Color Tokens */
+    --profile-bg: #1e0a1c;
+    --profile-card: #fb923c; /* VIBRANT ORANGE CARDS */
+    --profile-accent: #f43f5e;
+    --profile-primary: #fb923c;
+    --profile-secondary: #fcd34d;
+    --profile-text: #fff1f2;
+    --profile-text-muted: #fecdd3;
+    --profile-border: #881337;
+    --profile-glow: rgba(244, 63, 94, 0.5);
+
+    /* --- GLOBAL COMPONENT MAPPING --- */
+    color-scheme: dark;
+    background-color: var(--profile-bg);
+    color: var(--profile-text);
+
+    --background: var(--profile-bg);
+    --foreground: var(--profile-text);
+
+    /* Sidebar inherits dark backgrounds */
+    --sidebar: var(--profile-bg);
+    --sidebar-foreground: var(--profile-text-muted);
+    --sidebar-primary: var(--profile-accent);
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: var(--profile-accent);
+    --sidebar-accent-foreground: #ffffff;
+    --sidebar-border: var(--profile-border);
+    --sidebar-ring: var(--profile-accent);
+
+    /* --- ORANGE CARD OVERRIDES --- */
+    --card: var(--profile-card);
+    --card-foreground: #1e0a1c;
+    --popover: var(--profile-card);
+    --popover-foreground: #1e0a1c;
+
+    /* INTERACTION */
+    --primary: var(--profile-accent);
+    --primary-foreground: #ffffff;
+    --secondary: var(--profile-secondary);
+    --secondary-foreground: #1e0a1c;
+    --muted: #3a152d;
+    --muted-foreground: var(--profile-text-muted);
+    --accent: var(--profile-accent);
+    --accent-foreground: #ffffff;
+    --border: var(--profile-border);
+    --input: var(--profile-border);
+    --ring: var(--profile-accent);
+  }
+
+  /* Scoped card fixes for Sunset Glow high contrast */
+  .profile-theme-sunset [data-slot="card"],
+  .profile-theme-sunset [data-slot="popover"] {
+    --muted-foreground: #3a152d !important; /* Force readable muted text on orange */
+    --foreground: #1e0a1c !important; /* Force dark text on orange */
+    --border: rgba(0, 0, 0, 0.1);
+  }
+
+  .profile-theme-dark-neon {
+    /* Base Color Tokens */
+    --profile-bg: #080808;
+    --profile-card: #121212;
+    --profile-accent: #22c55e;
+    --profile-primary: #a855f7;
+    --profile-secondary: #06b6d4;
+    --profile-text: #f0fdf4;
+    --profile-text-muted: #bbf7d0;
+    --profile-border: #14532d;
+    --profile-glow: rgba(34, 197, 94, 0.5);
+
+    /* --- GLOBAL COMPONENT MAPPING --- */
+    color-scheme: dark;
+    background-color: var(--profile-bg);
+    color: var(--profile-text);
+
+    --background: var(--profile-bg);
+    --foreground: var(--profile-text);
+    --card: var(--profile-card);
+    --card-foreground: var(--profile-text);
+    --popover: var(--profile-card);
+    --popover-foreground: var(--profile-text);
+    --primary: var(--profile-accent);
+    --primary-foreground: #ffffff;
+    --secondary: var(--profile-secondary);
+    --secondary-foreground: #ffffff;
+    --muted: #1a1a1a;
+    --muted-foreground: var(--profile-text-muted);
+    --accent: var(--profile-accent);
+    --accent-foreground: #ffffff;
+    --border: var(--profile-border);
+    --input: var(--profile-border);
+    --ring: var(--profile-accent);
+
+    --sidebar: var(--profile-bg);
+    --sidebar-foreground: var(--profile-text-muted);
+    --sidebar-primary: var(--profile-accent);
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: var(--profile-accent);
+    --sidebar-accent-foreground: #ffffff;
+    --sidebar-border: var(--profile-border);
+    --sidebar-ring: var(--profile-accent);
+  }
+
+  .profile-theme-ocean {
+    /* Base Color Tokens */
+    --profile-bg: #0c4a6e;
+    --profile-card: #0ea5e9; /* LIGHTER BLUE FOR CARDS */
+    --profile-accent: #38bdf8;
+    --profile-primary: #0ea5e9;
+    --profile-secondary: #7dd3fc;
+    --profile-text: #f0f9ff;
+    --profile-text-muted: #bae6fd;
+    --profile-border: #0c4a6e;
+    --profile-glow: rgba(14, 165, 233, 0.5);
+
+    /* --- GLOBAL COMPONENT MAPPING --- */
+    color-scheme: dark;
+    background-color: var(--profile-bg);
+    color: var(--profile-text);
+
+    --background: var(--profile-bg);
+    --foreground: var(--profile-text);
+    --card: var(--profile-card);
+    --card-foreground: #f0f9ff;
+    --popover: var(--profile-card);
+    --popover-foreground: #f0f9ff;
+    --primary: var(--profile-accent);
+    --primary-foreground: #0c4a6e;
+    --secondary: var(--profile-secondary);
+    --secondary-foreground: #0c4a6e;
+    --muted: #075985;
+    --muted-foreground: var(--profile-text-muted);
+    --accent: var(--profile-accent);
+    --accent-foreground: #0c4a6e;
+    --border: var(--profile-border);
+    --input: var(--profile-border);
+    --ring: var(--profile-accent);
+
+    --sidebar: var(--profile-bg);
+    --sidebar-foreground: var(--profile-text-muted);
+    --sidebar-primary: var(--profile-accent);
+    --sidebar-primary-foreground: #0c4a6e;
+    --sidebar-accent: var(--profile-accent);
+    --sidebar-accent-foreground: #0c4a6e;
+    --sidebar-border: var(--profile-border);
+    --sidebar-ring: var(--profile-accent);
+  }
+
+  /* Scoped card fixes for Ocean visibility */
+  .profile-theme-ocean [data-slot="card"],
+  .profile-theme-ocean [data-slot="popover"] {
+    --muted-foreground: #082f49 !important; /* Force darker muted text on light blue */
+  }
+
+  .profile-theme-forest {
+    /* Base Color Tokens */
+    --profile-bg: #064e3b;
+    --profile-card: #059669; /* LUSH GREEN FOR CARDS */
+    --profile-accent: #10b981;
+    --profile-primary: #34d399;
+    --profile-secondary: #6ee7b7;
+    --profile-text: #ecfdf5;
+    --profile-text-muted: #d1fae5;
+    --profile-border: #064e3b;
+    --profile-glow: rgba(16, 185, 129, 0.5);
+
+    /* --- GLOBAL COMPONENT MAPPING --- */
+    color-scheme: dark;
+    background-color: var(--profile-bg);
+    color: var(--profile-text);
+
+    --background: var(--profile-bg);
+    --foreground: var(--profile-text);
+    --card: var(--profile-card);
+    --card-foreground: #ecfdf5;
+    --popover: var(--profile-card);
+    --popover-foreground: #ecfdf5;
+    --primary: var(--profile-accent);
+    --primary-foreground: #064e3b;
+    --secondary: var(--profile-secondary);
+    --secondary-foreground: #064e3b;
+    --muted: #065f46;
+    --muted-foreground: var(--profile-text-muted);
+    --accent: var(--profile-accent);
+    --accent-foreground: #064e3b;
+    --border: var(--profile-border);
+    --input: var(--profile-border);
+    --ring: var(--profile-accent);
+
+    --sidebar: var(--profile-bg);
+    --sidebar-foreground: var(--profile-text-muted);
+    --sidebar-primary: var(--profile-accent);
+    --sidebar-primary-foreground: #064e3b;
+    --sidebar-accent: var(--profile-accent);
+    --sidebar-accent-foreground: #064e3b;
+    --sidebar-border: var(--profile-border);
+    --sidebar-ring: var(--profile-accent);
+  }
+
+  /* Scoped card fixes for Forest visibility */
+  .profile-theme-forest [data-slot="card"],
+  .profile-theme-forest [data-slot="popover"] {
+    --muted-foreground: #022c22 !important; /* Force darker muted text on lush green */
   }
 }
 

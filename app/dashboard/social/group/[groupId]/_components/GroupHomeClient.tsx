@@ -27,6 +27,7 @@ import {
   set,
 } from "date-fns";
 import Link from "next/link";
+import { UsernameDisplay } from "@/components/cosmetics/UsernameDisplay";
 
 interface Member {
   userId: string;
@@ -35,6 +36,7 @@ interface Member {
     id: string;
     name: string | null;
     image: string | null;
+    usernameEffect?: string | null;
   };
   role: {
     id: string;
@@ -487,7 +489,10 @@ export default function GroupHomeClient({ group }: GroupHomeClientProps) {
                         className="hover:underline"
                       >
                         <p className="text-sm font-medium truncate">
-                          {member.user.name}
+                          <UsernameDisplay
+                            name={member.user.name || "User"}
+                            effect={member.user.usernameEffect}
+                          />
                         </p>
                       </Link>
                       {member.userId === group.creatorId && (
