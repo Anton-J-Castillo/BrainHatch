@@ -34,9 +34,10 @@ import {
 } from "../actions";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import { UserAvatarWithBorder } from "@/components/cosmetics/UserAvatarWithBorder";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { UserBadge, type BadgeConfig } from "@/components/cosmetics/UserBadge";
 import { UserBanner } from "@/components/cosmetics/UserBanner";
+import { UsernameDisplay } from "@/components/cosmetics/UsernameDisplay";
 
 interface Comment {
   id: string;
@@ -47,7 +48,6 @@ interface Comment {
     id: string;
     name: string | null;
     image: string | null;
-    email: string | null;
     role?: string | null;
     equippedBadges?: Array<{
       imageUrl: string;
@@ -57,6 +57,7 @@ interface Comment {
     }>;
     equippedBorder?: string | null;
     equippedBannerUrl?: string | null;
+    usernameEffect: string | null;
   };
   replies?: Comment[];
   _count: {
@@ -229,20 +230,22 @@ function CommentItem({
         "space-y-3 transition-colors duration-200 p-4 rounded-xl",
         isReply
           ? "ml-12 border-l-2 border-muted/30"
-          : "border border-border/50", // Removed bg-card/50 as UserBanner handles background
+          : "border border-border/50",
         comment.isPinned && "bg-primary/5 border-primary/20"
       )}
       opacity={0.3}
     >
       <div className="flex gap-3 relative z-10">
         <Link href={`/dashboard/user/${comment.user.id}`}>
-          <UserAvatarWithBorder
-            src={comment.user.image || undefined}
-            alt={comment.user.name || "User"}
-            borderUrl={comment.user.equippedBorder || null}
-            className="size-8 hover:opacity-80 transition-opacity"
-            fallback={comment.user.name?.[0]?.toUpperCase() || "U"}
-          />
+          <Avatar className="size-8 hover:opacity-80 transition-opacity">
+            <AvatarImage
+              src={comment.user.image || undefined}
+              alt={comment.user.name || "User"}
+            />
+            <AvatarFallback>
+              {comment.user.name?.[0]?.toUpperCase() || "U"}
+            </AvatarFallback>
+          </Avatar>
         </Link>
 
         <div className="flex-1 space-y-4">
@@ -257,7 +260,10 @@ function CommentItem({
                     : "hover:text-primary"
                 )}
               >
-                {comment.user.name}
+                <UsernameDisplay
+                  name={comment.user.name || "User"}
+                  effect={comment.user.usernameEffect}
+                />
               </Link>
               <div className="flex flex-wrap items-center gap-1.5">
                 {comment.user.equippedBadges &&

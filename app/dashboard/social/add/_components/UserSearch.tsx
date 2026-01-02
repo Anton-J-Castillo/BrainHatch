@@ -10,7 +10,7 @@ import {
   IconCheck,
 } from "@tabler/icons-react";
 import { searchUsers, sendFriendRequest } from "../../actions";
-import { UserAvatarWithBorder } from "@/components/cosmetics/UserAvatarWithBorder";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { toast } from "sonner";
 
 interface SearchUser {
@@ -91,13 +91,10 @@ export function UserSearch() {
               className="flex items-center justify-between p-4 rounded-lg bg-muted/30 border border-transparent hover:border-primary/20 transition-all"
             >
               <div className="flex items-center gap-4">
-                <UserAvatarWithBorder
-                  src={user.image || ""}
-                  alt={user.name || "User"}
-                  borderUrl={user.equippedBorderUrl}
-                  className="size-10"
-                  fallback={user.name?.charAt(0)}
-                />
+                <Avatar className="size-10">
+                  <AvatarImage src={user.image || ""} />
+                  <AvatarFallback>{user.name?.charAt(0)}</AvatarFallback>
+                </Avatar>
                 <div>
                   <p className="font-medium">{user.name}</p>
                   <p className="text-xs text-muted-foreground truncate">

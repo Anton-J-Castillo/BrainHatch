@@ -21,13 +21,15 @@ import {
   updateProfileName,
   updateProfileImage,
   updateProfileBio,
+  updateProfileTheme,
   checkNameAvailability,
   getTimeUntilNextNameChange,
 } from "@/app/actions/profile";
-import { UserAvatarWithBorder } from "@/components/cosmetics/UserAvatarWithBorder";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { IconUpload, IconCheck, IconX } from "@tabler/icons-react";
 import { useDebounce } from "@/hooks/use-debounce";
 import { env } from "@/lib/env";
+import { cn } from "@/lib/utils";
 
 const formSchema = z.object({
   name: z
@@ -35,6 +37,7 @@ const formSchema = z.object({
     .min(2, "Name must be at least 2 characters")
     .max(50, "Name must be less than 50 characters"),
   bio: z.string().max(500, "Bio must be less than 500 characters").optional(),
+  theme: z.string().optional(),
 });
 
 interface ProfileFormProps {
@@ -43,7 +46,7 @@ interface ProfileFormProps {
   currentEmail: string;
   currentImage: string | null;
   currentBio: string | null;
-  equippedBorderUrl?: string | null;
+  currentTheme: string | null;
 }
 
 export function ProfileForm({
@@ -52,7 +55,7 @@ export function ProfileForm({
   currentEmail,
   currentImage,
   currentBio,
-  equippedBorderUrl,
+  currentTheme,
 }: ProfileFormProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
@@ -71,6 +74,7 @@ export function ProfileForm({
     defaultValues: {
       name: currentName,
       bio: currentBio || "",
+      theme: currentTheme || "none",
     },
   });
 
@@ -165,6 +169,18 @@ export function ProfileForm({
         }
       }
 
+      // Update theme if changed
+      if (values.theme !== (currentTheme || "none")) {
+        const themeResult = await updateProfileTheme(
+          userId,
+          values.theme || "none"
+        );
+        if (!themeResult.success) {
+          toast.error(themeResult.error || "Failed to update theme");
+          return;
+        }
+      }
+
       toast.success("Profile updated successfully!");
       // Refresh the page to update all instances
       window.location.reload();
@@ -239,17 +255,17 @@ export function ProfileForm({
     <div className="space-y-8">
       {/* Profile Image Section */}
       <div className="flex flex-col items-center gap-4">
-        <UserAvatarWithBorder
-          src={
-            pendingImage ||
-            previewImage ||
-            `https://avatar.vercel.sh/${currentEmail}`
-          }
-          alt={currentName}
-          borderUrl={equippedBorderUrl}
-          className="h-32 w-32"
-          fallback={currentName.charAt(0).toUpperCase()}
-        />
+        <Avatar className="h-32 w-32">
+          <AvatarImage
+            src={
+              pendingImage ||
+              previewImage ||
+              `https://avatar.vercel.sh/${currentEmail}`
+            }
+            alt={currentName}
+          />
+          <AvatarFallback>{currentName.charAt(0).toUpperCase()}</AvatarFallback>
+        </Avatar>
         <div className="flex flex-col items-center gap-2">
           <label htmlFor="image-upload">
             <Button
@@ -276,7 +292,7 @@ export function ProfileForm({
         </div>
       </div>
 
-      {/* Name Change Form */}
+      {/* Profile Edit Form */}
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
           <FormField
@@ -339,14 +355,67 @@ export function ProfileForm({
             )}
           />
 
+          <FormField
+            control={form.control}
+            name="theme"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Profile Theme</FormLabel>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                  {[
+                    { id: "none", name: "Default", color: "bg-slate-200" },
+                    {
+                      id: "midnight",
+                      name: "Midnight",
+                      color: "bg-indigo-950",
+                    },
+                    { id: "solar", name: "Solar", color: "bg-orange-600" },
+                    {
+                      id: "cyberpunk",
+                      name: "Cyberpunk",
+                      color: "bg-pink-600",
+                    },
+                  ].map((theme) => (
+                    <div
+                      key={theme.id}
+                      onClick={() => field.onChange(theme.id)}
+                      className={cn(
+                        "cursor-pointer rounded-xl border-2 p-3 transition-all hover:scale-105 active:scale-95 flex flex-col items-center gap-2",
+                        field.value === theme.id
+                          ? "border-primary bg-primary/5 shadow-md shadow-primary/10"
+                          : "border-border bg-card hover:border-primary/50"
+                      )}
+                    >
+                      <div
+                        className={cn(
+                          "size-8 rounded-full shadow-inner",
+                          theme.color
+                        )}
+                      />
+                      <span className="text-xs font-semibold">
+                        {theme.name}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+                <FormDescription>
+                  Select a theme that will be applied to your public profile
+                  page.
+                </FormDescription>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
           <Button
             type="submit"
             disabled={
               isSubmitting ||
-              (!canChangeName && watchedName !== currentName) ||
-              (watchedName !== currentName &&
+              (!canChangeName && watchedValues.name !== currentName) ||
+              (watchedValues.name !== currentName &&
                 (!nameAvailability.available || nameAvailability.checking)) ||
-              (watchedName === currentName &&
+              (watchedValues.name === currentName &&
+                watchedValues.theme === (currentTheme || "none") &&
                 !pendingImage &&
                 watchedBio === (currentBio || ""))
             }

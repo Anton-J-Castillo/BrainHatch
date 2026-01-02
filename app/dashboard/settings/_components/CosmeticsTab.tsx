@@ -31,7 +31,7 @@ export interface InventoryItem {
   item: {
     id: string;
     name: string;
-    type: "BADGE" | "BANNER" | "BORDER";
+    type: "BADGE" | "BANNER" | "THEME" | "USERNAME_EFFECT";
     imageUrl: string;
     badgeText?: string | null;
     badgeIcon?: string | null;
@@ -49,14 +49,12 @@ interface CosmeticsTabProps {
     badgeConfig?: BadgeConfig;
   }>;
   equippedBanner?: { id: string; name: string; imageUrl: string } | null;
-  equippedBorder?: { id: string; name: string; imageUrl: string } | null;
   inventory: InventoryItem[];
 }
 
 export function CosmeticsTab({
   equippedBadges,
   equippedBanner,
-  equippedBorder,
   inventory,
 }: CosmeticsTabProps) {
   const [loadingItemId, setLoadingItemId] = useState<string | null>(null);
@@ -65,7 +63,7 @@ export function CosmeticsTab({
 
   const handleEquip = async (
     itemId: string,
-    itemType: "BADGE" | "BANNER" | "BORDER"
+    itemType: "BADGE" | "BANNER" | "THEME" | "USERNAME_EFFECT"
   ) => {
     setLoadingItemId(itemId);
     try {
@@ -83,7 +81,7 @@ export function CosmeticsTab({
   };
 
   const handleUnequip = async (
-    itemType: "BADGE" | "BANNER" | "BORDER",
+    itemType: "BADGE" | "BANNER" | "THEME" | "USERNAME_EFFECT",
     itemId?: string
   ) => {
     setLoadingItemId(itemId ? `unequip-${itemId}` : `unequip-${itemType}`);
@@ -230,7 +228,7 @@ export function CosmeticsTab({
             </CardContent>
           </Card>
 
-          {/* Banner and Border */}
+          {/* Banner */}
           <div className="lg:col-span-4 space-y-4">
             <Card className="bg-card/30 backdrop-blur-md border-primary/10 overflow-hidden">
               <CardHeader className="p-4 pb-0">
@@ -262,44 +260,6 @@ export function CosmeticsTab({
                       disabled={loadingItemId === "unequip-BANNER"}
                     >
                       {loadingItemId === "unequip-BANNER"
-                        ? "Removing..."
-                        : "Remove"}
-                    </button>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card className="bg-card/30 backdrop-blur-md border-primary/10 overflow-hidden">
-              <CardHeader className="p-4 pb-0">
-                <CardTitle className="text-xs font-black uppercase tracking-widest text-muted-foreground">
-                  Avatar Border
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="p-4 flex items-center gap-4">
-                <div className="size-16 relative bg-muted rounded-xl border border-primary/5 flex items-center justify-center overflow-hidden shrink-0">
-                  {equippedBorder ? (
-                    <Image
-                      src={equippedBorder.imageUrl}
-                      alt="Border"
-                      fill
-                      className="object-contain p-2"
-                    />
-                  ) : (
-                    <div className="size-full bg-muted/50" />
-                  )}
-                </div>
-                <div className="flex-1 truncate">
-                  <p className="font-bold text-sm truncate">
-                    {equippedBorder?.name || "No Border"}
-                  </p>
-                  {equippedBorder && (
-                    <button
-                      onClick={() => handleUnequip("BORDER")}
-                      className="text-[10px] font-black uppercase text-destructive hover:underline mt-1"
-                      disabled={loadingItemId === "unequip-BORDER"}
-                    >
-                      {loadingItemId === "unequip-BORDER"
                         ? "Removing..."
                         : "Remove"}
                     </button>
@@ -340,9 +300,7 @@ export function CosmeticsTab({
                 (invItem.item.type === "BADGE" &&
                   equippedBadges.some((b) => b.id === invItem.item.id)) ||
                 (invItem.item.type === "BANNER" &&
-                  equippedBanner?.id === invItem.item.id) ||
-                (invItem.item.type === "BORDER" &&
-                  equippedBorder?.id === invItem.item.id);
+                  equippedBanner?.id === invItem.item.id);
 
               return (
                 <Card
@@ -362,6 +320,42 @@ export function CosmeticsTab({
                             badgeConfig={invItem.item.badgeConfig}
                             badgeIcon={invItem.item.badgeIcon}
                           />
+                        </div>
+                      ) : invItem.item.type === "USERNAME_EFFECT" ? (
+                        <div className="flex flex-col items-center justify-center p-4 text-center w-full h-full group-hover:scale-110 transition-transform duration-500">
+                          {/* Cast to intersection type to ensure TS sees the new props if import is lagging */}
+                          {(() => {
+                            const config = invItem.item
+                              .badgeConfig as BadgeConfig & {
+                              effectType?: string;
+                              fontFamily?: string;
+                              fontSize?: string;
+                              color?: string;
+                            };
+                            return (
+                              <span
+                                className={cn(
+                                  "text-lg font-bold px-2 py-1",
+                                  config?.effectType === "rgb" &&
+                                    "bg-linear-to-r from-red-500 via-green-500 to-blue-500 bg-clip-text text-transparent animate-gradient-x",
+                                  config?.effectType === "glitch" &&
+                                    "animate-pulse text-red-500 font-mono",
+                                  config?.effectType === "fire" &&
+                                    "text-orange-500 animate-pulse"
+                                )}
+                                style={{
+                                  fontFamily: config?.fontFamily || "inherit",
+                                  fontSize: config?.fontSize || "1rem",
+                                  color:
+                                    config?.effectType === "rgb"
+                                      ? undefined
+                                      : config?.color || invItem.item.imageUrl,
+                                }}
+                              >
+                                User Name
+                              </span>
+                            );
+                          })()}
                         </div>
                       ) : (
                         <Image

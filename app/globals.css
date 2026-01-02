@@ -328,6 +328,78 @@
   .animate-spin-slow {
     animation: rotate 12s linear infinite;
   }
+
+  /* Username Effects Utilities */
+  .effect-wave span {
+    display: inline-block;
+    animation: effect-wave 1s ease-in-out infinite;
+  }
+
+  .effect-rgb {
+    animation: effect-rgb 5s linear infinite;
+  }
+
+  /* Profile Themes */
+  .profile-theme-midnight {
+    --profile-bg: #030014;
+    --profile-card: #0a0421;
+    --profile-accent: #7c3aed;
+    --profile-primary: #8b5cf6;
+    --profile-secondary: #c084fc;
+    --profile-text: #f5f3ff;
+    --profile-text-muted: #a78bfa;
+    --profile-border: #2e1065;
+    --profile-glow: rgba(124, 58, 237, 0.5);
+  }
+
+  .profile-theme-solar {
+    --profile-bg: #450a0a;
+    --profile-card: #7f1d1d;
+    --profile-accent: #f97316;
+    --profile-primary: #fbbf24;
+    --profile-secondary: #fcd34d;
+    --profile-text: #fffbeb;
+    --profile-text-muted: #fef3c7;
+    --profile-border: #991b1b;
+    --profile-glow: rgba(249, 115, 22, 0.5);
+  }
+
+  .profile-theme-cyberpunk {
+    --profile-bg: #000000;
+    --profile-card: #0c0a09;
+    --profile-accent: #06b6d4;
+    --profile-primary: #ec4899;
+    --profile-secondary: #8b5cf6;
+    --profile-text: #fafaf9;
+    --profile-text-muted: #d6d3d1;
+    --profile-border: #292524;
+    --profile-glow: rgba(236, 72, 153, 0.5);
+  }
+}
+
+@keyframes effect-wave {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes effect-rgb {
+  0% {
+    color: #ff0000;
+  }
+  33% {
+    color: #00ff00;
+  }
+  66% {
+    color: #0000ff;
+  }
+  100% {
+    color: #ff0000;
+  }
 }
 
 @keyframes gradient-x {

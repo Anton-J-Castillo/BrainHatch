@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ReviewForm } from "./ReviewForm";
 import { StarRating } from "@/components/ui/star-rating";
-import { UserAvatarWithBorder } from "@/components/cosmetics/UserAvatarWithBorder";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { formatDistanceToNow } from "date-fns";
 import { cn } from "@/lib/utils";
@@ -168,13 +168,12 @@ export function CourseReviews({
             <div key={review.id} className="border-b pb-6 last:border-0">
               <div className="flex items-start gap-4">
                 <Link href={`/dashboard/user/${review.user.id}`}>
-                  <UserAvatarWithBorder
-                    src={review.user.image || ""}
-                    alt={review.user.name || "User"}
-                    borderUrl={review.user.equippedBorderUrl}
-                    className="size-10" // Matching default Avatar size here or keep custom if needed
-                    fallback={review.user.name.charAt(0)}
-                  />
+                  <Avatar className="size-10 border-2 border-primary/20">
+                    <AvatarImage src={review.user.image || ""} />
+                    <AvatarFallback>
+                      {review.user.name?.charAt(0)}
+                    </AvatarFallback>
+                  </Avatar>
                 </Link>
                 <div className="flex-1 space-y-1">
                   <div className="flex items-center justify-between">

@@ -1,4 +1,7 @@
-import { getIndividualCourse } from "@/app/data/course/get-course";
+import {
+  getIndividualCourse,
+  type CourseWithRelations,
+} from "@/app/data/course/get-course";
 import Image from "next/image";
 import { env } from "@/lib/env";
 import { Badge } from "@/components/ui/badge";
@@ -10,6 +13,7 @@ import {
   IconClock,
   IconPlayerPlay,
 } from "@tabler/icons-react";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
 import { RenderDescription } from "@/components/rich-text-editor/RenderDescription";
 import {
@@ -28,10 +32,11 @@ import { CourseReviews } from "./_components/CourseReviews";
 import { getCourseReviews } from "@/app/actions/reviews";
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { UserAvatarWithBorder } from "@/components/cosmetics/UserAvatarWithBorder";
+import { cn } from "@/lib/utils";
 
 type Params = Promise<{ slug: string }>;
+type Chapter = NonNullable<CourseWithRelations>["chapter"][number];
+type Lesson = Chapter["lessons"][number];
 
 export default async function SlugPage({ params }: { params: Params }) {
   const { slug } = await params;
@@ -135,13 +140,12 @@ export default async function SlugPage({ params }: { params: Params }) {
                   variant="secondary"
                   className="flex items-center gap-1.5 px-2 py-1 rounded-full border-primary/20 bg-primary/5 hover:bg-primary/10 transition-colors cursor-pointer"
                 >
-                  <UserAvatarWithBorder
-                    src={course.user.image ?? "/default-avatar.png"}
-                    alt={course.user.name ?? "Author"}
-                    borderUrl={course.user.equippedBorderUrl}
-                    className="size-5 border border-primary/20 shrink-0"
-                    fallback={course.user.name?.charAt(0) ?? "A"}
-                  />
+                  <Avatar className="size-12 border-2 border-primary/20">
+                    <AvatarImage src={course.user.image || ""} />
+                    <AvatarFallback>
+                      {course.user.name?.charAt(0)}
+                    </AvatarFallback>
+                  </Avatar>
                   <span className="text-xs font-medium text-primary">
                     By {course.user.name}
                   </span>
@@ -207,7 +211,8 @@ export default async function SlugPage({ params }: { params: Params }) {
             <div>
               {course.chapter.length} chapters |{" "}
               {course.chapter.reduce(
-                (total, chapter) => total + chapter.lessons.length,
+                (total: number, chapter: Chapter) =>
+                  total + chapter.lessons.length,
                 0
               ) || 0}{" "}
               Lessons
@@ -215,10 +220,10 @@ export default async function SlugPage({ params }: { params: Params }) {
           </div>
 
           <div className="space-y-4">
-            {course.chapter.map((chapter, index) => (
+            {course.chapter.map((chapter: Chapter, index: number) => (
               <Collapsible key={chapter.id} defaultOpen={index === 0}>
                 <Card className="p-0 overflow-hidden border-2 transition-all duration-200 hover:shadow-md gap-0">
-                  <CollapsibleTrigger>
+                  <CollapsibleTrigger asChild>
                     <div>
                       <CardContent className="p-6 hover:bg-muted/50 transition-colors">
                         <div className="flex items-center justify-between">
@@ -250,44 +255,38 @@ export default async function SlugPage({ params }: { params: Params }) {
                     </div>
                   </CollapsibleTrigger>
                   <CollapsibleContent>
-                    <div className="border-top bg-muted/20">
-                      <div className="p-6 pt-4 space-y-3">
-                        {chapter.lessons.map((lesson, lessonIndex) => {
+                    <div className="p-6 space-y-4 bg-muted/30">
+                      {chapter.lessons.map(
+                        (lesson: Lesson, lessonIndex: number) => {
                           const { Icon, color } = getLessonIcon(lesson.type);
-                          const typeBadge = getTypeBadge(lesson.type);
-
                           return (
                             <div
                               key={lesson.id}
-                              className="flex items-center gap-4 rounded-lg p-3 hover:bg-accent transition-colors group"
+                              className="flex items-center justify-between p-4 rounded-xl border bg-background hover:border-primary/5 transition-all group/lesson shadow-xs"
                             >
-                              <div
-                                className={`flex size-8 items-center justify-center rounded-full border-2 ${color}`}
-                              >
-                                <Icon className="size-4 group-hover:scale-110 transition-transform" />
-                              </div>
-
-                              <div className="flex-1">
-                                <div className="flex items-center gap-2">
-                                  <p className="font-medium text-sm">
-                                    {lesson.title}
-                                  </p>
-                                  {typeBadge}
+                              <div className="flex items-center gap-4">
+                                <div
+                                  className={cn(
+                                    "size-10 rounded-lg border-2 flex items-center justify-center transition-transform group-hover/lesson:scale-110 shadow-xs",
+                                    color
+                                  )}
+                                >
+                                  <Icon className="size-5" />
                                 </div>
-                                <p className="text-xs text-muted-foreground mt-1">
-                                  Lesson{" "}
-                                  {lesson.lessonNumber || lessonIndex + 1}
-                                  {lesson.type === "QUIZ" &&
-                                    " • Interactive Quiz"}
-                                  {lesson.type === "READING" &&
-                                    " • Reading Material"}
-                                  {lesson.type === "VIDEO" && " • Video Lesson"}
-                                </p>
+                                <div>
+                                  <h4 className="font-semibold flex items-center gap-2">
+                                    {lesson.title}
+                                    {getTypeBadge(lesson.type)}
+                                  </h4>
+                                  <p className="text-xs text-muted-foreground mt-1">
+                                    Lesson {lessonIndex + 1}
+                                  </p>
+                                </div>
                               </div>
                             </div>
                           );
-                        })}
-                      </div>
+                        }
+                      )}
                     </div>
                   </CollapsibleContent>
                 </Card>
@@ -365,7 +364,8 @@ export default async function SlugPage({ params }: { params: Params }) {
                       <p className="text-sm font-medium">Total Lessons</p>
                       <p className="text-sm text-muted-foreground">
                         {course.chapter.reduce(
-                          (total, chapter) => total + chapter.lessons.length,
+                          (total: number, chapter: Chapter) =>
+                            total + chapter.lessons.length,
                           0
                         ) || 0}{" "}
                         Lessons

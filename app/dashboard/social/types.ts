@@ -65,8 +65,8 @@ export interface Conversation {
       image: string | null;
       equippedBannerId?: string | null;
       equippedBorderId?: string | null;
-      equippedBorderUrl?: string | null;
       equippedBadgeIds?: string[];
+      usernameEffect?: string | null;
       inventory?: {
         item: {
           id: string;

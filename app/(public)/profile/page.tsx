@@ -40,7 +40,6 @@ export default async function ProfilePage() {
     select: {
       equippedBadgeIds: true,
       equippedBannerId: true,
-      equippedBorderId: true,
     },
   });
 
@@ -67,12 +66,7 @@ export default async function ProfilePage() {
   const equippedBannerRaw = user?.equippedBannerId
     ? await prisma.shopItem.findUnique({ where: { id: user.equippedBannerId } })
     : null;
-  const equippedBorderRaw = user?.equippedBorderId
-    ? await prisma.shopItem.findUnique({ where: { id: user.equippedBorderId } })
-    : null;
-
   const equippedBanner = equippedBannerRaw;
-  const equippedBorder = equippedBorderRaw;
 
   // Fetch user inventory
   const inventoryRaw = await prisma.userInventory.findMany({
@@ -130,7 +124,7 @@ export default async function ProfilePage() {
               currentEmail={userProfile.email}
               currentImage={userProfile.image}
               currentBio={userProfile.bio}
-              equippedBorderUrl={userProfile.equippedBorderUrl}
+              currentTheme={userProfile.equippedProfileTheme}
             />
           </TabsContent>
 
@@ -138,7 +132,6 @@ export default async function ProfilePage() {
             <CosmeticsTab
               equippedBadges={equippedBadges}
               equippedBanner={equippedBanner}
-              equippedBorder={equippedBorder}
               inventory={inventory}
             />
           </TabsContent>

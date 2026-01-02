@@ -11,10 +11,10 @@ const createItemSchema = z.object({
   name: z.string().min(1),
   description: z.string().optional(),
   price: z.coerce.number().min(0),
-  type: z.enum(["BANNER", "BADGE", "BORDER"]),
+  type: z.enum(["BANNER", "BADGE", "THEME", "USERNAME_EFFECT"]),
   imageUrl: z.string().refine(
     (val) => {
-      // Allow hex colors (for badges) or URLs (for banners/borders)
+      // Allow hex colors (for badges/effects) or URLs (for banners/themes)
       return (
         val.startsWith("#") || val.startsWith("/") || val.startsWith("http")
       );

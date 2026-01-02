@@ -182,7 +182,8 @@ export async function getUserProfile(userId: string) {
         image: true,
         lastNameChange: true,
         bio: true,
-        equippedBorderUrl: true,
+        usernameEffect: true,
+        equippedProfileTheme: true,
       },
     });
 
@@ -245,9 +246,10 @@ export async function getPublicProfileData(userId: string) {
           role: true,
           canCreateCourses: true,
           equippedBadgeIds: true,
+          usernameEffect: true,
           equippedBannerId: true,
           equippedBorderId: true,
-          equippedBorderUrl: true,
+          equippedProfileTheme: true,
         },
       }),
       prisma.tutorProfile.findUnique({
@@ -388,5 +390,18 @@ export async function getPublicProfileData(userId: string) {
       createdCourses: [],
       studyGroups: [],
     };
+  }
+}
+
+export async function updateProfileTheme(userId: string, theme: string) {
+  try {
+    await prisma.user.update({
+      where: { id: userId },
+      data: { equippedProfileTheme: theme },
+    });
+    return { success: true };
+  } catch (error) {
+    console.error("Failed to update profile theme:", error);
+    return { success: false, error: "Failed to update profile theme" };
   }
 }

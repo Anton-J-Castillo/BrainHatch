@@ -80,6 +80,22 @@ export function ShopItemForm({ initialData, onSuccess }: ShopItemFormProps) {
     initialData?.badgeIcon || ""
   );
 
+  // Name Effect State
+  const [effectType, setEffectType] = useState<string>(
+    initialConfig?.effectType || "rgb"
+  );
+  const [fontFamily, setFontFamily] = useState<string>(
+    initialConfig?.fontFamily || "Inter"
+  );
+  const [fontSize, setFontSize] = useState<string>(
+    initialConfig?.fontSize || "1rem"
+  );
+
+  // Theme State
+  const [themeId, setThemeId] = useState<string>(
+    initialConfig?.themeId || "default"
+  );
+
   // Advanced Styles
   const [textColor, setTextColor] = useState<string>(
     initialConfig?.textColor || "#ffffff"
@@ -227,6 +243,26 @@ export function ShopItemForm({ initialData, onSuccess }: ShopItemFormProps) {
           backgroundImage: bgImageUrl || null,
         };
         formData.set("badgeConfig", JSON.stringify(badgeConfig));
+      } else if (itemType === "USERNAME_EFFECT") {
+        // For name effects, store the configuration
+        const effectConfig = {
+          effectType,
+          fontFamily,
+          fontSize,
+          color: badgeColor, // Re-use badgeColor for primary text color
+        };
+        formData.set("badgeConfig", JSON.stringify(effectConfig));
+        // Use a placeholder image or a generated preview if possible
+        // For now, we rely on the color as the 'image' if none uploaded
+        if (!uploadedImageUrl) {
+          formData.set("imageUrl", badgeColor);
+        }
+      } else if (itemType === "THEME") {
+        const themeConfig = {
+          themeId,
+        };
+        formData.set("badgeConfig", JSON.stringify(themeConfig));
+        // Themes might need a preview image uploaded
       }
 
       let res;
@@ -281,7 +317,10 @@ export function ShopItemForm({ initialData, onSuccess }: ShopItemFormProps) {
   };
 
   const isBadgeType = itemType === "BADGE";
-  const isReadyToSubmit = isBadgeType ? badgeColor : uploadedImageUrl;
+  const isReadyToSubmit =
+    isBadgeType || itemType === "USERNAME_EFFECT"
+      ? badgeColor || uploadedImageUrl
+      : uploadedImageUrl;
 
   // Wrap in Card only if not initialData (implies full page form), otherwise simple div for modal?
   // Actually, keeping Card style is fine for consistency.
@@ -327,14 +366,158 @@ export function ShopItemForm({ initialData, onSuccess }: ShopItemFormProps) {
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="BORDER">Avatar Border</SelectItem>
             <SelectItem value="BADGE">Title Badge</SelectItem>
             <SelectItem value="BANNER">Profile Banner</SelectItem>
+            <SelectItem value="THEME">Profile Theme</SelectItem>
+            <SelectItem value="USERNAME_EFFECT">Name Effect</SelectItem>
           </SelectContent>
         </Select>
       </div>
 
-      {isBadgeType ? (
+      {itemType === "USERNAME_EFFECT" ? (
+        <div className="space-y-4 border p-4 rounded-lg bg-muted/30">
+          <h4 className="font-semibold text-sm">Effect Configuration</h4>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label>Effect Type</Label>
+              <Select value={effectType} onValueChange={setEffectType}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="rgb">RGB (Rainbow)</SelectItem>
+                  <SelectItem value="wave">Wave</SelectItem>
+                  <SelectItem value="typewriter">Typewriter</SelectItem>
+                  <SelectItem value="glitch">Glitch</SelectItem>
+                  <SelectItem value="fire">Fire</SelectItem>
+                  <SelectItem value="sparkle">Sparkle</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label>Base Color</Label>
+              <div className="flex gap-2">
+                <input
+                  type="color"
+                  value={badgeColor}
+                  onChange={(e) => setBadgeColor(e.target.value)}
+                  className="h-10 w-12 rounded border cursor-pointer shrink-0"
+                />
+                <Input
+                  value={badgeColor}
+                  onChange={(e) => setBadgeColor(e.target.value)}
+                  placeholder="#3b82f6"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label>Font Family</Label>
+              <Select value={fontFamily} onValueChange={setFontFamily}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Inter">Inter (Default)</SelectItem>
+                  <SelectItem value="Roboto">Roboto</SelectItem>
+                  <SelectItem value="Orbitron">Orbitron (Sci-Fi)</SelectItem>
+                  <SelectItem value="Playfair Display">
+                    Playfair (Elegant)
+                  </SelectItem>
+                  <SelectItem value="Press Start 2P">Pixel</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label>Font Size</Label>
+              <Input
+                value={fontSize}
+                onChange={(e) => setFontSize(e.target.value)}
+                placeholder="1rem or 16px"
+              />
+            </div>
+          </div>
+
+          <div className="mt-4 p-6 bg-card rounded-xl border flex flex-col items-center gap-4">
+            <span className="text-xs font-bold text-muted-foreground uppercase">
+              Preview
+            </span>
+            <div
+              className={cn(
+                "text-2xl font-bold px-4 py-2",
+                effectType === "rgb" &&
+                  "bg-linear-to-r from-red-500 via-green-500 to-blue-500 bg-clip-text text-transparent animate-gradient-x",
+                effectType === "glitch" &&
+                  "animate-pulse text-red-500 font-mono"
+                // Add more standard tailwind classes or custom classes here as needed for preview
+              )}
+              style={{
+                fontFamily: fontFamily,
+                fontSize: fontSize,
+                color: effectType === "rgb" ? undefined : badgeColor,
+              }}
+            >
+              User Name
+            </div>
+          </div>
+        </div>
+      ) : itemType === "THEME" ? (
+        <div className="space-y-4 border p-4 rounded-lg bg-muted/30">
+          <h4 className="font-semibold text-sm">Theme Selection</h4>
+          <div className="space-y-2">
+            <Label>Premade Theme</Label>
+            <Select value={themeId} onValueChange={setThemeId}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="default">Default</SelectItem>
+                <SelectItem value="dark-neon">Dark Neon</SelectItem>
+                <SelectItem value="forest">Forest Mist</SelectItem>
+                <SelectItem value="ocean">Ocean Blue</SelectItem>
+                <SelectItem value="sunset">Sunset Glow</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-2">
+            <Label>Preview Image</Label>
+            <div className="flex flex-col gap-2">
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handleFileChange}
+                className="hidden"
+              />
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={isLoading}
+                className="w-full"
+              >
+                <IconUpload className="mr-2 size-4" />
+                {uploadedImageUrl
+                  ? "Change Preview Image"
+                  : "Upload Preview Image"}
+              </Button>
+              {previewUrl && (
+                <div className="relative w-full h-32 bg-muted rounded border overflow-hidden">
+                  <Image
+                    src={previewUrl}
+                    alt="Preview"
+                    fill
+                    className="object-cover"
+                  />
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      ) : isBadgeType ? (
         <>
           <div className="space-y-2">
             <Label>Badge Text</Label>

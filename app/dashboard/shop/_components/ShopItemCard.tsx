@@ -19,7 +19,7 @@ interface ShopItem {
   description: string | null;
   price: number;
   imageUrl: string;
-  type: "BADGE" | "BANNER" | "BORDER";
+  type: "BADGE" | "BANNER" | "THEME" | "USERNAME_EFFECT";
   badgeText?: string | null;
   badgeIcon?: string | null;
   badgeConfig?: BadgeConfig;
@@ -80,6 +80,8 @@ export function ShopItemCard({
   };
 
   const isBadge = item.type === "BADGE";
+  const isNameEffect = item.type === "USERNAME_EFFECT";
+  const config = item.badgeConfig; // No cast needed now
 
   return (
     <>
@@ -126,6 +128,34 @@ export function ShopItemCard({
                 badgeIcon={item.badgeIcon}
                 badgeConfig={item.badgeConfig}
               />
+            </div>
+          ) : isNameEffect ? (
+            <div className="flex flex-col items-center justify-center p-4 text-center w-full h-full group-hover:scale-110 transition-transform duration-500">
+              <span
+                className={cn(
+                  "text-xl font-bold px-2 py-1",
+                  config?.effectType === "rgb" &&
+                    "bg-linear-to-r from-red-500 via-green-500 to-blue-500 bg-clip-text text-transparent animate-gradient-x",
+                  config?.effectType === "glitch" &&
+                    "animate-pulse text-red-500 font-mono",
+                  config?.effectType === "fire" &&
+                    "text-orange-500 animate-pulse"
+                  // Add other mappings as needed
+                )}
+                style={{
+                  fontFamily: config?.fontFamily || "inherit",
+                  fontSize: config?.fontSize || "1.2rem",
+                  color:
+                    config?.effectType === "rgb"
+                      ? undefined
+                      : config?.color || item.imageUrl,
+                }}
+              >
+                User Name
+              </span>
+              <span className="text-[10px] text-muted-foreground uppercase tracking-widest mt-2">
+                {item.name} Style
+              </span>
             </div>
           ) : (
             <div className="relative w-full h-full p-8 transition-all duration-700 group-hover:scale-110">

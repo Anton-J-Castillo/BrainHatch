@@ -7,7 +7,7 @@ import { revalidatePath } from "next/cache";
 
 export async function equipItem(
   itemId: string,
-  itemType: "BADGE" | "BANNER" | "BORDER"
+  itemType: "BADGE" | "BANNER" | "THEME" | "USERNAME_EFFECT"
 ) {
   const session = await auth.api.getSession({
     headers: await headers(),
@@ -61,19 +61,24 @@ export async function equipItem(
         },
       });
     } else {
-      // Handle single banner/border
+      // Handle single banner/theme/effect
       const item = await prisma.shopItem.findUnique({
         where: { id: itemId },
-        select: { imageUrl: true },
+        select: { imageUrl: true, badgeConfig: true },
       });
 
-      const updateData =
-        itemType === "BANNER"
-          ? { equippedBannerId: itemId }
-          : {
-              equippedBorderId: itemId,
-              equippedBorderUrl: item?.imageUrl || null,
-            };
+      let updateData = {};
+      if (itemType === "BANNER") {
+        updateData = { equippedBannerId: itemId };
+      } else if (itemType === "THEME") {
+        updateData = { equippedProfileTheme: itemId };
+      } else if (itemType === "USERNAME_EFFECT") {
+        updateData = {
+          usernameEffect: item?.badgeConfig
+            ? JSON.stringify(item.badgeConfig)
+            : null,
+        };
+      }
 
       // Reset existing items of same type in inventory
       await prisma.userInventory.updateMany({
@@ -105,7 +110,7 @@ export async function equipItem(
 }
 
 export async function unequipItem(
-  itemType: "BADGE" | "BANNER" | "BORDER",
+  itemType: "BADGE" | "BANNER" | "THEME" | "USERNAME_EFFECT",
   itemId?: string
 ) {
   const session = await auth.api.getSession({
@@ -142,12 +147,14 @@ export async function unequipItem(
         },
       });
     } else {
-      // Unequip single banner/border
+      // Unequip single items
       const updateData =
         itemType === "BANNER"
           ? { equippedBannerId: null }
-          : itemType === "BORDER"
-          ? { equippedBorderId: null, equippedBorderUrl: null }
+          : itemType === "THEME"
+          ? { equippedProfileTheme: null }
+          : itemType === "USERNAME_EFFECT"
+          ? { usernameEffect: null }
           : {};
 
       await prisma.userInventory.updateMany({

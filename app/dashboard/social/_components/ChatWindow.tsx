@@ -8,7 +8,8 @@ import {
   useEffect,
   useMemo,
 } from "react";
-import { UserAvatarWithBorder } from "@/components/cosmetics/UserAvatarWithBorder";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { UsernameDisplay } from "@/components/cosmetics/UsernameDisplay";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import Link from "next/link";
@@ -33,7 +34,7 @@ export interface User {
   id: string;
   name: string | null;
   image: string | null;
-  equippedBorderUrl?: string | null;
+  usernameEffect?: string | null;
 }
 
 export interface Message {
@@ -174,18 +175,19 @@ export function ChatWindow({
             href={`/dashboard/user/${otherMember.userId}`}
             className="flex items-center gap-4 hover:opacity-90 transition-opacity"
           >
-            <UserAvatarWithBorder
-              src={image || otherMember?.user.image || ""}
-              alt={title || otherMember?.user.name || "U"}
-              borderUrl={otherMember?.user.equippedBorderUrl}
-              className="size-10 border-2 border-primary/20"
-              fallback={(title || otherMember?.user.name)?.charAt(0) || "U"}
-            />
+            <Avatar className="size-10 border-2 border-primary/20">
+              <AvatarImage src={image || otherMember?.user.image || ""} />
+              <AvatarFallback>
+                {(title || otherMember?.user.name)?.charAt(0) || "U"}
+              </AvatarFallback>
+            </Avatar>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="font-bold text-lg leading-tight hover:underline">
-                  {title || otherMember?.user.name || "Unknown User"}
-                </h2>
+                <UsernameDisplay
+                  name={title || otherMember?.user.name || "User"}
+                  effect={otherMember?.user.usernameEffect}
+                  className="font-bold text-lg leading-tight hover:underline"
+                />
               </div>
               <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider flex items-center gap-1">
                 <span className="size-1.5 rounded-full bg-green-500 animate-pulse" />
@@ -196,18 +198,19 @@ export function ChatWindow({
         ) : (
           <div className="flex items-center gap-4">
             {/* Note: Group chat avatar logic might differ, keeping simple for now but using AvatarWithBorder if possible */}
-            <UserAvatarWithBorder
-              src={image || otherMember?.user.image || ""}
-              alt={title || otherMember?.user.name || "U"}
-              borderUrl={otherMember?.user.equippedBorderUrl}
-              className="size-10 border-2 border-primary/20"
-              fallback={(title || otherMember?.user.name)?.charAt(0)}
-            />
+            <Avatar className="size-10 border-2 border-primary/20">
+              <AvatarImage src={image || otherMember?.user.image || ""} />
+              <AvatarFallback>
+                {(title || otherMember?.user.name)?.charAt(0)}
+              </AvatarFallback>
+            </Avatar>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="font-bold text-lg leading-tight">
-                  {title || otherMember?.user.name || "Unknown User"}
-                </h2>
+                <UsernameDisplay
+                  name={title || otherMember?.user.name || "User"}
+                  effect={otherMember?.user.usernameEffect}
+                  className="font-bold text-lg leading-tight"
+                />
                 {isGroupChat && (
                   <span className="px-1.5 py-0.5 rounded-full bg-primary/10 text-primary text-[9px] font-bold uppercase tracking-wider border border-primary/20">
                     Study Group

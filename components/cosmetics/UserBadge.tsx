@@ -15,6 +15,13 @@ export interface BadgeConfig {
   glowColor?: string;
   badgeIcon?: string | null;
   backgroundImage?: string | null;
+  // Name Effect Properties
+  effectType?: string;
+  fontFamily?: string;
+  fontSize?: string;
+  color?: string; // Specific fallback or override color
+  // Theme Properties
+  themeId?: string;
 }
 
 interface UserBadgeProps {

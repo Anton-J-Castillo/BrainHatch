@@ -7,7 +7,6 @@ import {
   type Conversation,
   type User as ChatUser,
 } from "../../_components/ChatWindow";
-import { prisma } from "@/lib/db";
 
 export default async function ChatPage({
   params,
@@ -34,16 +33,10 @@ export default async function ChatPage({
     redirect("/dashboard/social?tab=chats");
   }
 
-  const user = await prisma.user.findUnique({
-    where: { id: session.user.id },
-    select: { equippedBorderUrl: true },
-  });
-
   const currentUser: ChatUser = {
     id: session.user.id,
     name: session.user.name,
     image: session.user.image ?? null,
-    equippedBorderUrl: user?.equippedBorderUrl,
   };
 
   return (

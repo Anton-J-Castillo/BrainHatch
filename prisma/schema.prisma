@@ -29,7 +29,8 @@ model User {
   equippedBadgeIds  String[]          // Array of up to 5 equipped badge IDs
   equippedBannerId  String?
   equippedBorderId  String?
-  equippedBorderUrl String?
+  usernameEffect    String? // JSON string: { font, color, size, effect }
+  equippedProfileTheme String?
   stripeCustomerId String?           @unique
   lastNameChange   DateTime?
   comments         Comment[]
@@ -690,7 +691,8 @@ model Note {
 enum ShopItemType {
   BANNER
   BADGE
-  BORDER
+  THEME
+  USERNAME_EFFECT
 }
 
 model ShopItem {

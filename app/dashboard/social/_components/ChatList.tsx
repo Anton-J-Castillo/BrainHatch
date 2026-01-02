@@ -1,7 +1,8 @@
 "use client";
 
 import { CardContent } from "@/components/ui/card";
-import { UserAvatarWithBorder } from "@/components/cosmetics/UserAvatarWithBorder";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { UsernameDisplay } from "@/components/cosmetics/UsernameDisplay";
 import {
   IconMessage,
   IconPlus,
@@ -31,7 +32,7 @@ interface Friend {
     id: string;
     name: string | null;
     image: string | null;
-    equippedBorderUrl?: string | null;
+    usernameEffect?: string | null;
   };
 }
 
@@ -55,7 +56,7 @@ interface Conversation {
       image: string | null;
       equippedBannerId?: string | null;
       equippedBorderId?: string | null;
-      equippedBorderUrl?: string | null;
+      usernameEffect?: string | null;
       equippedBadgeIds?: string[];
       inventory?: {
         item: {
@@ -83,16 +84,6 @@ export function ChatList({
   initialConversations,
   currentUserId,
 }: ChatListProps) {
-  console.log("[ChatList] currentUserId:", currentUserId);
-  if (initialConversations.length > 0) {
-    console.log(
-      "[ChatList] first conversation members:",
-      initialConversations[0].members.map((m) => ({
-        id: m.user.id,
-        name: m.user.name,
-      }))
-    );
-  }
   const [isPending, startTransition] = useTransition();
   const [searchQuery, setSearchQuery] = useState("");
   const [open, setOpen] = useState(false);
@@ -156,13 +147,15 @@ export function ChatList({
                   className="flex items-center justify-between p-3 rounded-lg hover:bg-muted/50 transition-colors border border-transparent hover:border-border"
                 >
                   <div className="flex items-center gap-3">
-                    <UserAvatarWithBorder
-                      src={f.friend?.image || ""}
-                      alt={f.friend?.name || "Friend"}
-                      borderUrl={f.friend?.equippedBorderUrl}
-                      className="size-10"
-                      fallback={f.friend?.name?.charAt(0) || "?"}
-                    />
+                    <Avatar className="size-10 border-2 border-primary/20">
+                      <AvatarImage
+                        src={f.friend.image || ""}
+                        alt={f.friend.name || "Friend"}
+                      />
+                      <AvatarFallback>
+                        {f.friend.name?.charAt(0) || "?"}
+                      </AvatarFallback>
+                    </Avatar>
                     <span className="font-medium">
                       {f.friend?.name || "Unknown"}
                     </span>
@@ -207,7 +200,6 @@ export function ChatList({
           )?.user;
           const lastMessage = conv.messages[0];
 
-          // Extract banner from participant's inventory using the equippedBannerId
           const bannerUrl =
             !conv.isGroup && participant?.equippedBannerId
               ? participant.inventory?.find(
@@ -246,26 +238,21 @@ export function ChatList({
               >
                 <CardContent className="p-5 flex items-center gap-5 relative z-10 w-full">
                   <div className="relative">
-                    <UserAvatarWithBorder
-                      src={
-                        (conv.isGroup
-                          ? conv.image || conv.studyGroup?.image
-                          : participant?.image) || ""
-                      }
-                      alt={
-                        (conv.isGroup
+                    <Avatar className="size-14 border-2 border-primary/10 transition-transform group-hover:scale-110">
+                      <AvatarImage
+                        src={
+                          (conv.isGroup
+                            ? conv.image || conv.studyGroup?.image
+                            : participant?.image) || ""
+                        }
+                      />
+                      <AvatarFallback>
+                        {(conv.isGroup
                           ? conv.name || conv.studyGroup?.name
-                          : participant?.name) || "U"
-                      }
-                      borderUrl={
-                        !conv.isGroup ? participant?.equippedBorderUrl : null
-                      }
-                      className="size-14 border-2 border-primary/10 transition-transform group-hover:scale-110"
-                      fallback={(conv.isGroup
-                        ? conv.name || conv.studyGroup?.name
-                        : participant?.name || "U"
-                      )?.charAt(0)}
-                    />
+                          : participant?.name || "U"
+                        )?.charAt(0)}
+                      </AvatarFallback>
+                    </Avatar>
                     {conv.hasUnread && (
                       <div className="absolute -top-0.5 -right-0.5 size-3.5 bg-red-500 border-2 border-background rounded-full animate-bounce shadow-sm" />
                     )}
@@ -273,7 +260,15 @@ export function ChatList({
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between mb-1">
                       <div className="flex items-center gap-2 min-w-0">
-                        <h3
+                        <UsernameDisplay
+                          name={
+                            conv.isGroup
+                              ? conv.name ||
+                                conv.studyGroup?.name ||
+                                "Group Chat"
+                              : participant?.name || "Unknown User"
+                          }
+                          effect={participant?.usernameEffect}
                           className={cn(
                             "font-semibold truncate",
                             conv.hasUnread
@@ -281,11 +276,7 @@ export function ChatList({
                               : "text-muted-foreground",
                             bannerUrl && "text-white drop-shadow-md"
                           )}
-                        >
-                          {conv.isGroup
-                            ? conv.name || conv.studyGroup?.name || "Group Chat"
-                            : participant?.name || "Unknown User"}
-                        </h3>
+                        />
                         {conv.isGroup && (
                           <span className="shrink-0 px-1.5 py-0.5 rounded-full bg-primary/10 text-primary text-[10px] font-bold uppercase tracking-wider border border-primary/20">
                             Group

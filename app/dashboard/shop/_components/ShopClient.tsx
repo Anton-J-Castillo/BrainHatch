@@ -20,7 +20,7 @@ export interface ShopItem {
   description: string | null;
   price: number;
   imageUrl: string;
-  type: "BADGE" | "BANNER" | "BORDER";
+  type: "BADGE" | "BANNER" | "THEME" | "USERNAME_EFFECT";
   badgeText?: string | null;
   isFeatured: boolean;
   badgeConfig?: BadgeConfig;
@@ -32,7 +32,6 @@ interface ShopClientProps {
     brainPoints: number;
     equippedBadgeIds: string[];
     equippedBannerId: string | null;
-    equippedBorderId: string | null;
   };
   ownedItemIds: Set<string>;
 }
@@ -41,7 +40,8 @@ const CATEGORIES = [
   { id: "ALL", name: "All Items", icon: LayoutGrid },
   { id: "BADGE", name: "Badges", icon: Shield },
   { id: "BANNER", name: "Banners", icon: ImageIcon },
-  { id: "BORDER", name: "Borders", icon: Shield },
+  { id: "USERNAME_EFFECT", name: "Name Effects", icon: Sparkles },
+  { id: "THEME", name: "Themes", icon: LayoutGrid },
 ];
 
 export function ShopClient({ items, user, ownedItemIds }: ShopClientProps) {
@@ -127,9 +127,7 @@ export function ShopClient({ items, user, ownedItemIds }: ShopClientProps) {
                 const isEquipped =
                   item.type === "BADGE"
                     ? user.equippedBadgeIds.includes(item.id)
-                    : item.type === "BANNER"
-                    ? user.equippedBannerId === item.id
-                    : user.equippedBorderId === item.id;
+                    : user.equippedBannerId === item.id;
 
                 return (
                   <motion.div
@@ -170,9 +168,7 @@ export function ShopClient({ items, user, ownedItemIds }: ShopClientProps) {
                   const isEquipped =
                     item.type === "BADGE"
                       ? user.equippedBadgeIds.includes(item.id)
-                      : item.type === "BANNER"
-                      ? user.equippedBannerId === item.id
-                      : user.equippedBorderId === item.id;
+                      : user.equippedBannerId === item.id;
 
                   return (
                     <motion.div
