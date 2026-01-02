@@ -71,7 +71,7 @@ export function CourseContent({ data, comments }: iAppProps) {
   const isQuiz = data.type === "QUIZ";
 
   // --- BRAIN POINTS LOGIC ---
-  const isCompleted = data.lessonProgress.length > 0;
+  const isCompleted = data.lessonProgress[0]?.completed ?? false;
   const isOriginal = data.Chapter.Course.type === "ORIGINAL";
 
   // Reading tracking
@@ -89,6 +89,7 @@ export function CourseContent({ data, comments }: iAppProps) {
   const [videoWatchedStatus, setVideoWatchedStatus] = useState<
     Record<string, boolean>
   >((data.lessonProgress[0]?.videoProgress as Record<string, boolean>) || {});
+
   const lastTimeRef = useRef(0);
 
   // const [currentVideoProgress, setCurrentVideoProgress] = useState(0); // 0-100 for current video
@@ -353,6 +354,23 @@ export function CourseContent({ data, comments }: iAppProps) {
     data.additionalVideos,
   ]);
 
+  // Sync state with data when it changes (e.g. after unmarking complete)
+  useEffect(() => {
+    setVideoWatchedStatus(
+      (data.lessonProgress[0]?.videoProgress as Record<string, boolean>) || {}
+    );
+    const progRecord =
+      (data.lessonProgress[0]?.videoProgress as Record<string, boolean>) || {};
+    const totalVideos = allVideos.length;
+    if (totalVideos > 0) {
+      const completedCount = allVideos.filter((v) => progRecord[v.id]).length;
+      const rawOverall = Math.floor((completedCount / totalVideos) * 100);
+      setStableVideoProgress(rawOverall);
+    } else {
+      setStableVideoProgress(0);
+    }
+  }, [data.lessonProgress, allVideos]);
+
   const activeVideo = allVideos[activeVideoIndex];
 
   // Completion Requirements Check
@@ -573,7 +591,7 @@ export function CourseContent({ data, comments }: iAppProps) {
           )}
         </Button>
 
-        {data.lessonProgress.length > 0 ? (
+        {isCompleted ? (
           <div className="flex items-center gap-2">
             <Button
               variant="outline"
