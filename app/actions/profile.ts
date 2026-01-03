@@ -413,7 +413,7 @@ export async function getPublicProfileData(userId: string) {
       equippedBanner,
       equippedBorder,
       equippedTheme:
-        (equippedTheme?.badgeConfig as Record<string, any>) || null,
+        (equippedTheme?.badgeConfig as Record<string, unknown>) || null,
       friendshipStatus: {
         isFriend: !!friendship,
         hasSentRequest: sentRequest?.status === "PENDING",

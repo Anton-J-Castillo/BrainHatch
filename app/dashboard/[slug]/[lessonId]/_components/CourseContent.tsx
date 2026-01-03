@@ -58,8 +58,8 @@ export function CourseContent({ data, comments }: iAppProps) {
   const [isMounted, setIsMounted] = useState(false);
 
   useEffect(() => {
-    // eslint-disable-next-line
-    setIsMounted(true);
+    const timer = setTimeout(() => setIsMounted(true), 0);
+    return () => clearTimeout(timer);
   }, []);
   const { triggerConfetti } = useConfetti();
   const [activeVideoIndex, setActiveVideoIndex] = useState(0);
@@ -95,14 +95,8 @@ export function CourseContent({ data, comments }: iAppProps) {
   // const [currentVideoProgress, setCurrentVideoProgress] = useState(0); // 0-100 for current video
   const [showProgress, setShowProgress] = useState(false); // Collapsed by default
   const [stableVideoProgress, setStableVideoProgress] = useState(0);
-  const [prevLessonId, setPrevLessonId] = useState(data.id);
-
-  // Reset progress when changing lessons (render-phase reset to avoid cascading renders)
-  if (data.id !== prevLessonId) {
-    setPrevLessonId(data.id);
-    setStableVideoProgress(0);
-    // setCurrentVideoProgress(0);
-  }
+  // Reset/Sync progress when data or lesson changes (render-phase sync to avoid cascading renders)
+  const [lastData, setLastData] = useState(data);
 
   // Calculate reading requirements
   const characterCount = useMemo(() => {
@@ -354,24 +348,30 @@ export function CourseContent({ data, comments }: iAppProps) {
     data.additionalVideos,
   ]);
 
-  // Sync state with data when it changes (e.g. after unmarking complete)
-  useEffect(() => {
-    setVideoWatchedStatus(
-      (data.lessonProgress[0]?.videoProgress as Record<string, boolean>) || {}
-    );
+  const activeVideo = allVideos[activeVideoIndex];
+
+  // Adjust state during render when props change
+  if (data !== lastData) {
+    const isNewLesson = data.id !== lastData.id;
+    setLastData(data);
     const progRecord =
       (data.lessonProgress[0]?.videoProgress as Record<string, boolean>) || {};
-    const totalVideos = allVideos.length;
-    if (totalVideos > 0) {
-      const completedCount = allVideos.filter((v) => progRecord[v.id]).length;
-      const rawOverall = Math.floor((completedCount / totalVideos) * 100);
-      setStableVideoProgress(rawOverall);
-    } else {
-      setStableVideoProgress(0);
-    }
-  }, [data.lessonProgress, allVideos]);
+    setVideoWatchedStatus(progRecord);
 
-  const activeVideo = allVideos[activeVideoIndex];
+    if (isNewLesson) {
+      setStableVideoProgress(0);
+    } else {
+      const totalVideos = allVideos.length;
+      if (totalVideos > 0) {
+        const completedCount = allVideos.filter((v) => progRecord[v.id]).length;
+        setStableVideoProgress(
+          Math.floor((completedCount / totalVideos) * 100)
+        );
+      } else {
+        setStableVideoProgress(0);
+      }
+    }
+  }
 
   // Completion Requirements Check
   const canMarkComplete = useMemo(() => {
