@@ -800,7 +800,7 @@ export function CourseContent({ data, comments }: iAppProps) {
             )}
 
             {/* Scrollable Content Area */}
-            <div className="flex-1 overflow-y-auto w-full scrollbar-hide">
+            <div className="flex-1 overflow-hidden w-full">
               <div className="lg:hidden h-full flex flex-col">
                 {isMounted ? (
                   <Tabs defaultValue="content" className="flex flex-col flex-1">
