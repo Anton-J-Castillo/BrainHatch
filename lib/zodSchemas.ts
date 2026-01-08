@@ -76,6 +76,53 @@ export const chapterSchema = z.object({
   courseId: z.string().uuid({ message: "Invalid course id" }),
 });
 
+// Match QuestionType from QuestionsListEditor
+export const questionTypeEnum = z.enum([
+  "MULTIPLE_CHOICE",
+  "SELECT_ALL",
+  "LIST_IT",
+  "MATCHING",
+  "ORDER",
+]);
+
+export const richQuestionSchema = z.object({
+  id: z.string().optional(),
+  type: questionTypeEnum,
+  question: z.string().min(1, "Question is required"),
+  imageKey: z.string().optional(),
+  explanation: z.string().optional(),
+  options: z
+    .array(
+      z.object({
+        id: z.string().optional(),
+        text: z.string().min(1, "Option text is required"),
+        matchText: z.string().optional(),
+        isCorrect: z.boolean(),
+      })
+    )
+    .min(2, "At least 2 options required"),
+});
+
+export const quizQuestionSchema = z.object({
+  question: z.string().min(1, "Question is required"),
+  options: z
+    .array(
+      z.object({
+        text: z.string().min(1, "Option text is required"),
+        isCorrect: z.boolean(),
+      })
+    )
+    .min(2, "At least 2 options required")
+    .max(6, "Maximum 6 options"),
+});
+
+export const quizSchema = z.object({
+  lessonId: z.string(),
+  questions: z
+    .array(quizQuestionSchema)
+    .min(1, "At least one question required"),
+});
+
 export const lessonSchema = z.object({
   name: z
     .string()
@@ -106,14 +153,7 @@ export const lessonSchema = z.object({
       })
     )
     .optional(),
-  readingQuestions: z
-    .array(
-      z.object({
-        question: z.string().min(1, "Question is required"),
-        answer: z.string().min(1, "Answer is required"),
-      })
-    )
-    .optional(),
+  readingQuestions: z.array(richQuestionSchema).optional(),
   rewardOverride: z.number().optional(),
   flashcards: z
     .array(
@@ -123,26 +163,6 @@ export const lessonSchema = z.object({
       })
     )
     .optional(),
-});
-
-export const quizQuestionSchema = z.object({
-  question: z.string().min(1, "Question is required"),
-  options: z
-    .array(
-      z.object({
-        text: z.string().min(1, "Option text is required"),
-        isCorrect: z.boolean(),
-      })
-    )
-    .min(2, "At least 2 options required")
-    .max(6, "Maximum 6 options"),
-});
-
-export const quizSchema = z.object({
-  lessonId: z.string(),
-  questions: z
-    .array(quizQuestionSchema)
-    .min(1, "At least one question required"),
 });
 
 export type CourseSchemaType = z.infer<typeof courseSchema>;

@@ -38,6 +38,7 @@ import { useForm, useFieldArray } from "react-hook-form";
 import { updateLesson, saveQuiz } from "../actions";
 import { toast } from "sonner";
 import { QuizBuilder, QuizQuestion } from "./QuizBuilder";
+import { QuestionsListEditor } from "@/components/dashboard/courses/lessons/QuestionsListEditor";
 
 interface iAppProps {
   data: AdminLessonType;
@@ -68,6 +69,29 @@ export function LessonForm({ chapterId, data, courseId }: iAppProps) {
     })),
   ];
 
+  // Helper to migrate legacy simple questions to rich questions
+  const initialReadingQuestions =
+    (data.readingQuestions as Array<
+      QuizQuestion | { question: string; answer: string; options?: undefined }
+    >) || [];
+  const migratedReadingQuestions = initialReadingQuestions.map((q) => {
+    // If it already has 'options', assume it's the new format
+    if (q.options) return q;
+    // Legacy format: { question: string, answer: string }
+    return {
+      id: crypto.randomUUID(),
+      type: "LIST_IT" as const,
+      question: q.question,
+      options: [
+        {
+          id: crypto.randomUUID(),
+          text: q.answer,
+          isCorrect: true,
+        },
+      ],
+    };
+  });
+
   const form = useForm<LessonSchemaType>({
     resolver: zodResolver(lessonSchema),
     defaultValues: {
@@ -95,8 +119,7 @@ export function LessonForm({ chapterId, data, courseId }: iAppProps) {
       videoUrl: data.videoUrl ?? "",
       videoSource: (data.videoSource as "UPLOAD" | "YOUTUBE") || "UPLOAD",
       videos: initialVideos,
-      readingQuestions:
-        (data.readingQuestions as { question: string; answer: string }[]) || [],
+      readingQuestions: migratedReadingQuestions,
       flashcards:
         (data.flashcardSets?.find((s) => s.userId === null)?.cards as {
           question: string;
@@ -113,15 +136,6 @@ export function LessonForm({ chapterId, data, courseId }: iAppProps) {
   } = useFieldArray({
     control: form.control,
     name: "flashcards",
-  });
-
-  const {
-    fields: readingFields,
-    append: appendReading,
-    remove: removeReading,
-  } = useFieldArray({
-    control: form.control,
-    name: "readingQuestions",
   });
 
   const { fields, append, remove } = useFieldArray({
@@ -508,20 +522,6 @@ export function LessonForm({ chapterId, data, courseId }: iAppProps) {
                       <FormLabel className="text-lg font-bold">
                         Knowledge Check Questions (Optional)
                       </FormLabel>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() =>
-                          appendReading({
-                            question: "",
-                            answer: "",
-                          })
-                        }
-                      >
-                        <Plus className="size-4 mr-2" />
-                        Add Question
-                      </Button>
                     </div>
 
                     <p className="text-sm text-muted-foreground">
@@ -529,61 +529,21 @@ export function LessonForm({ chapterId, data, courseId }: iAppProps) {
                       before they can mark the lesson as complete.
                     </p>
 
-                    {readingFields.map((field, index) => (
-                      <Card
-                        key={field.id}
-                        className="bg-card shadow-sm border-primary/10"
-                      >
-                        <CardContent className="pt-6 relative">
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            className="absolute top-2 right-2 h-8 w-8 text-destructive hover:text-destructive/90"
-                            onClick={() => removeReading(index)}
-                          >
-                            <Trash className="size-4" />
-                          </Button>
-
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <FormField
-                              control={form.control}
-                              name={`readingQuestions.${index}.question`}
-                              render={({ field }) => (
-                                <FormItem>
-                                  <FormLabel>Short Question</FormLabel>
-                                  <FormControl>
-                                    <Input
-                                      placeholder="What is the main topic?"
-                                      {...field}
-                                    />
-                                  </FormControl>
-                                  <FormMessage />
-                                </FormItem>
-                              )}
+                    <FormField
+                      control={form.control}
+                      name="readingQuestions"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormControl>
+                            <QuestionsListEditor
+                              questions={field.value as QuizQuestion[]}
+                              onChange={field.onChange}
                             />
-                            <FormField
-                              control={form.control}
-                              name={`readingQuestions.${index}.answer`}
-                              render={({ field }) => (
-                                <FormItem>
-                                  <FormLabel>
-                                    Required Answer (Case-insensitive)
-                                  </FormLabel>
-                                  <FormControl>
-                                    <Input
-                                      placeholder="Correct answer..."
-                                      {...field}
-                                    />
-                                  </FormControl>
-                                  <FormMessage />
-                                </FormItem>
-                              )}
-                            />
-                          </div>
-                        </CardContent>
-                      </Card>
-                    ))}
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
                   </div>
                 </div>
               )}

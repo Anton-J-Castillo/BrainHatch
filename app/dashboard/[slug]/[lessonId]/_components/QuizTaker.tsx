@@ -58,6 +58,7 @@ interface QuizTakerProps {
   onUncomplete: () => void;
   isCompleted: boolean;
   initialScore?: number;
+  isKnowledgeCheck?: boolean;
 }
 
 export function QuizTaker({
@@ -66,6 +67,7 @@ export function QuizTaker({
   onUncomplete,
   isCompleted,
   initialScore,
+  isKnowledgeCheck,
 }: QuizTakerProps) {
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [score, setScore] = useState(
@@ -138,7 +140,9 @@ export function QuizTaker({
             </p>
             {passed ? (
               <p className="text-green-600 font-semibold mt-2">
-                Great job! You passed!
+                {isKnowledgeCheck
+                  ? "Knowledge requirements finished!"
+                  : "Great job! You passed!"}
               </p>
             ) : (
               <p className="text-red-600 font-semibold mt-2">
@@ -166,7 +170,11 @@ export function QuizTaker({
                 }}
                 className="w-full"
               >
-                {passed ? "Mark Lesson as Complete" : "Try Again"}
+                {passed
+                  ? isKnowledgeCheck
+                    ? "Continue Lesson"
+                    : "Mark Lesson as Complete"
+                  : "Try Again"}
               </Button>
             ) : (
               <Button

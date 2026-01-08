@@ -11,14 +11,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { tryCatch } from "@/hooks/try-catch";
-import {
-  BookIcon,
-  CheckCircle,
-  Sparkles,
-  Activity,
-  CheckCircle2,
-  XCircle,
-} from "lucide-react";
+import { BookIcon, CheckCircle, Sparkles, Activity } from "lucide-react";
 import {
   useTransition,
   useState,
@@ -34,6 +27,7 @@ import {
 } from "../actions";
 import { toast } from "sonner";
 import { useConfetti } from "@/hooks/use-confetti";
+import type { QuizQuestion } from "@/components/dashboard/courses/lessons/QuestionsListEditor";
 import { QuizTaker } from "./QuizTaker";
 import { Bookmark, BookmarkCheck, MessageSquare } from "lucide-react";
 import { toggleBookmark } from "../notes-actions";
@@ -42,8 +36,7 @@ import { NotesSection } from "./NotesSection";
 import { cn } from "@/lib/utils";
 import { VideoPlayer } from "./VideoPlayer";
 import { StudyToolsSidebar } from "./StudyToolsSidebar";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+
 import { Progress } from "@/components/ui/progress";
 import { PomodoroProvider } from "./PomodoroContext";
 import { Timer } from "lucide-react";
@@ -77,10 +70,7 @@ export function CourseContent({ data, comments }: iAppProps) {
   // Reading tracking
   const [timeSpent, setTimeSpent] = useState(0);
   const [scrollPercentage, setScrollPercentage] = useState(0);
-  const [readingAnswers, setReadingAnswers] = useState<string[]>([]);
-  const [questionStatus, setQuestionStatus] = useState<
-    Record<number, "correct" | "incorrect" | "none">
-  >({});
+  const [knowledgeCheckPassed, setKnowledgeCheckPassed] = useState(false);
   const contentRef = useRef<HTMLDivElement>(null);
   const desktopScrollRef = useRef<HTMLDivElement>(null);
   const mobileScrollRef = useRef<HTMLDivElement>(null);
@@ -118,7 +108,7 @@ export function CourseContent({ data, comments }: iAppProps) {
 
   const minTimeRequired = Math.max(
     10,
-    Math.ceil((characterCount / 1200) * 1.4 * 60)
+    Math.ceil((characterCount / 1200) * 1.1 * 60)
   ); // Minimum 10s
 
   // Reading Timer Effect
@@ -185,34 +175,34 @@ export function CourseContent({ data, comments }: iAppProps) {
 
   const videoRef = useRef<HTMLVideoElement>(null);
 
-  const handleCheckAnswer = useCallback(
-    (idx: number) => {
-      const questions =
-        (data.readingQuestions as { question: string; answer: string }[]) || [];
-      const q = questions[idx];
-      if (!q) return;
+  // Prepare questions for QuizTaker
+  const readingQuestions = useMemo(() => {
+    const rawQuestions =
+      (data.readingQuestions as Array<
+        QuizQuestion | { question: string; answer: string; options?: undefined }
+      >) || [];
+    return rawQuestions.map((q) => {
+      // If it already has 'options', assume it's the new format
+      if (q.options) return q;
 
-      const userAns = readingAnswers[idx]?.trim().toLowerCase();
-      const isCorrect = userAns === q.answer.trim().toLowerCase();
-
-      setQuestionStatus((prev) => ({
-        ...prev,
-        [idx]: isCorrect ? "correct" : "incorrect",
-      }));
-
-      if (isCorrect) {
-        toast.success("Correct!", { id: `q-${idx}` });
-      } else {
-        toast.error("Not quite! Try again.", { id: `q-${idx}` });
-      }
-    },
-    [data.readingQuestions, readingAnswers]
-  );
+      // Legacy format migration
+      return {
+        id: crypto.randomUUID(),
+        type: "LIST_IT" as const,
+        question: q.question,
+        options: [
+          {
+            id: crypto.randomUUID(),
+            text: q.answer,
+            isCorrect: true,
+          },
+        ],
+      };
+    });
+  }, [data.readingQuestions]);
 
   const readingQuestionsUI = useMemo(() => {
-    const questions =
-      (data.readingQuestions as { question: string; answer: string }[]) || [];
-    if (questions.length === 0) return null;
+    if (readingQuestions.length === 0) return null;
 
     return (
       <div className="mt-12 p-8 bg-muted/30 rounded-3xl border-2 border-dashed border-muted-foreground/20 space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
@@ -224,93 +214,35 @@ export function CourseContent({ data, comments }: iAppProps) {
             Knowledge Check
           </h3>
           <p className="text-muted-foreground">
-            Quick check to ensure you&apos;ve captured the key points!
+            {isCompleted
+              ? "You have completed the knowledge check."
+              : "Quick check to ensure you've captured the key points!"}
           </p>
         </div>
 
-        <div className="space-y-8 text-left">
-          {questions.map((q, idx) => (
-            <div
-              key={idx}
-              className={cn(
-                "space-y-4 p-6 bg-background/50 rounded-2xl border transition-all hover:shadow-md",
-                questionStatus[idx] === "correct"
-                  ? "border-green-500/30 bg-green-500/5 shadow-sm shadow-green-500/5"
-                  : questionStatus[idx] === "incorrect"
-                  ? "border-red-500/30 bg-red-500/5"
-                  : "border-border/50 shadow-sm"
-              )}
-            >
-              <div className="flex items-start justify-between gap-4">
-                <Label className="text-lg font-semibold leading-relaxed block flex-1">
-                  {idx + 1}. {q.question}
-                </Label>
-                {questionStatus[idx] === "correct" && (
-                  <CheckCircle2 className="size-6 text-green-500 shrink-0" />
-                )}
-                {questionStatus[idx] === "incorrect" && (
-                  <XCircle className="size-6 text-red-500 shrink-0" />
-                )}
-              </div>
-              <div className="flex gap-3">
-                <Input
-                  placeholder="Type your answer here..."
-                  className={cn(
-                    "h-12 bg-background border-2 focus-visible:ring-primary/20",
-                    questionStatus[idx] === "correct" && "border-green-500/50"
-                  )}
-                  value={readingAnswers[idx] || ""}
-                  onChange={(e) => {
-                    const newAnswers = [...readingAnswers];
-                    newAnswers[idx] = e.target.value;
-                    setReadingAnswers(newAnswers);
-                    // Reset status when user types
-                    if (questionStatus[idx] !== "none") {
-                      setQuestionStatus((prev) => ({
-                        ...prev,
-                        [idx]: "none",
-                      }));
-                    }
-                  }}
-                  disabled={isCompleted || questionStatus[idx] === "correct"}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") handleCheckAnswer(idx);
-                  }}
-                />
-                <Button
-                  type="button"
-                  variant={
-                    questionStatus[idx] === "correct" ? "outline" : "default"
-                  }
-                  className={cn(
-                    "h-12 px-6",
-                    questionStatus[idx] === "correct" &&
-                      "text-green-500 border-green-500/50 hover:bg-green-500/5"
-                  )}
-                  onClick={() => handleCheckAnswer(idx)}
-                  disabled={
-                    isCompleted ||
-                    questionStatus[idx] === "correct" ||
-                    !readingAnswers[idx]?.trim()
-                  }
-                >
-                  {questionStatus[idx] === "correct"
-                    ? "✓ Done"
-                    : "Check Answer"}
-                </Button>
-              </div>
-            </div>
-          ))}
+        <div className="w-full">
+          <QuizTaker
+            questions={readingQuestions}
+            isCompleted={knowledgeCheckPassed || isCompleted}
+            isKnowledgeCheck={true}
+            onComplete={(percentageScore) => {
+              // Mark passed if complete
+              // QuizTaker returns percentage (0-100)
+              if (percentageScore === 100) {
+                setKnowledgeCheckPassed(true);
+                toast.success("Knowledge check passed!");
+              } else {
+                toast.error(
+                  `You scored ${percentageScore}%. Please try again to get 100%.`
+                );
+              }
+            }}
+            onUncomplete={() => setKnowledgeCheckPassed(false)}
+          />
         </div>
       </div>
     );
-  }, [
-    data.readingQuestions,
-    readingAnswers,
-    isCompleted,
-    questionStatus,
-    handleCheckAnswer,
-  ]);
+  }, [readingQuestions, knowledgeCheckPassed, isCompleted]);
 
   useEffect(() => {
     lastTimeRef.current = 0;
@@ -376,19 +308,12 @@ export function CourseContent({ data, comments }: iAppProps) {
   // Completion Requirements Check
   const canMarkComplete = useMemo(() => {
     if (data.type === "READING") {
-      const questions =
-        (data.readingQuestions as { question: string; answer: string }[]) || [];
-      const allCorrect =
-        questions.length === 0 ||
-        questions.every((q: { answer: string }, idx: number) => {
-          return (
-            readingAnswers[idx]?.trim().toLowerCase() ===
-            q.answer.trim().toLowerCase()
-          );
-        });
-
+      const hasQuestions = readingQuestions.length > 0;
+      const questionsPassed = !hasQuestions || knowledgeCheckPassed;
       return (
-        scrollPercentage >= 95 && timeSpent >= minTimeRequired && allCorrect
+        scrollPercentage >= 95 &&
+        timeSpent >= minTimeRequired &&
+        questionsPassed
       );
     }
     if (data.type === "VIDEO") {
@@ -402,8 +327,8 @@ export function CourseContent({ data, comments }: iAppProps) {
     timeSpent,
     minTimeRequired,
     scrollPercentage,
-    readingAnswers,
-    data.readingQuestions,
+    readingQuestions,
+    knowledgeCheckPassed,
     allVideos,
     videoWatchedStatus,
   ]);
@@ -495,8 +420,7 @@ export function CourseContent({ data, comments }: iAppProps) {
           data.id,
           data.Chapter.Course.slug,
           score,
-          videoWatchedStatus,
-          readingAnswers
+          videoWatchedStatus
         )
       );
 
