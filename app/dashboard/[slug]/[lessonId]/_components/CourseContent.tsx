@@ -40,6 +40,7 @@ import { StudyToolsSidebar } from "./StudyToolsSidebar";
 import { Progress } from "@/components/ui/progress";
 import { PomodoroProvider } from "./PomodoroContext";
 import { Timer } from "lucide-react";
+import { AiTutor } from "@/components/dashboard/courses/lessons/AiTutor";
 
 interface iAppProps {
   data: LessonContentType;
@@ -103,6 +104,24 @@ export function CourseContent({ data, comments }: iAppProps) {
       return countChars(doc as TiptapNode);
     } catch {
       return 0;
+    }
+  }, [data.description]);
+
+  // Extract plain text for AI Tutor
+  const lessonTextContent = useMemo(() => {
+    if (!data.description) return "";
+    try {
+      const doc = JSON.parse(data.description);
+      type TiptapNode = { text?: string; content?: TiptapNode[] };
+      const extractText = (node: TiptapNode): string => {
+        let text = "";
+        if (node.text) text += node.text + " ";
+        if (node.content) node.content.forEach((c) => (text += extractText(c)));
+        return text;
+      };
+      return extractText(doc).trim();
+    } catch {
+      return "";
     }
   }, [data.description]);
 
@@ -1027,6 +1046,7 @@ export function CourseContent({ data, comments }: iAppProps) {
             </aside>
           )}
         </div>
+        <AiTutor lessonTitle={data.title} lessonContent={lessonTextContent} />
       </PomodoroProvider>
     </div>
   );
