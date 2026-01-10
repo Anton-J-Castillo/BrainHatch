@@ -14,11 +14,8 @@ export async function POST(req: Request) {
       });
     }
 
-    const genAI = new GoogleGenerativeAI(apiKey);
-    const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
-
     // Build the prompt with system message and conversation history
-    const systemPrompt = `You are Brainy, a helpful and enthusiastic AI tutor for the BrainHatch learning platform.
+    const systemPromptText = `You are Brainy, a helpful and enthusiastic AI tutor for the BrainHatch learning platform.
     
 You are currently helping a student with a specific lesson. 
 Review the following lesson content to answer their questions accurately:
@@ -60,23 +57,15 @@ Guidelines:
       });
     }
 
+    const genAI = new GoogleGenerativeAI(apiKey);
+    const model = genAI.getGenerativeModel({
+      model: "gemini-1.5-flash-latest",
+      systemInstruction: systemPromptText,
+    });
+
     // Start chat with history
     const chat = model.startChat({
-      history: [
-        {
-          role: "user",
-          parts: [{ text: systemPrompt }],
-        },
-        {
-          role: "model",
-          parts: [
-            {
-              text: "I understand! I'm Brainy, your AI tutor. I've reviewed the lesson content and I'm ready to help you with any questions you have about it. What would you like to know?",
-            },
-          ],
-        },
-        ...history,
-      ],
+      history: history,
     });
 
     const result = await chat.sendMessageStream(userPrompt);
