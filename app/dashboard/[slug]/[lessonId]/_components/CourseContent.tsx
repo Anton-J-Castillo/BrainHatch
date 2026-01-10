@@ -147,16 +147,32 @@ export function CourseContent({ data, comments }: iAppProps) {
   useEffect(() => {
     if (data.type !== "READING" || isCompleted) return;
 
+    const dSafe = desktopScrollRef.current;
+    const mSafe = mobileScrollRef.current;
+
     const handleScroll = (e: Event) => {
       const container = e.target as HTMLDivElement;
       const { scrollTop, scrollHeight, clientHeight } = container;
       if (scrollHeight > clientHeight) {
         const scrollPercent = (scrollTop / (scrollHeight - clientHeight)) * 100;
+
+        // Verbose logging for mobile to see if events fire at all
+        if (container === mSafe) {
+          const logId = Math.round(scrollTop / 20);
+          if (logId % 5 === 0) {
+            // Log every ~100px
+            console.log(
+              `[SCROLL_DEBUG] Mobile: top=${Math.round(
+                scrollTop
+              )}, height=${scrollHeight}, client=${clientHeight}, %=${Math.round(
+                scrollPercent
+              )}`
+            );
+          }
+        }
+
         setScrollPercentage((prev) => {
           const next = Math.max(prev, scrollPercent);
-          if (Math.floor(next / 10) > Math.floor(prev / 10)) {
-            console.log(`[PROGRESS_DEBUG] Mobile Scroll: ${Math.round(next)}%`);
-          }
           return next;
         });
       } else if (scrollHeight > 0) {
@@ -164,11 +180,8 @@ export function CourseContent({ data, comments }: iAppProps) {
       }
     };
 
-    const d = desktopScrollRef.current;
-    const m = mobileScrollRef.current;
-
-    d?.addEventListener("scroll", handleScroll);
-    m?.addEventListener("scroll", handleScroll);
+    dSafe?.addEventListener("scroll", handleScroll);
+    mSafe?.addEventListener("scroll", handleScroll);
 
     // Initial check + Observe changes (like images loading)
     const observer = new ResizeObserver(() => {
@@ -188,12 +201,12 @@ export function CourseContent({ data, comments }: iAppProps) {
         setScrollPercentage(100);
     });
 
-    if (d) observer.observe(d);
-    if (m) observer.observe(m);
+    if (dSafe) observer.observe(dSafe);
+    if (mSafe) observer.observe(mSafe);
 
     return () => {
-      d?.removeEventListener("scroll", handleScroll);
-      m?.removeEventListener("scroll", handleScroll);
+      dSafe?.removeEventListener("scroll", handleScroll);
+      mSafe?.removeEventListener("scroll", handleScroll);
       observer.disconnect();
     };
   }, [data.type, isCompleted]);
@@ -582,7 +595,11 @@ export function CourseContent({ data, comments }: iAppProps) {
                 </Button>
               )}
             {showProgress && isOriginal && (
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-6 text-[10px] sm:text-xs font-bold text-muted-foreground mt-3 sm:mt-0 flex-1 sm:flex-none bg-muted/20 sm:bg-transparent p-2 sm:p-0 rounded-lg border border-border/50 sm:border-none">
+              <div className="relative flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-6 text-[10px] sm:text-xs font-bold text-muted-foreground mt-3 sm:mt-0 flex-1 sm:flex-none bg-muted/20 sm:bg-transparent p-2 sm:p-0 rounded-lg border border-border/50 sm:border-none">
+                {/* Mobile Debug Data */}
+                <div className="lg:hidden absolute -top-4 right-0 text-[9px] font-mono text-primary/50 pointer-events-none bg-background/50 px-1 rounded border border-primary/20">
+                  DEBUG: T:{timeSpent}s S:{Math.round(scrollPercentage)}%
+                </div>
                 {data.type === "READING" && (
                   <>
                     <div className="flex flex-col gap-1 w-full sm:w-24">
@@ -670,9 +687,6 @@ export function CourseContent({ data, comments }: iAppProps) {
                     />
                   </div>
                 )}
-                <div className="lg:hidden absolute -bottom-4 right-0 text-[8px] opacity-20 pointer-events-none">
-                  T:{timeSpent}s S:{Math.round(scrollPercentage)}%
-                </div>
               </div>
             )}
             <Button

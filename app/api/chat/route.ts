@@ -36,14 +36,23 @@ Guidelines:
       baseURL: "https://generativelanguage.googleapis.com/v1",
     });
 
-    console.log("BRAINY_DEBUG: Using model gemini-1.5-flash via AI SDK v1");
+    console.log(
+      "BRAINY_DEBUG: Using model gemini-1.5-flash via AI SDK v1 (Workaround)"
+    );
     const result = streamText({
       model: google("gemini-1.5-flash"),
-      system: systemPrompt,
-      messages: messages.map((m: { role: string; content?: string }) => ({
-        role: m.role === "user" ? "user" : "assistant",
-        content: m.content || "",
-      })),
+      messages: [
+        { role: "user", content: systemPrompt },
+        {
+          role: "assistant",
+          content:
+            "Understood. I am Brainy, your AI tutor. How can I help you with this lesson today?",
+        },
+        ...messages.map((m: { role: string; content?: string }) => ({
+          role: m.role === "user" ? "user" : "assistant",
+          content: m.content || "",
+        })),
+      ],
     });
 
     return result.toTextStreamResponse();
