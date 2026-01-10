@@ -152,7 +152,13 @@ export function CourseContent({ data, comments }: iAppProps) {
       const { scrollTop, scrollHeight, clientHeight } = container;
       if (scrollHeight > clientHeight) {
         const scrollPercent = (scrollTop / (scrollHeight - clientHeight)) * 100;
-        setScrollPercentage((prev) => Math.max(prev, scrollPercent));
+        setScrollPercentage((prev) => {
+          const next = Math.max(prev, scrollPercent);
+          if (Math.floor(next / 10) > Math.floor(prev / 10)) {
+            console.log(`[PROGRESS_DEBUG] Mobile Scroll: ${Math.round(next)}%`);
+          }
+          return next;
+        });
       } else if (scrollHeight > 0) {
         setScrollPercentage(100);
       }
@@ -330,7 +336,7 @@ export function CourseContent({ data, comments }: iAppProps) {
       const hasQuestions = readingQuestions.length > 0;
       const questionsPassed = !hasQuestions || knowledgeCheckPassed;
       return (
-        scrollPercentage >= 95 &&
+        scrollPercentage >= 90 &&
         timeSpent >= minTimeRequired &&
         questionsPassed
       );
@@ -617,12 +623,12 @@ export function CourseContent({ data, comments }: iAppProps) {
                         <span
                           className={cn(
                             "font-mono",
-                            scrollPercentage >= 95 && "text-green-500"
+                            scrollPercentage >= 90 && "text-green-500"
                           )}
                         >
                           {Math.min(
                             100,
-                            Math.floor((scrollPercentage / 95) * 100)
+                            Math.floor((scrollPercentage / 90) * 100)
                           )}
                           %
                         </span>
@@ -630,11 +636,11 @@ export function CourseContent({ data, comments }: iAppProps) {
                       <Progress
                         value={Math.min(
                           100,
-                          Math.floor((scrollPercentage / 95) * 100)
+                          Math.floor((scrollPercentage / 90) * 100)
                         )}
                         className="h-1 sm:h-1.5"
                         indicatorClassName={cn(
-                          scrollPercentage >= 95 ? "bg-green-500" : ""
+                          scrollPercentage >= 90 ? "bg-green-500" : ""
                         )}
                       />
                     </div>
@@ -664,6 +670,9 @@ export function CourseContent({ data, comments }: iAppProps) {
                     />
                   </div>
                 )}
+                <div className="lg:hidden absolute -bottom-4 right-0 text-[8px] opacity-20 pointer-events-none">
+                  T:{timeSpent}s S:{Math.round(scrollPercentage)}%
+                </div>
               </div>
             )}
             <Button

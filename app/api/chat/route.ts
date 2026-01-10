@@ -33,13 +33,12 @@ Guidelines:
 
     const google = createGoogleGenerativeAI({
       apiKey,
+      baseURL: "https://generativelanguage.googleapis.com/v1",
     });
 
-    console.log(
-      "BRAINY_DEBUG: Using model gemini-1.5-flash-latest via AI SDK v1"
-    );
+    console.log("BRAINY_DEBUG: Using model gemini-1.5-flash via AI SDK v1");
     const result = streamText({
-      model: google("gemini-1.5-flash-latest"),
+      model: google("gemini-1.5-flash"),
       system: systemPrompt,
       messages: messages.map((m: { role: string; content?: string }) => ({
         role: m.role === "user" ? "user" : "assistant",
