@@ -806,6 +806,7 @@ export function CourseContent({ data, comments }: iAppProps) {
                       <div
                         ref={mobileScrollRef}
                         className="h-full overflow-y-auto w-full p-6 scrollbar-hide"
+                        style={{ WebkitOverflowScrolling: "touch" }}
                       >
                         <div className="max-w-4xl mx-auto space-y-6">
                           {data.type === "READING" && (

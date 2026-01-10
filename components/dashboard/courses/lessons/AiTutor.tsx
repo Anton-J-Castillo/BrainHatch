@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { useChat } from "@ai-sdk/react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -20,19 +19,24 @@ interface AiTutorProps {
   lessonContent: string;
 }
 
+interface Message {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+}
+
 export const AiTutor = ({ lessonTitle, lessonContent }: AiTutorProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [input, setInput] = useState("");
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const lessonContext = `
 Title: ${lessonTitle}
 Content: ${lessonContent}
   `.trim();
-
-  const { messages, sendMessage, status, error } = useChat({});
-
-  const isLoading = status === "submitted" || status === "streaming";
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -44,13 +48,85 @@ Content: ${lessonContent}
     e.preventDefault();
     if (!input.trim() || isLoading) return;
 
-    const userMessage = input;
-    setInput(""); // Clear input immediately
+    const userMessage = input.trim();
+    setInput("");
+    setError(null);
 
-    // Explicitly casting to any to bypass strict type checking for the message structure
-    await sendMessage({ role: "user", content: userMessage } as any, {
-      body: { lessonContext },
-    });
+    // Add user message
+    const newUserMessage: Message = {
+      id: Date.now().toString(),
+      role: "user",
+      content: userMessage,
+    };
+    setMessages((prev) => [...prev, newUserMessage]);
+    setIsLoading(true);
+
+    try {
+      console.log("Sending message to /api/chat...");
+      const response = await fetch("/api/chat", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          messages: [
+            ...messages.map((m) => ({
+              role: m.role,
+              content: m.content,
+            })),
+            { role: "user", content: userMessage },
+          ],
+          lessonContext,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to get response");
+      }
+
+      // Create assistant message
+      const assistantMessageId = (Date.now() + 1).toString();
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: assistantMessageId,
+          role: "assistant",
+          content: "",
+        },
+      ]);
+
+      // Read the stream
+      const reader = response.body?.getReader();
+      const decoder = new TextDecoder();
+
+      if (!reader) {
+        throw new Error("No response body");
+      }
+
+      let accumulatedText = "";
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        const chunk = decoder.decode(value, { stream: true });
+        accumulatedText += chunk;
+
+        // Update the assistant message with accumulated text
+        setMessages((prev) =>
+          prev.map((msg) =>
+            msg.id === assistantMessageId
+              ? { ...msg, content: accumulatedText }
+              : msg
+          )
+        );
+      }
+    } catch (err) {
+      setError("An error occurred. Please try again.");
+      console.error("Chat error:", err);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -61,7 +137,7 @@ Content: ${lessonContent}
     <>
       <div
         className={cn(
-          "fixed bottom-24 right-6 w-96 z-50 transition-all duration-300 transform",
+          "fixed bottom-20 right-4 left-4 md:left-auto md:right-6 md:w-96 z-50 transition-all duration-300 transform",
           isOpen
             ? "translate-y-0 opacity-100 scale-100"
             : "translate-y-10 opacity-0 scale-95 pointer-events-none"
@@ -99,8 +175,7 @@ Content: ${lessonContent}
                 </div>
               )}
 
-              {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-              {messages.map((m: any) => (
+              {messages.map((m) => (
                 <div
                   key={m.id}
                   className={cn(
@@ -132,7 +207,7 @@ Content: ${lessonContent}
 
               {error && (
                 <div className="text-xs text-destructive text-center mt-2 p-2 bg-destructive/10 rounded-md">
-                  An error occurred. Please try again.
+                  {error}
                 </div>
               )}
             </div>
@@ -166,7 +241,7 @@ Content: ${lessonContent}
       {!isOpen && (
         <Button
           onClick={() => setIsOpen(true)}
-          className="fixed bottom-6 right-6 size-14 rounded-full shadow-lg hover:shadow-xl transition-all duration-300 z-50 bg-linear-to-tr from-primary to-violet-500 animate-in fade-in zoom-in"
+          className="fixed bottom-4 right-4 md:bottom-6 md:right-6 size-14 rounded-full shadow-lg hover:shadow-xl transition-all duration-300 z-50 bg-linear-to-tr from-primary to-violet-500 animate-in fade-in zoom-in"
         >
           <Bot className="size-8 text-white" />
         </Button>
