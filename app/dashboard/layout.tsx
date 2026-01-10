@@ -55,13 +55,11 @@ export default async function DashboardLayout({
         variant="inset"
         canCreateCourses={userRaw?.canCreateCourses}
       />
-      <SidebarInset className="bg-background transition-colors duration-500 overflow-hidden flex flex-col h-full">
+      <SidebarInset className="bg-background transition-colors duration-500 flex flex-col h-full">
         <SiteHeader />
-        <div className="flex flex-1 flex-col min-h-0 overflow-hidden">
-          <div className="@container/main flex flex-1 flex-col min-h-0 overflow-hidden">
-            <div className="flex flex-1 flex-col min-h-0 overflow-hidden">
-              {children}
-            </div>
+        <div className="flex flex-1 flex-col min-h-0">
+          <div className="@container/main flex flex-1 flex-col min-h-0">
+            <div className="flex flex-1 flex-col min-h-0">{children}</div>
           </div>
         </div>
       </SidebarInset>

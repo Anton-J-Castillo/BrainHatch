@@ -54,7 +54,7 @@ Content: ${lessonContent}
 
     // Add user message
     const newUserMessage: Message = {
-      id: Date.now().toString(),
+      id: `user-${Date.now()}`,
       role: "user",
       content: userMessage,
     };
@@ -85,7 +85,7 @@ Content: ${lessonContent}
       }
 
       // Create assistant message
-      const assistantMessageId = (Date.now() + 1).toString();
+      const assistantMessageId = `assist-${Date.now()}`;
       setMessages((prev) => [
         ...prev,
         {
@@ -110,9 +110,18 @@ Content: ${lessonContent}
         if (done) break;
 
         const chunk = decoder.decode(value, { stream: true });
-        accumulatedText += chunk;
+        // Vercel AI SDK Data Stream format handling: 0:"token"
+        const lines = chunk.split("\n");
+        for (const line of lines) {
+          if (line.startsWith("0:")) {
+            const text = line
+              .slice(3, -1)
+              .replace(/\\n/g, "\n")
+              .replace(/\\"/g, '"');
+            accumulatedText += text;
+          }
+        }
 
-        // Update the assistant message with accumulated text
         setMessages((prev) =>
           prev.map((msg) =>
             msg.id === assistantMessageId

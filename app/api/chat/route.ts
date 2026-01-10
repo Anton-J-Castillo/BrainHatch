@@ -1,4 +1,5 @@
-import { GoogleGenerativeAI } from "@google/generative-ai";
+import { google } from "@ai-sdk/google";
+import { streamText } from "ai";
 
 export const maxDuration = 30;
 
@@ -14,8 +15,7 @@ export async function POST(req: Request) {
       });
     }
 
-    // Build the prompt with system message and conversation history
-    const systemPromptText = `You are Brainy, a helpful and enthusiastic AI tutor for the BrainHatch learning platform.
+    const systemPrompt = `You are Brainy, a helpful and enthusiastic AI tutor for the BrainHatch learning platform.
     
 You are currently helping a student with a specific lesson. 
 Review the following lesson content to answer their questions accurately:
@@ -31,71 +31,16 @@ Guidelines:
 4. Use markdown for formatting (lists, bold text, code blocks) if helpful.
 5. Keep responses relatively short unless a detailed explanation is requested.`;
 
-    // Convert messages to Gemini format
-    interface Message {
-      role: string;
-      content?: string;
-      parts?: Array<{ text?: string; type?: string }>;
-    }
-
-    const history = messages.slice(0, -1).map((msg: Message) => {
-      const text = msg.content || msg.parts?.find((p) => p.text)?.text || "";
-      return {
-        role: msg.role === "user" ? "user" : "model",
-        parts: [{ text }],
-      };
+    const result = streamText({
+      model: google("gemini-1.5-flash"),
+      system: systemPrompt,
+      messages: messages.map((m: { role: string; content?: string }) => ({
+        role: m.role === "user" ? "user" : "assistant",
+        content: m.content || "",
+      })),
     });
 
-    const lastMessage = messages[messages.length - 1] as Message;
-    const userPrompt =
-      lastMessage.content || lastMessage.parts?.find((p) => p.text)?.text || "";
-
-    if (!userPrompt.trim()) {
-      return new Response(JSON.stringify({ error: "Empty message" }), {
-        status: 400,
-        headers: { "Content-Type": "application/json" },
-      });
-    }
-
-    const genAI = new GoogleGenerativeAI(apiKey);
-    const model = genAI.getGenerativeModel({
-      model: "gemini-1.5-flash-latest",
-      systemInstruction: systemPromptText,
-    });
-
-    // Start chat with history
-    const chat = model.startChat({
-      history: history,
-    });
-
-    const result = await chat.sendMessageStream(userPrompt);
-
-    // Create a text stream from the Gemini response
-    const encoder = new TextEncoder();
-    const stream = new ReadableStream({
-      async start(controller) {
-        try {
-          for await (const chunk of result.stream) {
-            const text = chunk.text();
-            if (text) {
-              controller.enqueue(encoder.encode(text));
-            }
-          }
-          controller.close();
-        } catch (error) {
-          console.error("Stream error:", error);
-          controller.error(error);
-        }
-      },
-    });
-
-    return new Response(stream, {
-      headers: {
-        "Content-Type": "text/plain; charset=utf-8",
-        "Cache-Control": "no-cache",
-        Connection: "keep-alive",
-      },
-    });
+    return result.toDataStreamResponse();
   } catch (error) {
     console.error("Chat API error:", error);
     return new Response(
