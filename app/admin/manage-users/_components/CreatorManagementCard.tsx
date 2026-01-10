@@ -66,7 +66,7 @@ export function CreatorManagementCard({ creator }: CreatorManagementCardProps) {
     <Card>
       <CardHeader>
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-4 min-w-0">
             <Link href={`/dashboard/user/${creator.id}`}>
               <Avatar className="h-16 w-16 hover:opacity-80 transition-opacity">
                 <AvatarImage
@@ -80,16 +80,18 @@ export function CreatorManagementCard({ creator }: CreatorManagementCardProps) {
                 </AvatarFallback>
               </Avatar>
             </Link>
-            <div>
+            <div className="min-w-0">
               <Link
                 href={`/dashboard/user/${creator.id}`}
-                className="hover:underline"
+                className="hover:underline block truncate"
               >
-                <CardTitle className="text-xl">
+                <CardTitle className="text-xl truncate">
                   {creator.name || creator.email.split("@")[0]}
                 </CardTitle>
               </Link>
-              <p className="text-sm text-muted-foreground">{creator.email}</p>
+              <p className="text-sm text-muted-foreground truncate">
+                {creator.email}
+              </p>
               <p className="text-xs text-muted-foreground mt-1">
                 Creator since {new Date(creator.createdAt).toLocaleDateString()}
               </p>

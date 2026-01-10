@@ -105,11 +105,11 @@ export function ShopItemRow({ item }: { item: ShopItem }) {
 
   return (
     <div
-      className={`flex items-center justify-between p-4 border rounded-lg ${
+      className={`flex flex-col items-start sm:flex-row sm:items-center justify-between p-4 border rounded-lg gap-4 ${
         !item.isVisible ? "bg-muted/50 opacity-70" : ""
       }`}
     >
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-4 w-full">
         <div className="relative size-12 bg-muted rounded overflow-hidden flex items-center justify-center">
           {item.type === "USERNAME_EFFECT" ? (
             // Username Effect Preview

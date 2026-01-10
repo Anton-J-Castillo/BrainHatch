@@ -59,7 +59,7 @@ export default async function DashboardLayout({
         <SiteHeader />
         <div className="flex flex-1 flex-col min-h-0 overflow-hidden">
           <div className="@container/main flex flex-1 flex-col min-h-0 overflow-hidden">
-            <div className="flex flex-1 flex-col min-h-0 overflow-hidden">
+            <div className="flex flex-1 flex-col min-h-0 overflow-y-auto">
               {children}
             </div>
           </div>
