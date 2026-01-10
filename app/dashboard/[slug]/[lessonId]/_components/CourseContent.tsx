@@ -767,11 +767,11 @@ export function CourseContent({ data, comments }: iAppProps) {
 
             {/* Scrollable Content Area */}
             <div className="flex-1 w-full relative flex flex-col min-h-0">
-              <div className="lg:hidden flex-1 flex flex-col min-h-0 min-w-0">
-                {isMounted ? (
+              {isMounted ? (
+                <div className="lg:hidden flex-1 flex flex-col h-full overflow-hidden min-h-0 min-w-0">
                   <Tabs
                     defaultValue="content"
-                    className="flex flex-col flex-1 min-h-0"
+                    className="flex-1 flex flex-col h-full overflow-hidden min-h-0 min-w-0"
                   >
                     <TabsList className="w-full grid grid-cols-3 h-auto p-1 rounded-none border-b shrink-0 bg-background">
                       <TabsTrigger
@@ -827,7 +827,7 @@ export function CourseContent({ data, comments }: iAppProps) {
 
                     <TabsContent
                       value="content"
-                      className="flex-1 m-0 p-0 flex flex-col min-h-0"
+                      className="flex-1 m-0 p-0 flex flex-col h-full overflow-hidden min-h-0"
                     >
                       <div
                         ref={mobileScrollRef}
@@ -925,8 +925,8 @@ export function CourseContent({ data, comments }: iAppProps) {
                       />
                     </TabsContent>
                   </Tabs>
-                ) : null}
-              </div>
+                </div>
+              ) : null}
 
               {/* Desktop Content View (LG+) */}
               <div
@@ -1054,6 +1054,10 @@ export function CourseContent({ data, comments }: iAppProps) {
                 </div>
               </div>
             </div>
+            <AiTutor
+              lessonTitle={data.title}
+              lessonContent={lessonTextContent}
+            />
           </div>
 
           {/* Desktop Side Panel (LG+) */}
@@ -1073,7 +1077,6 @@ export function CourseContent({ data, comments }: iAppProps) {
             </aside>
           )}
         </div>
-        <AiTutor lessonTitle={data.title} lessonContent={lessonTextContent} />
       </PomodoroProvider>
     </div>
   );
