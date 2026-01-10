@@ -50,19 +50,21 @@ export function QuestionsListEditor({
   onChange,
 }: QuestionsListEditorProps) {
   // Helpers
-  const addQuestion = () =>
+  const addQuestion = () => {
+    const safeId = () => Math.random().toString(36).substring(2, 11);
     onChange([
       ...questions,
       {
-        id: crypto.randomUUID(),
+        id: safeId(),
         question: "",
         type: "MULTIPLE_CHOICE",
         options: [
-          { id: crypto.randomUUID(), text: "", isCorrect: false },
-          { id: crypto.randomUUID(), text: "", isCorrect: false },
+          { id: safeId(), text: "", isCorrect: false },
+          { id: safeId(), text: "", isCorrect: false },
         ],
       },
     ]);
+  };
 
   const removeQuestion = (questionId: string) =>
     onChange(questions.filter((q) => q.id !== questionId));
@@ -126,7 +128,8 @@ export function QuestionsListEditor({
       )
     );
 
-  const addOption = (questionId: string) =>
+  const addOption = (questionId: string) => {
+    const safeId = () => Math.random().toString(36).substring(2, 11);
     onChange(
       questions.map((q) =>
         q.id === questionId
@@ -135,7 +138,7 @@ export function QuestionsListEditor({
               options: [
                 ...q.options,
                 {
-                  id: crypto.randomUUID(),
+                  id: safeId(),
                   text: "",
                   isCorrect:
                     q.type === "LIST_IT" ||
@@ -150,6 +153,7 @@ export function QuestionsListEditor({
           : q
       )
     );
+  };
 
   const removeOption = (questionId: string, optionId: string) =>
     onChange(

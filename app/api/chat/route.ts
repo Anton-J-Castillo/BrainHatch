@@ -1,4 +1,4 @@
-import { google } from "@ai-sdk/google";
+import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { streamText } from "ai";
 
 export const maxDuration = 30;
@@ -31,8 +31,15 @@ Guidelines:
 4. Use markdown for formatting (lists, bold text, code blocks) if helpful.
 5. Keep responses relatively short unless a detailed explanation is requested.`;
 
+    const google = createGoogleGenerativeAI({
+      apiKey,
+    });
+
+    console.log(
+      "BRAINY_DEBUG: Using model gemini-1.5-flash-latest via AI SDK v1"
+    );
     const result = streamText({
-      model: google("gemini-1.5-flash"),
+      model: google("gemini-1.5-flash-latest"),
       system: systemPrompt,
       messages: messages.map((m: { role: string; content?: string }) => ({
         role: m.role === "user" ? "user" : "assistant",
@@ -40,7 +47,7 @@ Guidelines:
       })),
     });
 
-    return result.toDataStreamResponse();
+    return result.toTextStreamResponse();
   } catch (error) {
     console.error("Chat API error:", error);
     return new Response(

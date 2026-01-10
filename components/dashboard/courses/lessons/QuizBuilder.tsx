@@ -65,17 +65,20 @@ interface QuizBuilderProps {
 }
 
 export function QuizBuilder({ lessonId, onChange }: QuizBuilderProps) {
-  const [questions, setQuestions] = useState<QuizQuestion[]>([
-    {
-      id: crypto.randomUUID(),
-      question: "",
-      type: "MULTIPLE_CHOICE",
-      options: [
-        { id: crypto.randomUUID(), text: "", isCorrect: false },
-        { id: crypto.randomUUID(), text: "", isCorrect: false },
-      ],
-    },
-  ]);
+  const [questions, setQuestions] = useState<QuizQuestion[]>(() => {
+    const safeId = () => Math.random().toString(36).substring(2, 11);
+    return [
+      {
+        id: safeId(),
+        question: "",
+        type: "MULTIPLE_CHOICE",
+        options: [
+          { id: safeId(), text: "", isCorrect: false },
+          { id: safeId(), text: "", isCorrect: false },
+        ],
+      },
+    ];
+  });
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -107,19 +110,21 @@ export function QuizBuilder({ lessonId, onChange }: QuizBuilderProps) {
     if (onChange) onChange(questions);
   }, [questions, onChange]);
 
-  const addQuestion = () =>
+  const addQuestion = () => {
+    const safeId = () => Math.random().toString(36).substring(2, 11);
     setQuestions([
       ...questions,
       {
-        id: crypto.randomUUID(),
+        id: safeId(),
         question: "",
         type: "MULTIPLE_CHOICE",
         options: [
-          { id: crypto.randomUUID(), text: "", isCorrect: false },
-          { id: crypto.randomUUID(), text: "", isCorrect: false },
+          { id: safeId(), text: "", isCorrect: false },
+          { id: safeId(), text: "", isCorrect: false },
         ],
       },
     ]);
+  };
 
   const removeQuestion = (questionId: string) =>
     setQuestions(questions.filter((q) => q.id !== questionId));
@@ -178,7 +183,8 @@ export function QuizBuilder({ lessonId, onChange }: QuizBuilderProps) {
       )
     );
 
-  const addOption = (questionId: string) =>
+  const addOption = (questionId: string) => {
+    const safeId = () => Math.random().toString(36).substring(2, 11);
     setQuestions(
       questions.map((q) =>
         q.id === questionId
@@ -187,7 +193,7 @@ export function QuizBuilder({ lessonId, onChange }: QuizBuilderProps) {
               options: [
                 ...q.options,
                 {
-                  id: crypto.randomUUID(),
+                  id: safeId(),
                   text: "",
                   isCorrect:
                     q.type === "LIST_IT" ||
@@ -202,6 +208,7 @@ export function QuizBuilder({ lessonId, onChange }: QuizBuilderProps) {
           : q
       )
     );
+  };
 
   const removeOption = (questionId: string, optionId: string) =>
     setQuestions(

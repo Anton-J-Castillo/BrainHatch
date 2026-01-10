@@ -743,8 +743,8 @@ export function CourseContent({ data, comments }: iAppProps) {
             )}
 
             {/* Scrollable Content Area */}
-            <div className="flex-1 overflow-hidden w-full relative flex flex-col min-h-0">
-              <div className="lg:hidden h-full flex flex-col min-h-0">
+            <div className="flex-1 w-full relative flex flex-col min-h-0">
+              <div className="lg:hidden flex-1 flex flex-col min-h-0 min-w-0">
                 {isMounted ? (
                   <Tabs
                     defaultValue="content"
@@ -804,11 +804,11 @@ export function CourseContent({ data, comments }: iAppProps) {
 
                     <TabsContent
                       value="content"
-                      className="flex-1 m-0 p-0 overflow-hidden flex flex-col min-h-0"
+                      className="flex-1 m-0 p-0 flex flex-col min-h-0"
                     >
                       <div
                         ref={mobileScrollRef}
-                        className="flex-1 overflow-y-auto w-full p-6"
+                        className="flex-1 overflow-y-auto w-full p-4 md:p-6 overscroll-contain"
                         style={{ WebkitOverflowScrolling: "touch" }}
                       >
                         <div className="max-w-4xl mx-auto space-y-6">
