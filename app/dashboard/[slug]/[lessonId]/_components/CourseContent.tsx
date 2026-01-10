@@ -567,10 +567,8 @@ export function CourseContent({ data, comments }: iAppProps) {
               )}
             {showProgress && isOriginal && (
               <div className="relative flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-6 text-[10px] sm:text-xs font-bold text-muted-foreground mt-3 sm:mt-0 flex-1 sm:flex-none bg-muted/20 sm:bg-transparent p-2 sm:p-0 rounded-lg border border-border/50 sm:border-none">
-                {/* Mobile Debug Data */}
-                <div className="lg:hidden absolute -top-4 right-0 text-[9px] font-mono text-primary/50 pointer-events-none bg-background/50 px-1 rounded border border-primary/20">
-                  DEBUG: T:{timeSpent}s S:{Math.round(scrollPercentage)}%
-                </div>
+                {/* Mobile Debug Data Removed */}
+
                 {data.type === "READING" && (
                   <>
                     <div className="flex flex-col gap-1 w-full sm:w-24">
