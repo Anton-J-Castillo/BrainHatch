@@ -6,6 +6,7 @@ import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
 import { prisma } from "@/lib/db";
 import { redirect } from "next/navigation";
+import { cn } from "@/lib/utils";
 
 export default async function DashboardLayout({
   children,
@@ -42,7 +43,7 @@ export default async function DashboardLayout({
 
   return (
     <SidebarProvider
-      className={themeClass}
+      className={cn(themeClass, "h-svh overflow-hidden")}
       style={
         {
           "--sidebar-width": "calc(var(--spacing) * 72)",
@@ -54,11 +55,11 @@ export default async function DashboardLayout({
         variant="inset"
         canCreateCourses={userRaw?.canCreateCourses}
       />
-      <SidebarInset className="bg-background transition-colors duration-500">
+      <SidebarInset className="bg-background transition-colors duration-500 overflow-hidden flex flex-col h-full">
         <SiteHeader />
-        <div className="flex flex-1 flex-col">
-          <div className="@container/main flex flex-1 flex-col gap-2">
-            <div className="flex flex-1 flex-col gap-4 py-4 md:gap-6 md:py-6 px-4 lg:px-6">
+        <div className="flex flex-1 flex-col min-h-0 overflow-hidden">
+          <div className="@container/main flex flex-1 flex-col min-h-0 overflow-hidden">
+            <div className="flex flex-1 flex-col min-h-0 overflow-hidden">
               {children}
             </div>
           </div>
