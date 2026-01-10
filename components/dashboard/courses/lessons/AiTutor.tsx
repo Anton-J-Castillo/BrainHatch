@@ -112,15 +112,25 @@ Content: ${lessonContent}
         const chunk = decoder.decode(value, { stream: true });
         // Vercel AI SDK Data Stream format handling: 0:"token"
         const lines = chunk.split("\n");
+        let parsedChunk = "";
+        let isDataStream = false;
+
         for (const line of lines) {
           if (line.startsWith("0:")) {
+            isDataStream = true;
             const text = line
               .slice(3, -1)
               .replace(/\\n/g, "\n")
               .replace(/\\"/g, '"');
-            accumulatedText += text;
+            parsedChunk += text;
           }
         }
+
+        if (!isDataStream) {
+          parsedChunk = chunk;
+        }
+
+        accumulatedText += parsedChunk;
 
         setMessages((prev) =>
           prev.map((msg) =>

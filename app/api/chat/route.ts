@@ -1,4 +1,4 @@
-import { createGoogleGenerativeAI } from "@ai-sdk/google";
+import { createGroq } from "@ai-sdk/groq";
 import { streamText } from "ai";
 
 export const maxDuration = 30;
@@ -7,12 +7,15 @@ export async function POST(req: Request) {
   try {
     const { messages, lessonContext } = await req.json();
 
-    const apiKey = process.env.GOOGLE_GENERATIVE_AI_API_KEY;
+    const apiKey = process.env.GROQ_API_KEY;
     if (!apiKey) {
-      return new Response(JSON.stringify({ error: "API key not configured" }), {
-        status: 500,
-        headers: { "Content-Type": "application/json" },
-      });
+      return new Response(
+        JSON.stringify({ error: "GROQ_API_KEY not configured" }),
+        {
+          status: 500,
+          headers: { "Content-Type": "application/json" },
+        }
+      );
     }
 
     const systemPrompt = `You are Brainy, a helpful and enthusiastic AI tutor for the BrainHatch learning platform.
@@ -31,15 +34,15 @@ Guidelines:
 4. Use markdown for formatting (lists, bold text, code blocks) if helpful.
 5. Keep responses relatively short unless a detailed explanation is requested.`;
 
-    const google = createGoogleGenerativeAI({
+    const groq = createGroq({
       apiKey,
     });
 
-    console.log("BRAINY_DEBUG_V10_FINAL: Using gemini-pro-latest");
+    console.log("BRAINY_DEBUG_V12_GROQ: Using llama-3.3-70b-versatile");
     const result = streamText({
-      model: google("gemini-pro-latest"),
+      model: groq("llama-3.3-70b-versatile"),
       messages: [
-        { role: "user", content: systemPrompt },
+        { role: "system", content: systemPrompt },
         {
           role: "assistant",
           content:

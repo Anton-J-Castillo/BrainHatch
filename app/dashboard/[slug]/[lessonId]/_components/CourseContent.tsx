@@ -144,46 +144,21 @@ export function CourseContent({ data, comments }: iAppProps) {
   }, [data.type, isCompleted]);
 
   // Scroll Percentage Effect
+  // Scroll Handler (Direct)
+  const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
+    const container = e.currentTarget;
+    const { scrollTop, scrollHeight, clientHeight } = container;
+    if (scrollHeight > clientHeight) {
+      const scrollPercent = (scrollTop / (scrollHeight - clientHeight)) * 100;
+      setScrollPercentage((prev) => Math.max(prev, scrollPercent));
+    } else if (scrollHeight > 0) {
+      setScrollPercentage(100);
+    }
+  };
+
+  // Initial check + Observe changes (like images loading)
   useEffect(() => {
     if (data.type !== "READING" || isCompleted) return;
-
-    const dSafe = desktopScrollRef.current;
-    const mSafe = mobileScrollRef.current;
-
-    const handleScroll = (e: Event) => {
-      const container = e.target as HTMLDivElement;
-      const { scrollTop, scrollHeight, clientHeight } = container;
-      if (scrollHeight > clientHeight) {
-        const scrollPercent = (scrollTop / (scrollHeight - clientHeight)) * 100;
-
-        // Verbose logging for mobile to see if events fire at all
-        if (container === mSafe) {
-          const logId = Math.round(scrollTop / 20);
-          if (logId % 5 === 0) {
-            // Log every ~100px
-            console.log(
-              `[SCROLL_DEBUG] Mobile: top=${Math.round(
-                scrollTop
-              )}, height=${scrollHeight}, client=${clientHeight}, %=${Math.round(
-                scrollPercent
-              )}`
-            );
-          }
-        }
-
-        setScrollPercentage((prev) => {
-          const next = Math.max(prev, scrollPercent);
-          return next;
-        });
-      } else if (scrollHeight > 0) {
-        setScrollPercentage(100);
-      }
-    };
-
-    dSafe?.addEventListener("scroll", handleScroll);
-    mSafe?.addEventListener("scroll", handleScroll);
-
-    // Initial check + Observe changes (like images loading)
     const observer = new ResizeObserver(() => {
       const dSafe = desktopScrollRef.current;
       const mSafe = mobileScrollRef.current;
@@ -201,14 +176,10 @@ export function CourseContent({ data, comments }: iAppProps) {
         setScrollPercentage(100);
     });
 
-    if (dSafe) observer.observe(dSafe);
-    if (mSafe) observer.observe(mSafe);
+    if (desktopScrollRef.current) observer.observe(desktopScrollRef.current);
+    if (mobileScrollRef.current) observer.observe(mobileScrollRef.current);
 
-    return () => {
-      dSafe?.removeEventListener("scroll", handleScroll);
-      mSafe?.removeEventListener("scroll", handleScroll);
-      observer.disconnect();
-    };
+    return () => observer.disconnect();
   }, [data.type, isCompleted]);
 
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -831,6 +802,7 @@ export function CourseContent({ data, comments }: iAppProps) {
                     >
                       <div
                         ref={mobileScrollRef}
+                        onScroll={handleScroll}
                         className="flex-1 overflow-y-auto w-full p-4 md:p-6 overscroll-contain"
                         style={{ WebkitOverflowScrolling: "touch" }}
                       >
@@ -931,6 +903,7 @@ export function CourseContent({ data, comments }: iAppProps) {
               {/* Desktop Content View (LG+) */}
               <div
                 ref={desktopScrollRef}
+                onScroll={handleScroll}
                 className="hidden lg:block p-8 h-full custom-scrollbar overflow-y-auto"
               >
                 <div
