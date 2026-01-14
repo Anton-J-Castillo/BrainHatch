@@ -4,6 +4,7 @@ import { ThemeToggle } from "../ui/themeToggle";
 import { NotificationBell } from "../NotificationBell";
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
+import { HeaderQuestTrigger } from "../gamification/HeaderQuestTrigger";
 
 export async function SiteHeader() {
   const session = await auth.api.getSession({
@@ -21,7 +22,12 @@ export async function SiteHeader() {
         <div id="header-lesson-toggle" />
         <h1 className="text-base font-medium">BrainHatch</h1>
         <div className="ml-auto flex items-center gap-2">
-          {session && <NotificationBell userId={session.user.id} />}
+          {session && (
+            <>
+              <HeaderQuestTrigger />
+              <NotificationBell userId={session.user.id} />
+            </>
+          )}
           <ThemeToggle />
         </div>
       </div>

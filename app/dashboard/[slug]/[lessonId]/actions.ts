@@ -8,6 +8,8 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { emitNotification } from "@/app/actions/notifications";
 import { type BadgeConfig } from "@/components/cosmetics/UserBadge";
+import { awardXP, updateQuestProgress } from "@/lib/gamification";
+import { QuestType } from "@/lib/generated/prisma";
 
 type DescriptionNode = {
   text?: string;
@@ -178,6 +180,17 @@ export async function markLessonComplete(
         id: `bp-${Date.now()}-${session.id}`,
         createdAt: new Date(),
       });
+    }
+
+    // Award XP and Update Quests if first time completing (pointsAwarded is used here as a proxy for "first time original completion benefits")
+    if (!pointsAlreadyAwarded && isOriginal) {
+      let xpToAward = 50; // Base XP
+      if (lesson.type === "QUIZ" && score === 100 && !existingProgress) {
+        xpToAward += 50; // Bonus for perfect first try quiz
+      }
+
+      await awardXP(session.id, xpToAward);
+      await updateQuestProgress(session.id, QuestType.LESSON_COMPLETION, 1);
     }
 
     revalidatePath(`/dashboard/${slug}`);

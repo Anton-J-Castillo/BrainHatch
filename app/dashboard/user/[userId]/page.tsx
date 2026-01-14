@@ -11,6 +11,10 @@ import { UserBadge, type BadgeConfig } from "@/components/cosmetics/UserBadge";
 import { UserBanner } from "@/components/cosmetics/UserBanner";
 import { cn } from "@/lib/utils";
 import { UsernameDisplay } from "@/components/cosmetics/UsernameDisplay";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { StatsTab } from "./_components/StatsTab";
+import { QuestSidebar } from "./_components/QuestSidebar";
+import { IconChartBar, IconBooks, IconGlobe } from "@tabler/icons-react";
 
 export default async function UserProfilePage({
   params,
@@ -28,6 +32,9 @@ export default async function UserProfilePage({
     equippedBadges,
     equippedBanner,
     equippedTheme,
+    enrolledCoursesCount,
+    completedLessonsCount,
+    questProgress,
   } = await getPublicProfileData(userId);
 
   if (!user) {
@@ -88,6 +95,9 @@ export default async function UserProfilePage({
                         effect={user.usernameEffect}
                         className="text-4xl md:text-6xl font-black tracking-tight drop-shadow-xl"
                       />
+                      <span className="bg-primary/20 text-primary text-2xl md:text-3xl px-3 py-1 rounded-2xl font-black border-2 border-primary/20">
+                        {user.level}
+                      </span>
                     </h1>
                     <div className="flex flex-wrap items-center justify-center md:justify-start gap-2 w-full md:w-auto">
                       <ProfileBadges
@@ -153,120 +163,155 @@ export default async function UserProfilePage({
           </div>
         </UserBanner>
 
-        {/* Communities Section - Horizontal Scroll */}
-        <div className="space-y-6">
-          <div className="flex items-center justify-between">
-            <h2 className="text-2xl font-bold flex items-center gap-2">
-              <IconUsers className="size-6 text-primary" />
-              Communities
-              <span className="bg-primary/10 text-primary text-xs px-2 py-0.5 rounded-full">
-                {studyGroups.length}
-              </span>
-            </h2>
-          </div>
-
-          {studyGroups.length === 0 ? (
-            <Card
-              className="bg-muted/30 border-dashed"
-              style={
-                user.equippedProfileTheme
-                  ? ({
-                      backgroundColor: "var(--profile-card)",
-                      borderColor: "var(--profile-border)",
-                      color: "var(--profile-text)",
-                    } as React.CSSProperties)
-                  : undefined
-              }
+        <Tabs defaultValue="stats" className="space-y-8">
+          <TabsList className="bg-muted/50 p-1 rounded-2xl border flex w-fit mx-auto md:mx-0">
+            <TabsTrigger
+              value="stats"
+              className="rounded-xl mx-2 px-6 py-2.5 flex items-center gap-2 data-[state=active]:bg-background data-[state=active]:shadow-lg"
             >
-              <CardContent className="h-40 flex items-center justify-center text-muted-foreground italic">
-                Not part of any public communities yet.
-              </CardContent>
-            </Card>
-          ) : (
-            <div className="relative">
-              <div className="w-full overflow-x-auto pb-4 custom-scrollbar">
-                <div className="flex w-max space-x-6 px-4">
-                  {studyGroups.map((group) => (
-                    <Link
-                      key={group.id}
-                      href={`/dashboard/social/group/${group.id}`}
-                      className="flex flex-col items-center gap-3 w-48 p-5 rounded-2xl border bg-card hover:border-primary/50 hover:shadow-lg transition-all group shrink-0"
-                      style={
-                        user.equippedProfileTheme
-                          ? ({
-                              backgroundColor: "var(--profile-card)",
-                              borderColor: "var(--profile-border)",
-                              color: "var(--profile-text)",
-                            } as React.CSSProperties)
-                          : undefined
-                      }
-                    >
-                      <div className="size-20 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center overflow-hidden transition-transform group-hover:scale-105 shadow-inner">
-                        {group.image ? (
-                          <Image
-                            src={group.image}
-                            alt={group.name}
-                            width={80}
-                            height={80}
-                            className="size-full object-cover"
-                          />
-                        ) : (
-                          <IconUsers className="size-10 text-primary" />
-                        )}
-                      </div>
-                      <div className="text-center w-full">
-                        <p className="font-bold truncate text-sm">
-                          {group.name}
-                        </p>
-                        <p className="text-[9px] text-muted-foreground uppercase tracking-widest font-semibold mt-1">
-                          {group.isPublic ? "Public Group" : "Private Group"}
-                        </p>
-                      </div>
-                    </Link>
-                  ))}
+              <IconChartBar size={18} />
+              My Stats
+            </TabsTrigger>
+            <TabsTrigger
+              value="communities"
+              className="rounded-xl mx-2 px-6 py-2.5 flex items-center gap-2 data-[state=active]:bg-background data-[state=active]:shadow-lg"
+            >
+              <IconGlobe size={18} />
+              Communities
+            </TabsTrigger>
+            <TabsTrigger
+              value="courses"
+              className="rounded-xl mx-2 px-6 py-2.5 flex items-center gap-2 data-[state=active]:bg-background data-[state=active]:shadow-lg"
+            >
+              <IconBooks size={18} />
+              Courses
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="stats">
+            <StatsTab
+              xp={user?.xp ?? 0}
+              level={user?.level ?? 1}
+              timeSpent={user?.timeSpent ?? 0}
+              enrolledCoursesCount={enrolledCoursesCount || 0}
+              completedLessonsCount={completedLessonsCount || 0}
+              theme={equippedTheme}
+            />
+          </TabsContent>
+
+          <TabsContent value="communities" className="space-y-6">
+            <div className="flex items-center justify-between">
+              <h2 className="text-2xl font-bold flex items-center gap-2">
+                <IconUsers className="size-6 text-primary" />
+                Communities
+                <span className="bg-primary/10 text-primary text-xs px-2 py-0.5 rounded-full">
+                  {studyGroups.length}
+                </span>
+              </h2>
+            </div>
+
+            {studyGroups.length === 0 ? (
+              <Card
+                className="bg-muted/30 border-dashed"
+                style={
+                  user.equippedProfileTheme
+                    ? ({
+                        backgroundColor: "var(--profile-card)",
+                        borderColor: "var(--profile-border)",
+                        color: "var(--profile-text)",
+                      } as React.CSSProperties)
+                    : undefined
+                }
+              >
+                <CardContent className="h-40 flex items-center justify-center text-muted-foreground italic">
+                  Not part of any public communities yet.
+                </CardContent>
+              </Card>
+            ) : (
+              <div className="relative">
+                <div className="w-full overflow-x-auto pb-4 custom-scrollbar">
+                  <div className="flex w-max space-x-6 px-4">
+                    {studyGroups.map((group) => (
+                      <Link
+                        key={group.id}
+                        href={`/dashboard/social/group/${group.id}`}
+                        className="flex flex-col items-center gap-3 w-48 p-5 rounded-2xl border bg-card hover:border-primary/50 hover:shadow-lg transition-all group shrink-0"
+                        style={
+                          user.equippedProfileTheme
+                            ? ({
+                                backgroundColor: "var(--profile-card)",
+                                borderColor: "var(--profile-border)",
+                                color: "var(--profile-text)",
+                              } as React.CSSProperties)
+                            : undefined
+                        }
+                      >
+                        <div className="size-20 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center overflow-hidden transition-transform group-hover:scale-105 shadow-inner">
+                          {group.image ? (
+                            <Image
+                              src={group.image}
+                              alt={group.name}
+                              width={80}
+                              height={80}
+                              className="size-full object-cover"
+                            />
+                          ) : (
+                            <IconUsers className="size-10 text-primary" />
+                          )}
+                        </div>
+                        <div className="text-center w-full">
+                          <p className="font-bold truncate text-sm">
+                            {group.name}
+                          </p>
+                          <p className="text-[9px] text-muted-foreground uppercase tracking-widest font-semibold mt-1">
+                            {group.isPublic ? "Public Group" : "Private Group"}
+                          </p>
+                        </div>
+                      </Link>
+                    ))}
+                  </div>
                 </div>
               </div>
-            </div>
-          )}
-        </div>
+            )}
+          </TabsContent>
 
-        {/* Created Courses Section */}
-        <div className="space-y-6">
-          <div className="flex items-center justify-between">
-            <h2 className="text-2xl font-bold flex items-center gap-2">
-              <IconCertificate className="size-6 text-primary" />
-              Created Courses
-              <span className="bg-primary/10 text-primary text-xs px-2 py-0.5 rounded-full">
-                {createdCourses.length}
-              </span>
-            </h2>
-          </div>
-
-          {createdCourses.length === 0 ? (
-            <Card
-              className="bg-muted/30 border-dashed"
-              style={
-                user.equippedProfileTheme
-                  ? ({
-                      backgroundColor: "var(--profile-card)",
-                      borderColor: "var(--profile-border)",
-                      color: "var(--profile-text)",
-                    } as React.CSSProperties)
-                  : undefined
-              }
-            >
-              <CardContent className="h-40 flex items-center justify-center text-muted-foreground italic">
-                No courses published yet.
-              </CardContent>
-            </Card>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-              {createdCourses.map((course) => (
-                <PublicCourseCard key={course.id} data={course} />
-              ))}
+          <TabsContent value="courses" className="space-y-6">
+            <div className="flex items-center justify-between">
+              <h2 className="text-2xl font-bold flex items-center gap-2">
+                <IconCertificate className="size-6 text-primary" />
+                Created Courses
+                <span className="bg-primary/10 text-primary text-xs px-2 py-0.5 rounded-full">
+                  {createdCourses.length}
+                </span>
+              </h2>
             </div>
-          )}
-        </div>
+
+            {createdCourses.length === 0 ? (
+              <Card
+                className="bg-muted/30 border-dashed"
+                style={
+                  user.equippedProfileTheme
+                    ? ({
+                        backgroundColor: "var(--profile-card)",
+                        borderColor: "var(--profile-border)",
+                        color: "var(--profile-text)",
+                      } as React.CSSProperties)
+                    : undefined
+                }
+              >
+                <CardContent className="h-40 flex items-center justify-center text-muted-foreground italic">
+                  No courses published yet.
+                </CardContent>
+              </Card>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                {createdCourses.map((course) => (
+                  <PublicCourseCard key={course.id} data={course} />
+                ))}
+              </div>
+            )}
+          </TabsContent>
+        </Tabs>
       </div>
     </div>
   );

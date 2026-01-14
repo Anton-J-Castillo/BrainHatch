@@ -235,6 +235,9 @@ export async function getPublicProfileData(userId: string) {
       friendship,
       sentRequest,
       receivedRequest,
+      enrolledCount,
+      completedCount,
+      questProgress,
     ] = await Promise.all([
       prisma.user.findUnique({
         where: { id: userId },
@@ -250,6 +253,9 @@ export async function getPublicProfileData(userId: string) {
           equippedBannerId: true,
           equippedBorderId: true,
           equippedProfileTheme: true,
+          xp: true,
+          level: true,
+          timeSpent: true,
         },
       }),
       prisma.tutorProfile.findUnique({
@@ -328,6 +334,16 @@ export async function getPublicProfileData(userId: string) {
             },
           })
         : null,
+      prisma.enrollment.count({
+        where: { userId },
+      }),
+      prisma.lessonProgress.count({
+        where: { userId, completed: true },
+      }),
+      prisma.userQuestProgress.findMany({
+        where: { userId },
+        include: { quest: true },
+      }),
     ]);
 
     // Fetch equipped cosmetics
@@ -422,6 +438,9 @@ export async function getPublicProfileData(userId: string) {
           receivedRequest?.status === "PENDING" ? receivedRequest.id : null,
       },
       isOwnProfile: session?.user.id === userId,
+      enrolledCoursesCount: enrolledCount,
+      completedLessonsCount: completedCount,
+      questProgress: questProgress,
     };
   } catch (error) {
     console.error("Failed to fetch public profile data:", error);
@@ -430,6 +449,9 @@ export async function getPublicProfileData(userId: string) {
       tutor: null,
       createdCourses: [],
       studyGroups: [],
+      enrolledCoursesCount: 0,
+      completedLessonsCount: 0,
+      questProgress: [],
     };
   }
 }

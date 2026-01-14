@@ -65,7 +65,49 @@ model User {
   flashcardSets          FlashcardSet[]
   flashcardFavorites     FlashcardFavorite[]
 
+  // Gamification
+  xp               Int               @default(0)
+  level            Int               @default(1)
+  timeSpent        Int               @default(0) // in seconds
+  lastQuestReset   DateTime?         @default(now())
+  questProgress    UserQuestProgress[]
+  siteReviews      SiteReview[]
+
   @@map("user")
+}
+
+model Quest {
+  id          String   @id @default(cuid())
+  title       String
+  description String
+  xpReward    Int
+  bpReward    Int
+  type        QuestType
+  target      Int      // The value needed to complete (e.g., 3 lessons, 600 seconds)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  userProgress UserQuestProgress[]
+}
+
+model UserQuestProgress {
+  id           String   @id @default(cuid())
+  userId       String
+  questId      String
+  currentValue Int      @default(0)
+  completed    Boolean  @default(false)
+  updatedAt    DateTime @updatedAt
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  quest Quest @relation(fields: [questId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, questId])
+}
+
+enum QuestType {
+  LESSON_COMPLETION
+  TIME_SPENT
+  FORUM_POST
 }
 
 model Friendship {
@@ -758,4 +800,18 @@ model FlashcardFavorite {
   @@unique([userId, flashcardSetId])
   @@index([userId])
   @@index([flashcardSetId])
+}
+
+model SiteReview {
+  id          String   @id @default(cuid())
+  rating      Int
+  comment     String   @db.Text
+  occupation  String?
+  userId      String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }

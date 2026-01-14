@@ -87,6 +87,7 @@ export function NavUser() {
                       ? session.user.name
                       : session?.user.email?.split("@")[0] ?? "User"
                   }
+                  level={(session?.user as { level?: number })?.level}
                   effect={
                     (session?.user as { usernameEffect?: string | null })
                       ?.usernameEffect
@@ -129,6 +130,7 @@ export function NavUser() {
                         : session?.user?.email?.split("@")[0] ?? "User") ||
                       "User"
                     }
+                    level={(session?.user as { level?: number })?.level}
                     effect={
                       (session?.user as { usernameEffect?: string | null })
                         ?.usernameEffect

@@ -24,12 +24,14 @@ export interface UsernameEffect {
 
 interface UsernameDisplayProps {
   name: string;
+  level?: number;
   effect?: string | UsernameEffect | null;
   className?: string;
 }
 
 export function UsernameDisplay({
   name,
+  level,
   effect,
   className,
 }: UsernameDisplayProps) {
@@ -172,8 +174,16 @@ export function UsernameDisplay({
   };
 
   return (
-    <span className={cn("font-medium", className)} style={style}>
+    <span
+      className={cn("font-medium flex items-center gap-1.5", className)}
+      style={style}
+    >
       {renderContent()}
+      {level !== undefined && (
+        <span className="inline-flex items-center justify-center bg-primary/10 text-primary text-[0.6em] px-1.5 py-0.5 rounded-md border border-primary/20 font-black ml-1">
+          {level}
+        </span>
+      )}
     </span>
   );
 }

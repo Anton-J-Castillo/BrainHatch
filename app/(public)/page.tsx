@@ -4,8 +4,18 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
 import Link from "next/link";
-import { Star, Mail, Phone, MapPin } from "lucide-react";
+import {
+  Star,
+  Mail,
+  Phone,
+  MapPin,
+  Instagram,
+  Github,
+  Youtube,
+} from "lucide-react";
 import { SignOutButton } from "./_components/SignoutButton";
+import { cn } from "@/lib/utils";
+import { getLatestSiteReviews } from "@/app/actions/site-reviews";
 
 interface featureProps {
   title: string;
@@ -40,43 +50,12 @@ const features: featureProps[] = [
   },
 ];
 
-interface ReviewProps {
-  name: string;
-  role: string;
-  content: string;
-  rating: number;
-  avatar?: string;
-}
-
-// Edit these reviews as needed
-const reviews: ReviewProps[] = [
-  {
-    name: "Spongebob Squarepants",
-    role: "Fast Food Employee",
-    content:
-      "BrainHatch transformed my career! The Python course was incredibly well-structured and the interactive lessons made complex concepts easy to understand.",
-    rating: 5,
-  },
-  {
-    name: "Marlon",
-    role: "Mogger",
-    content:
-      "The progress tracking feature kept me motivated throughout my learning journey. I've completed 5 courses and landed my dream job!",
-    rating: 5,
-  },
-  {
-    name: "IShowSpeed",
-    role: "Streamer",
-    content:
-      "As a complete beginner, I was nervous about learning to code. BrainHatch's supportive community and excellent instructors made all the difference.",
-    rating: 5,
-  },
-];
-
 export default async function Home() {
   const session = await auth.api.getSession({
     headers: await headers(),
   });
+
+  const reviewsData = await getLatestSiteReviews(3);
 
   return (
     <>
@@ -162,47 +141,114 @@ export default async function Home() {
       </section>
 
       {/* Testimonials Section */}
-      <section className="py-20 mb-20">
-        <div className="text-center mb-12">
-          <h2 className="text-3xl md:text-4xl font-bold mb-4">
-            What Our Students Say
+      <section className="py-20 mb-20 relative">
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-4xl h-full bg-primary/5 blur-3xl rounded-full -z-10 opacity-30"></div>
+
+        <div className="text-center mb-16 space-y-4">
+          <Badge
+            variant="outline"
+            className="px-5 py-2 text-sm font-black uppercase tracking-[0.2em] border-primary/20 text-primary bg-primary/5 rounded-full mb-4"
+          >
+            Testimonials
+          </Badge>
+          <h2 className="text-4xl md:text-6xl font-black italic tracking-tighter uppercase leading-none">
+            What Our{" "}
+            <span className="text-primary underline decoration-primary/20 underline-offset-8">
+              Students
+            </span>{" "}
+            Say
           </h2>
-          <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
+          <p className="text-muted-foreground text-lg max-w-2xl mx-auto font-medium">
             Join thousands of satisfied learners who have transformed their
             careers with BrainHatch
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {reviews.map((review, index) => (
-            <Card key={index} className="hover:shadow-lg transition-shadow">
-              <CardHeader>
-                <div className="flex items-center gap-3 mb-2">
-                  <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center text-xl font-bold text-primary">
-                    {review.name.charAt(0)}
-                  </div>
-                  <div>
-                    <CardTitle className="text-lg">{review.name}</CardTitle>
-                    <p className="text-sm text-muted-foreground">
-                      {review.role}
+        {reviewsData.length > 0 ? (
+          <>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+              {reviewsData.map((review, index) => (
+                <Card
+                  key={index}
+                  className="group hover:shadow-2xl hover:-translate-y-2 transition-all duration-500 border-primary/5 bg-background/50 backdrop-blur-sm shadow-xl rounded-[2.5rem] overflow-hidden"
+                >
+                  <CardHeader className="pb-4">
+                    <div className="flex items-center gap-4 mb-4">
+                      <div className="size-14 rounded-2xl bg-primary/10 flex items-center justify-center text-2xl font-black text-primary border border-primary/10 shadow-inner group-hover:rotate-6 transition-transform">
+                        {review.user?.name.charAt(0) || "??"}
+                      </div>
+                      <div>
+                        <CardTitle className="text-xl font-bold tracking-tight">
+                          {review.user?.name}
+                        </CardTitle>
+                        <p className="text-xs text-muted-foreground font-black uppercase tracking-widest opacity-60">
+                          {review.occupation || "Verified Student"}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex gap-1 bg-muted/30 w-fit px-3 py-1.5 rounded-full border border-primary/5">
+                      {Array.from({ length: 5 }).map((_, i) => (
+                        <Star
+                          key={i}
+                          className={cn(
+                            "size-4 transition-all",
+                            i < review.rating
+                              ? "fill-yellow-400 text-yellow-400"
+                              : "text-muted-foreground/20"
+                          )}
+                        />
+                      ))}
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-muted-foreground leading-relaxed font-medium italic">
+                      &quot;{review.comment}&quot;
                     </p>
-                  </div>
-                </div>
-                <div className="flex gap-1">
-                  {Array.from({ length: review.rating }).map((_, i) => (
-                    <Star
-                      key={i}
-                      className="w-4 h-4 fill-yellow-400 text-yellow-400"
-                    />
-                  ))}
-                </div>
-              </CardHeader>
-              <CardContent>
-                <p className="text-muted-foreground italic">{review.content}</p>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+
+            <div className="flex justify-center mt-16">
+              <Link
+                href="/reviews"
+                className={buttonVariants({
+                  variant: "outline",
+                  size: "lg",
+                  className:
+                    "h-14 rounded-2xl px-12 border-primary/20 text-primary hover:bg-primary/5 font-black italic tracking-wide transition-all hover:scale-105 active:scale-95",
+                })}
+              >
+                VIEW ALL REVIEWS
+              </Link>
+            </div>
+          </>
+        ) : (
+          <div className="text-center py-20 px-8 rounded-[4rem] border-2 border-dashed border-primary/10 bg-muted/10 backdrop-blur-sm max-w-4xl mx-auto space-y-8">
+            <div className="size-24 rounded-3xl bg-primary/5 flex items-center justify-center mx-auto mb-4 border border-primary/10 -rotate-12 group">
+              <Star className="size-12 text-primary/30 animate-pulse" />
+            </div>
+            <div className="space-y-4">
+              <h3 className="text-3xl font-black italic tracking-tighter uppercase opacity-60">
+                No reviews yet
+              </h3>
+              <p className="text-muted-foreground font-medium max-w-xs mx-auto text-lg">
+                Be the legendary first person to share your experience with
+                BrainHatch!
+              </p>
+            </div>
+            <Link
+              href="/reviews/new"
+              className={buttonVariants({
+                size: "lg",
+                className:
+                  "h-14 rounded-4xl px-10 font-black italic shadow-2xl shadow-primary/20 transition-all hover:scale-110 active:scale-95",
+              })}
+            >
+              LEAVE A REVIEW NOW
+            </Link>
+          </div>
+        )}
       </section>
 
       {/* About Me Section */}
@@ -278,6 +324,33 @@ export default async function Home() {
                       Temecula, California, US
                     </p>
                   </div>
+                </div>
+
+                <div className="pt-4 flex gap-4">
+                  <a
+                    href="https://instagram.com"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="size-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary hover:bg-primary hover:text-white transition-all duration-300"
+                  >
+                    <Instagram size={20} />
+                  </a>
+                  <a
+                    href="https://github.com"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="size-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary hover:bg-primary hover:text-white transition-all duration-300"
+                  >
+                    <Github size={20} />
+                  </a>
+                  <a
+                    href="https://youtube.com"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="size-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary hover:bg-primary hover:text-white transition-all duration-300"
+                  >
+                    <Youtube size={20} />
+                  </a>
                 </div>
               </CardContent>
             </Card>
