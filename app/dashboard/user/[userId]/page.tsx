@@ -13,7 +13,6 @@ import { cn } from "@/lib/utils";
 import { UsernameDisplay } from "@/components/cosmetics/UsernameDisplay";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { StatsTab } from "./_components/StatsTab";
-import { QuestSidebar } from "./_components/QuestSidebar";
 import { IconChartBar, IconBooks, IconGlobe } from "@tabler/icons-react";
 
 export default async function UserProfilePage({
@@ -34,7 +33,6 @@ export default async function UserProfilePage({
     equippedTheme,
     enrolledCoursesCount,
     completedLessonsCount,
-    questProgress,
   } = await getPublicProfileData(userId);
 
   if (!user) {
