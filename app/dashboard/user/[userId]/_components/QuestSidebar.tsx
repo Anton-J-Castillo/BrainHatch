@@ -18,6 +18,9 @@ import {
   IconCircleCheck,
 } from "@tabler/icons-react";
 import { cn } from "@/lib/utils";
+import { useTransition } from "react";
+import { claimQuestRewardAction } from "@/app/actions/gamification";
+import { toast } from "sonner";
 
 interface Quest {
   id: string;
@@ -33,21 +36,40 @@ interface UserQuestProgress {
   id: string;
   currentValue: number;
   completed: boolean;
+  claimed: boolean;
   quest: Quest;
 }
 
 interface QuestSidebarProps {
   questProgress: UserQuestProgress[];
   variant?: "fixed" | "header";
+  onClaim?: () => void;
 }
 
 export function QuestSidebar({
   questProgress,
   variant = "fixed",
+  onClaim,
 }: QuestSidebarProps) {
   const [isOpen, setIsOpen] = useState(false);
+  const [isPending, startTransition] = useTransition();
 
-  const completedCount = questProgress.filter((p) => p.completed).length;
+  const activeQuests = questProgress; // Show all quests for the day
+  const completedCount = activeQuests.filter((p) => p.completed).length;
+  const allClaimed =
+    activeQuests.length > 0 && activeQuests.every((p) => p.claimed);
+
+  const handleClaim = (progressId: string) => {
+    startTransition(async () => {
+      const result = await claimQuestRewardAction(progressId);
+      if (result.status === "success") {
+        toast.success(result.message);
+        onClaim?.();
+      } else {
+        toast.error(result.message);
+      }
+    });
+  };
 
   return (
     <Sheet open={isOpen} onOpenChange={setIsOpen}>
@@ -82,13 +104,13 @@ export function QuestSidebar({
                 DAILY QUESTS
               </SheetTitle>
               <div className="bg-primary/20 text-primary text-xs font-bold px-3 py-1 rounded-full border border-primary/20">
-                {completedCount}/{questProgress.length}
+                {completedCount}/{activeQuests.length}
               </div>
             </div>
           </SheetHeader>
 
           <div className="flex-1 overflow-y-auto p-6 space-y-6 custom-scrollbar">
-            {questProgress.length === 0 ? (
+            {activeQuests.length === 0 ? (
               <div className="flex flex-col items-center justify-center h-64 text-center space-y-4 opacity-50">
                 <IconTarget size={64} className="text-muted-foreground" />
                 <p className="text-lg font-medium">No active quests today.</p>
@@ -97,7 +119,7 @@ export function QuestSidebar({
                 </p>
               </div>
             ) : (
-              questProgress.map((p) => {
+              activeQuests.map((p) => {
                 const percentage = Math.min(
                   100,
                   Math.floor((p.currentValue / p.quest.target) * 100)
@@ -108,7 +130,9 @@ export function QuestSidebar({
                     key={p.id}
                     className={cn(
                       "group relative space-y-4 p-5 rounded-2xl border transition-all duration-300",
-                      p.completed
+                      p.claimed
+                        ? "bg-muted/50 border-muted opacity-60"
+                        : p.completed
                         ? "bg-green-500/5 border-green-500/20 grayscale-0"
                         : "bg-muted/30 border-border hover:border-primary/50 hover:bg-muted/50"
                     )}
@@ -128,44 +152,78 @@ export function QuestSidebar({
                       </p>
                     </div>
 
-                    <div className="space-y-2">
-                      <div className="flex justify-between text-xs font-bold uppercase tracking-wider">
-                        <span
-                          className={
-                            p.completed ? "text-green-500" : "text-primary"
-                          }
-                        >
-                          {p.currentValue} / {p.quest.target}
-                        </span>
-                        <span className="text-muted-foreground">
-                          {percentage}%
-                        </span>
-                      </div>
-                      <Progress
-                        value={percentage}
-                        className="h-3 rounded-full bg-muted shadow-inner"
-                        indicatorClassName={cn(
-                          "transition-all duration-500",
-                          p.completed ? "bg-green-500" : "bg-primary"
-                        )}
-                      />
-                    </div>
+                    {!p.claimed ? (
+                      <>
+                        <div className="space-y-2">
+                          <div className="flex justify-between text-xs font-bold uppercase tracking-wider">
+                            <span
+                              className={
+                                p.completed ? "text-green-500" : "text-primary"
+                              }
+                            >
+                              {p.currentValue} / {p.quest.target}
+                            </span>
+                            <span className="text-muted-foreground">
+                              {percentage}%
+                            </span>
+                          </div>
+                          <Progress
+                            value={percentage}
+                            className="h-3 rounded-full bg-muted shadow-inner"
+                            indicatorClassName={cn(
+                              "transition-all duration-500",
+                              p.completed ? "bg-green-500" : "bg-primary"
+                            )}
+                          />
+                        </div>
 
-                    <div className="flex items-center gap-3 pt-1">
-                      <div className="flex items-center gap-1.5 bg-primary/10 px-2 py-1 rounded-lg border border-primary/20">
-                        <span className="text-xs font-bold text-primary">
-                          +{p.quest.xpReward} XP
-                        </span>
+                        <div className="flex items-center justify-between gap-3 pt-1">
+                          <div className="flex items-center gap-3">
+                            <div className="flex items-center gap-1.5 bg-primary/10 px-2 py-1 rounded-lg border border-primary/20">
+                              <span className="text-xs font-bold text-primary">
+                                +{p.quest.xpReward} XP
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-1.5 bg-yellow-500/10 px-2 py-1 rounded-lg border border-yellow-500/20">
+                              <span className="text-xs font-bold text-yellow-600">
+                                +{p.quest.bpReward} BP
+                              </span>
+                            </div>
+                          </div>
+
+                          {p.completed && (
+                            <Button
+                              size="sm"
+                              className="h-8 rounded-lg bg-green-600 hover:bg-green-700 text-white font-bold text-xs"
+                              onClick={() => handleClaim(p.id)}
+                              disabled={isPending}
+                            >
+                              {isPending ? "Claiming..." : "Claim Reward"}
+                            </Button>
+                          )}
+                        </div>
+                      </>
+                    ) : (
+                      <div className="pt-2 px-3 py-2 rounded-xl bg-green-500/10 border border-green-500/20">
+                        <p className="text-[11px] text-green-700 font-bold italic leading-tight uppercase tracking-tight">
+                          This reward has been claimed, come back tomorrow for
+                          new quests.
+                        </p>
                       </div>
-                      <div className="flex items-center gap-1.5 bg-yellow-500/10 px-2 py-1 rounded-lg border border-yellow-500/20">
-                        <span className="text-xs font-bold text-yellow-600">
-                          +{p.quest.bpReward} BP
-                        </span>
-                      </div>
-                    </div>
+                    )}
                   </div>
                 );
               })
+            )}
+
+            {allClaimed && (
+              <div className="p-4 rounded-xl bg-green-500/5 border border-green-500/10 flex items-start gap-3 animate-in fade-in slide-in-from-bottom-4 duration-500">
+                <IconCircleCheck className="size-5 text-green-500 shrink-0" />
+                <p className="text-xs text-green-700 leading-relaxed font-bold italic">
+                  AMAZING! You&apos;ve completed all of today&apos;s challenges.
+                  Get some rest, more quests await you tomorrow!
+                </p>
+              </div>
             )}
 
             <div className="p-4 rounded-xl bg-orange-500/5 border border-orange-500/10 flex items-start gap-3">

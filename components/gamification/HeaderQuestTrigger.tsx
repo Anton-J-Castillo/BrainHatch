@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { getUserQuests } from "@/app/actions/gamification";
 import { QuestSidebar } from "@/app/dashboard/user/[userId]/_components/QuestSidebar";
 
@@ -8,6 +8,7 @@ interface UserQuestProgress {
   id: string;
   currentValue: number;
   completed: boolean;
+  claimed: boolean;
   quest: {
     id: string;
     title: string;
@@ -22,15 +23,25 @@ interface UserQuestProgress {
 export function HeaderQuestTrigger() {
   const [questProgress, setQuestProgress] = useState<UserQuestProgress[]>([]);
 
-  useEffect(() => {
-    async function fetchQuests() {
-      const data = await getUserQuests();
-      if (data) {
-        setQuestProgress(data as unknown as UserQuestProgress[]);
-      }
+  const fetchQuests = useCallback(async () => {
+    const data = await getUserQuests();
+    if (data) {
+      setQuestProgress(data as unknown as UserQuestProgress[]);
     }
-    fetchQuests();
   }, []);
 
-  return <QuestSidebar questProgress={questProgress} variant="header" />;
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      fetchQuests();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [fetchQuests]);
+
+  return (
+    <QuestSidebar
+      questProgress={questProgress}
+      variant="header"
+      onClaim={fetchQuests}
+    />
+  );
 }

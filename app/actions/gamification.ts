@@ -7,8 +7,10 @@ import {
   checkAndResetQuests,
   updateQuestProgress,
   seedQuests,
+  claimQuestReward,
 } from "@/lib/gamification";
 import { QuestType } from "@/lib/generated/prisma";
+import { revalidatePath } from "next/cache";
 
 export async function heartbeat() {
   const session = await auth.api.getSession({
@@ -61,7 +63,9 @@ export async function getUserQuests() {
     await checkAndResetQuests(userId);
 
     const progress = await prisma.userQuestProgress.findMany({
-      where: { userId },
+      where: {
+        userId,
+      },
       include: {
         quest: true,
       },
@@ -76,5 +80,33 @@ export async function getUserQuests() {
   } catch (error) {
     console.error("Failed to fetch user quests:", error);
     return null;
+  }
+}
+
+export async function claimQuestRewardAction(progressId: string) {
+  const session = await auth.api.getSession({
+    headers: await headers(),
+  });
+
+  if (!session?.user) return { status: "error", message: "Unauthorized" };
+
+  try {
+    const result = await claimQuestReward(session.user.id, progressId);
+
+    // Optional: revalidate any paths if needed
+    revalidatePath("/dashboard");
+
+    return {
+      status: "success",
+      message: `Claimed ${result.xp} XP and ${result.bp} BP!`,
+      rewards: result,
+    };
+  } catch (error) {
+    console.error("Claim quest reward error:", error);
+    return {
+      status: "error",
+      message:
+        error instanceof Error ? error.message : "Failed to claim reward",
+    };
   }
 }

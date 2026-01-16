@@ -423,12 +423,18 @@ export function CourseContent({ data, comments }: iAppProps) {
   };
 
   function onSubmit(score?: number) {
+    // If it's a reading lesson and they've passed the knowledge check,
+    // we pass 100 to the server as proof of completion.
+    const finalScore =
+      score ??
+      (data.type === "READING" && knowledgeCheckPassed ? 100 : undefined);
+
     startTransition(async () => {
       const { data: result, error } = await tryCatch(
         markLessonComplete(
           data.id,
           data.Chapter.Course.slug,
-          score,
+          finalScore,
           videoWatchedStatus
         )
       );

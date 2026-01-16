@@ -116,20 +116,55 @@ export async function updateQuestProgress(
     });
 
     if (isCompleted) {
-      // Award rewards immediately
-      await awardXP(userId, progress.quest.xpReward);
-      await prisma.user.update({
-        where: { id: userId },
-        data: {
-          brainPoints: {
-            increment: progress.quest.bpReward,
-          },
-        },
-      });
-
-      // Note: You might want to emit a notification here too
+      // Note: Rewards are now claimed manually via claimQuestReward
     }
   }
+}
+
+/**
+ * Claims the reward for a completed quest.
+ */
+export async function claimQuestReward(userId: string, progressId: string) {
+  const progress = await prisma.userQuestProgress.findUnique({
+    where: { id: progressId },
+    include: { quest: true },
+  });
+
+  if (!progress || progress.userId !== userId) {
+    throw new Error("Quest progress not found");
+  }
+
+  if (!progress.completed) {
+    throw new Error("Quest is not completed yet");
+  }
+
+  if (progress.claimed) {
+    throw new Error("Reward already claimed");
+  }
+
+  // 1. Award XP
+  await awardXP(userId, progress.quest.xpReward);
+
+  // 2. Award BrainPoints
+  await prisma.user.update({
+    where: { id: userId },
+    data: {
+      brainPoints: {
+        increment: progress.quest.bpReward,
+      },
+    },
+  });
+
+  // 3. Mark as claimed
+  await prisma.userQuestProgress.update({
+    where: { id: progressId },
+    data: { claimed: true },
+  });
+
+  return {
+    xp: progress.quest.xpReward,
+    bp: progress.quest.bpReward,
+  };
 }
 
 /**
