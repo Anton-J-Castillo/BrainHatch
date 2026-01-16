@@ -1031,10 +1031,12 @@ export function CourseContent({ data, comments }: iAppProps) {
                 </div>
               </div>
             </div>
-            <AiTutor
-              lessonTitle={data.title}
-              lessonContent={lessonTextContent}
-            />
+            {!isQuiz && (
+              <AiTutor
+                lessonTitle={data.title}
+                lessonContent={lessonTextContent}
+              />
+            )}
           </div>
 
           {/* Desktop Side Panel (LG+) */}

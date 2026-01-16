@@ -277,10 +277,10 @@ export default async function Home() {
                   <div>
                     <p className="font-medium">Email</p>
                     <a
-                      href="mailto:antonjaredcastillo@gmail.com"
+                      href="mailto:brainhatchteam@gmail.com"
                       className="text-muted-foreground hover:text-primary transition-colors"
                     >
-                      antonjaredcastillo@gmail.com
+                      brainhatchteam@gmail.com
                     </a>
                   </div>
                 </div>
@@ -310,7 +310,7 @@ export default async function Home() {
 
                 <div className="pt-4 flex gap-4">
                   <a
-                    href="https://instagram.com"
+                    href="https://www.instagram.com/antonc653/"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="size-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary hover:bg-primary hover:text-white transition-all duration-300"
@@ -318,7 +318,7 @@ export default async function Home() {
                     <Instagram size={20} />
                   </a>
                   <a
-                    href="https://github.com"
+                    href="https://github.com/Anton-J-Castillo"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="size-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary hover:bg-primary hover:text-white transition-all duration-300"
@@ -326,7 +326,7 @@ export default async function Home() {
                     <Github size={20} />
                   </a>
                   <a
-                    href="https://youtube.com"
+                    href="https://www.youtube.com/@DominusDev"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="size-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary hover:bg-primary hover:text-white transition-all duration-300"
