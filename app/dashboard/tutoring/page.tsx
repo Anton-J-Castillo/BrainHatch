@@ -40,7 +40,6 @@ export default async function TutoringDashboardPage({
       tutors={tutors}
       userTutorProfile={tutorProfile}
       requests={requests}
-      currentUserId={session.user.id}
     />
   );
 }
