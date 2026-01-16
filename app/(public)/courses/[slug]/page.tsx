@@ -3,7 +3,6 @@ import {
   type CourseWithRelations,
 } from "@/app/data/course/get-course";
 import Image from "next/image";
-import { env } from "@/lib/env";
 import { Badge } from "@/components/ui/badge";
 import {
   IconBook,
@@ -32,7 +31,9 @@ import { CourseReviews } from "./_components/CourseReviews";
 import { getCourseReviews } from "@/app/actions/reviews";
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
-import { cn } from "@/lib/utils";
+import { cn, constructS3Url } from "@/lib/utils";
+import { prisma } from "@/lib/db";
+import { CourseCertificate } from "@/components/certificates/CourseCertificate";
 
 type Params = Promise<{ slug: string }>;
 type Chapter = NonNullable<CourseWithRelations>["chapter"][number];
@@ -51,6 +52,19 @@ export default async function SlugPage({ params }: { params: Params }) {
   } catch (error) {
     console.error("SlugPage: Error getting session ->", error);
   }
+
+  const enrollment = session?.user
+    ? await prisma.enrollment.findUnique({
+        where: {
+          userId_courseId: {
+            userId: session.user.id,
+            courseId: course.id,
+          },
+        },
+      })
+    : null;
+
+  const isCompleted = !!enrollment?.completedAt;
 
   // Helper function to get icon and color based on lesson type
   function getLessonIcon(type: string | null) {
@@ -110,16 +124,18 @@ export default async function SlugPage({ params }: { params: Params }) {
     }
   }
 
+  const thumbnailUrl = constructS3Url(course.fileKey || "");
+
   return (
     <div className="grid grid-cols-1 gap-8 lg:grid-cols-3 mt-5">
       <div className="order-1 lg:col-span-2">
-        <div className="relative aspect-video w-full overflow-hidden rounded-xl shadow-lg">
+        <div className="relative aspect-video w-full overflow-hidden rounded-xl shadow-lg group">
           <Image
-            src={`https://${env.NEXT_PUBLIC_S3_BUCKET_NAME_IMAGES}.fly.storage.tigris.dev/${course.fileKey}`}
-            alt=""
-            fill
-            className="object-cover"
-            priority
+            width={600}
+            height={400}
+            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+            src={thumbnailUrl}
+            alt="Thumbnail Image of Course"
           />
           <div className="absolute inset-0 bg-linear-to-t from-black-20 to-transparent"></div>
         </div>
@@ -201,6 +217,41 @@ export default async function SlugPage({ params }: { params: Params }) {
               </TabsContent>
             </Tabs>
           </div>
+
+          {course.type === "ORIGINAL" && (
+            <div className="mt-12 space-y-8 animate-in fade-in slide-in-from-bottom-8 duration-1000">
+              <div className="text-center space-y-2">
+                <h2 className="text-3xl font-black italic tracking-tight uppercase">
+                  {isCompleted
+                    ? "Your Course Certificate"
+                    : "Certificate Preview"}
+                </h2>
+                <p className="text-muted-foreground font-medium">
+                  {isCompleted
+                    ? "Congratulations! You've mastered this course. Here is your official certification."
+                    : "Complete all lessons to earn this official BRAINHATCH certificate."}
+                </p>
+              </div>
+              <div className="mx-auto max-w-4xl h-fit">
+                <CourseCertificate
+                  courseTitle={course.title}
+                  userName={session?.user.name || "Scholar"}
+                  completedAt={enrollment?.completedAt || new Date()}
+                  duration={course.duration}
+                  category={course.category}
+                  level={course.level}
+                  isPreview={!isCompleted}
+                />
+              </div>
+              <div className="flex justify-center pt-4">
+                <p className="text-sm text-muted-foreground italic font-medium text-center max-w-lg">
+                  {isCompleted
+                    ? "This certificate is a testament to your hard work and dedication. Share it with your network!"
+                    : "Our certificates are recognized as a mark of excellence in advanced learning. Your name will appear here upon completion."}
+                </p>
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="mt-12 space-y-6">

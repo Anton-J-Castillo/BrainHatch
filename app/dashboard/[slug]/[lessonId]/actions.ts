@@ -9,6 +9,7 @@ import { headers } from "next/headers";
 import { emitNotification } from "@/app/actions/notifications";
 import { type BadgeConfig } from "@/components/cosmetics/UserBadge";
 import { awardXP, updateQuestProgress } from "@/lib/gamification";
+import { checkCourseCompletion } from "@/lib/course-completion";
 import { QuestType } from "@/lib/generated/prisma";
 
 type DescriptionNode = {
@@ -48,6 +49,7 @@ export async function markLessonComplete(
           include: {
             Course: {
               select: {
+                id: true,
                 type: true,
                 userId: true,
               },
@@ -202,6 +204,7 @@ export async function markLessonComplete(
 
       await awardXP(session.id, xpToAward);
       await updateQuestProgress(session.id, QuestType.LESSON_COMPLETION, 1);
+      await checkCourseCompletion(session.id, lesson.Chapter.Course.id);
     }
 
     revalidatePath(`/dashboard/${slug}`);

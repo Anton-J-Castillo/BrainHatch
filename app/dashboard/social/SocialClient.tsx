@@ -15,7 +15,32 @@ import { FriendsList } from "./_components/FriendsList";
 import { ChatList } from "./_components/ChatList";
 import { StudyGroups } from "./_components/StudyGroups";
 import { UserSearch } from "./_components/UserSearch";
+import { ForumsOverview } from "./_components/ForumsOverview";
 import { Card, CardContent } from "@/components/ui/card";
+
+interface Thread {
+  id: string;
+  title: string;
+  slug: string;
+  createdAt: Date;
+  author: {
+    name: string | null;
+  };
+  _count: {
+    posts: number;
+  };
+}
+
+interface Category {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  threads: Thread[];
+  _count: {
+    threads: number;
+  };
+}
 import { motion, AnimatePresence } from "framer-motion";
 import { useSearchParams, useRouter } from "next/navigation";
 
@@ -30,12 +55,16 @@ interface SocialClientProps {
     studyGroups: StudyGroup[];
   } | null;
   publicGroups: StudyGroup[];
+  forumCategories: Category[];
   currentUserId: string;
 }
 
+// Assuming Tutor and Request types are defined elsewhere or will be defined.
+// For the purpose of this edit, we'll define them as placeholders if not present.
 export function SocialClient({
   socialData,
   publicGroups,
+  forumCategories,
   currentUserId,
 }: SocialClientProps) {
   const [showSearch, setShowSearch] = useState(false);
@@ -146,6 +175,13 @@ export function SocialClient({
               <IconSchool className="size-4" />
               Study Groups
             </TabsTrigger>
+            <TabsTrigger
+              value="forums"
+              className="flex items-center gap-2 py-2.5 px-6 rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm transition-all"
+            >
+              <IconMessage className="size-4" />
+              Community Forums
+            </TabsTrigger>
           </TabsList>
         </div>
         <Separator className="mt-4" />
@@ -169,6 +205,9 @@ export function SocialClient({
               initialGroups={socialData?.studyGroups || []}
               publicGroups={publicGroups}
             />
+          </TabsContent>
+          <TabsContent value="forums" className="focus-visible:outline-none">
+            <ForumsOverview categories={forumCategories} />
           </TabsContent>
         </div>
       </Tabs>

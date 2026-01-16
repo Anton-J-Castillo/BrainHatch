@@ -91,24 +91,6 @@ export default async function Home() {
                   Go to Dashboard
                 </Link>
 
-                <Link
-                  className={buttonVariants({
-                    size: "lg",
-                  })}
-                  href="/forums"
-                >
-                  Forums
-                </Link>
-
-                <Link
-                  className={buttonVariants({
-                    size: "lg",
-                  })}
-                  href="/tutoring"
-                >
-                  Tutoring
-                </Link>
-
                 <SignOutButton />
               </>
             ) : (

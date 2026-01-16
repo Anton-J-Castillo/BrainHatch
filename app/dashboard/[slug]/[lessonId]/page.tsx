@@ -6,6 +6,7 @@ import { headers } from "next/headers";
 import { Suspense } from "react";
 import { LessonSkeleton } from "../../_components/LessonSkeleton";
 import { CommentSection } from "./_components/Comment-Section";
+import { CourseHeartbeat } from "@/components/gamification/CourseHeartbeat";
 
 type Params = Promise<{ lessonId: string }>;
 
@@ -62,19 +63,22 @@ async function LessonContentLoader({
   const mappedComments = comments.map(mapComment);
 
   return (
-    <CourseContent
-      data={data}
-      comments={
-        session ? (
-          <CommentSection
-            lessonId={lessonId}
-            comments={mappedComments}
-            currentUserId={session.user.id}
-            isAdmin={isAdmin}
-            isCreator={isCreator}
-          />
-        ) : null
-      }
-    />
+    <>
+      <CourseHeartbeat courseId={data.Chapter.Course.id} />
+      <CourseContent
+        data={data}
+        comments={
+          session ? (
+            <CommentSection
+              lessonId={lessonId}
+              comments={mappedComments}
+              currentUserId={session.user.id}
+              isAdmin={isAdmin}
+              isCreator={isCreator}
+            />
+          ) : null
+        }
+      />
+    </>
   );
 }

@@ -49,7 +49,7 @@ export function TutorFilter() {
           params.set(key, value);
         }
       });
-      router.push(`/tutoring?${params.toString()}`);
+      router.push(`/dashboard/tutoring?${params.toString()}`);
     },
     [router, searchParams]
   );
@@ -73,7 +73,7 @@ export function TutorFilter() {
   const handleClear = () => {
     setSubject("All Subjects");
     setSearchQuery("");
-    router.push("/tutoring");
+    router.push("/dashboard/tutoring");
   };
 
   return (

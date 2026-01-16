@@ -361,11 +361,13 @@ model Enrollment {
   id        String           @id @default(uuid())
   amount    Int
   status    EnrollmentStatus @default(Pending)
-  createdAt DateTime         @default(now())
-  updatedAt DateTime         @updatedAt
-  courseId  String
-  userId    String
-  User      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  courseId    String
+  userId      String
+  completedAt DateTime?
+  timeSpent   Int            @default(0) // in seconds
+  User        User           @relation(fields: [userId], references: [id], onDelete: Cascade)
   Course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
 
   @@unique([userId, courseId])

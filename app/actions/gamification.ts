@@ -12,7 +12,7 @@ import {
 import { QuestType } from "@/lib/generated/prisma";
 import { revalidatePath } from "next/cache";
 
-export async function heartbeat() {
+export async function heartbeat(courseId?: string) {
   const session = await auth.api.getSession({
     headers: await headers(),
   });
@@ -28,7 +28,7 @@ export async function heartbeat() {
     // 2. Check and reset daily quests
     await checkAndResetQuests(userId);
 
-    // 3. Increment time spent (60 seconds)
+    // 3. Increment total user time spent (60 seconds)
     await prisma.user.update({
       where: { id: userId },
       data: {
@@ -38,7 +38,28 @@ export async function heartbeat() {
       },
     });
 
-    // 4. Update quest progress for time spent
+    // 4. Increment course-specific time if applicable
+    if (courseId) {
+      try {
+        await prisma.enrollment.update({
+          where: {
+            userId_courseId: {
+              userId,
+              courseId,
+            },
+          },
+          data: {
+            timeSpent: {
+              increment: 60,
+            },
+          },
+        });
+      } catch {
+        // enrollment might not exist for some reasons (un-enrolled while pulse happened)
+      }
+    }
+
+    // 5. Update quest progress for time spent
     await updateQuestProgress(userId, QuestType.TIME_SPENT, 60);
 
     return { status: "success" };

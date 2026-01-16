@@ -18,6 +18,11 @@ const nextConfig: NextConfig = {
         port: "",
         protocol: "https",
       },
+      {
+        hostname: "brain-hatch.t3.storage.dev",
+        port: "",
+        protocol: "https",
+      },
     ],
   },
 

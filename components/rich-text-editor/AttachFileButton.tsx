@@ -13,7 +13,7 @@ import {
 } from "../ui/dialog";
 import { Paperclip } from "lucide-react";
 import { Uploader } from "../file-uploader/Uploader";
-import { env } from "@/lib/env";
+import { constructS3Url } from "@/lib/utils";
 import { Label } from "../ui/label";
 import { Input } from "../ui/input";
 
@@ -35,8 +35,7 @@ export function AttachFileButton({ editor }: AttachFileButtonProps) {
       return;
     }
 
-    const bucketName = env.NEXT_PUBLIC_S3_BUCKET_NAME_IMAGES;
-    const url = `https://${bucketName}.fly.storage.tigris.dev/${key}`;
+    const url = constructS3Url(key);
 
     console.log("Constructed image URL:", url);
 

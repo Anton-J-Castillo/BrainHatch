@@ -13,8 +13,6 @@ const navigationItems = [
   { name: "Home", href: "/" },
   { name: "Courses", href: "/courses" },
   { name: "Dashboard", href: "/dashboard" },
-  { name: "Forums", href: "/forums" },
-  { name: "Tutoring", href: "/tutoring" },
 ];
 
 export function Navbar() {

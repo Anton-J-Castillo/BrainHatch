@@ -188,6 +188,28 @@ export async function checkAndResetQuests(userId: string) {
 
   // Reset if last reset was on a different day OR they have no quests assigned
   if (now.toDateString() !== lastReset.toDateString() || questCount === 0) {
+    // 0. Auto-claim completed but unclaimed quests before reset
+    const unclaimedQuests = await prisma.userQuestProgress.findMany({
+      where: {
+        userId,
+        completed: true,
+        claimed: false,
+      },
+      include: { quest: true },
+    });
+
+    for (const q of unclaimedQuests) {
+      await awardXP(userId, q.quest.xpReward);
+      await prisma.user.update({
+        where: { id: userId },
+        data: {
+          brainPoints: {
+            increment: q.quest.bpReward,
+          },
+        },
+      });
+    }
+
     // 1. Delete old progress for this user
     await prisma.userQuestProgress.deleteMany({
       where: { userId },
