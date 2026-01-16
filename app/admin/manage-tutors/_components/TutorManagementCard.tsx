@@ -103,10 +103,17 @@ export function TutorManagementCard({ tutor }: TutorManagementCardProps) {
           </div>
           <AlertDialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
             <AlertDialogTrigger asChild>
-              <Button variant="destructive" size="sm">
-                <IconTrash className="h-4 w-4 mr-2" />
-                Remove
-              </Button>
+              <div className="flex gap-2">
+                <Button asChild variant="outline" size="sm">
+                  <Link href={`/tutoring/${tutor.id}`}>
+                    View Public Profile
+                  </Link>
+                </Button>
+                <Button variant="destructive" size="sm">
+                  <IconTrash className="h-4 w-4 mr-2" />
+                  Remove
+                </Button>
+              </div>
             </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>

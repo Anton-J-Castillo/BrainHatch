@@ -35,6 +35,7 @@ import {
 } from "@/components/ui/select";
 import { Phone, Mail } from "lucide-react";
 import { Availability, TimeSlot } from "@/lib/types";
+import { formatTimeTo12h } from "@/lib/utils";
 
 const formSchema = z.object({
   subject: z.string().min(2, "Subject is required"),
@@ -94,9 +95,9 @@ export function TutoringRequestForm({
         if (Array.isArray(slots)) {
           slots.forEach((slot: TimeSlot) => {
             timeSlots.push(
-              `${day.charAt(0).toUpperCase() + day.slice(1)} ${slot.start} - ${
-                slot.end
-              }`
+              `${day.charAt(0).toUpperCase() + day.slice(1)} ${formatTimeTo12h(
+                slot.start
+              )} - ${formatTimeTo12h(slot.end)}`
             );
           });
         }

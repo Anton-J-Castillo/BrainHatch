@@ -38,3 +38,10 @@ export function sortLessonsByNumber(
     return a.position - b.position;
   });
 }
+export function formatTimeTo12h(time: string): string {
+  if (!time) return "";
+  const [hours, minutes] = time.split(":").map(Number);
+  const ampm = hours >= 12 ? "PM" : "AM";
+  const hours12 = hours % 12 || 12;
+  return `${hours12}:${minutes.toString().padStart(2, "0")} ${ampm}`;
+}

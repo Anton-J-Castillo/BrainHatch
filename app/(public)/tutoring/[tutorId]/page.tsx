@@ -10,6 +10,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { Availability, TimeSlot } from "@/lib/types";
+import { formatTimeTo12h } from "@/lib/utils";
+import { User as IconUser } from "lucide-react";
 
 export async function generateMetadata({
   params,
@@ -64,6 +66,15 @@ export default async function TutorProfilePage({
                   </Badge>
                 ))}
               </div>
+
+              <div className="mt-4">
+                <Button asChild variant="outline" size="sm" className="gap-2">
+                  <Link href={`/dashboard/user/${tutor.user.id}`}>
+                    <IconUser className="size-4" />
+                    View General Profile
+                  </Link>
+                </Button>
+              </div>
             </div>
           </div>
 
@@ -100,7 +111,8 @@ export default async function TutorProfilePage({
                           key={index}
                           className="text-sm bg-muted px-2 py-1 rounded"
                         >
-                          {slot.start} - {slot.end}
+                          {formatTimeTo12h(slot.start)} -{" "}
+                          {formatTimeTo12h(slot.end)}
                         </span>
                       ))}
                     </div>

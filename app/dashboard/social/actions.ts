@@ -1199,3 +1199,187 @@ export async function updateRoleOrder(
     return { error: "Failed to reorder roles" };
   }
 }
+
+export async function getLeaderboardData(
+  category: "lessons" | "hours" | "social" | "tutors" | "level",
+  timeRange: "weekly" | "monthly" | "all"
+) {
+  const session = await auth.api.getSession({
+    headers: await headers(),
+  });
+
+  if (!session) return [];
+
+  const now = new Date();
+  let startDate: Date | undefined;
+
+  if (timeRange === "weekly") {
+    startDate = new Date(now.setDate(now.getDate() - 7));
+  } else if (timeRange === "monthly") {
+    startDate = new Date(now.setMonth(now.getMonth() - 1));
+  }
+
+  const whereClause = startDate ? { createdAt: { gte: startDate } } : {};
+  const progressWhereClause = startDate
+    ? { completedAt: { gte: startDate } }
+    : {};
+
+  try {
+    if (category === "level") {
+      const leaderboard = await prisma.user.findMany({
+        select: {
+          id: true,
+          name: true,
+          image: true,
+          level: true,
+          xp: true,
+        },
+        orderBy: [{ level: "desc" }, { xp: "desc" }],
+        take: 10,
+      });
+
+      return leaderboard.map((u) => ({
+        id: u.id,
+        name: u.name,
+        image: u.image,
+        level: u.level,
+        score: u.level,
+      }));
+    }
+
+    if (category === "lessons") {
+      const leaderboard = await prisma.user.findMany({
+        select: {
+          id: true,
+          name: true,
+          image: true,
+          level: true,
+          _count: {
+            select: {
+              lessonProgress: {
+                where: {
+                  completed: true,
+                  ...progressWhereClause,
+                },
+              },
+            },
+          },
+        },
+        orderBy: {
+          lessonProgress: {
+            _count: "desc",
+          },
+        },
+        take: 10,
+      });
+
+      return leaderboard.map((u) => ({
+        id: u.id,
+        name: u.name,
+        image: u.image,
+        level: u.level,
+        score: u._count.lessonProgress,
+      }));
+    }
+
+    if (category === "hours") {
+      const leaderboard = await prisma.user.findMany({
+        select: {
+          id: true,
+          name: true,
+          image: true,
+          level: true,
+          timeSpent: true,
+        },
+        orderBy: {
+          timeSpent: "desc",
+        },
+        take: 10,
+      });
+
+      return leaderboard.map((u) => ({
+        id: u.id,
+        name: u.name,
+        image: u.image,
+        level: u.level,
+        score: u.timeSpent,
+      }));
+    }
+
+    if (category === "social") {
+      const leaderboard = await prisma.user.findMany({
+        select: {
+          id: true,
+          name: true,
+          image: true,
+          level: true,
+          _count: {
+            select: {
+              comments: {
+                where: whereClause,
+              },
+            },
+          },
+        },
+        orderBy: {
+          comments: {
+            _count: "desc",
+          },
+        },
+        take: 10,
+      });
+
+      return leaderboard.map((u) => ({
+        id: u.id,
+        name: u.name,
+        image: u.image,
+        level: u.level,
+        score: u._count.comments,
+      }));
+    }
+
+    if (category === "tutors") {
+      const tutors = await prisma.tutorProfile.findMany({
+        where: {
+          status: "APPROVED",
+        },
+        select: {
+          user: {
+            select: {
+              id: true,
+              name: true,
+              image: true,
+              level: true,
+            },
+          },
+          _count: {
+            select: {
+              requests: {
+                where: whereClause,
+              },
+            },
+          },
+        },
+        orderBy: {
+          requests: {
+            _count: "desc",
+          },
+        },
+        take: 10,
+      });
+
+      return tutors.map((t) => ({
+        id: t.user.id,
+        name: t.user.name,
+        image: t.user.image,
+        level: t.user.level,
+        score: t._count.requests,
+      }));
+    }
+  } catch (error) {
+    console.error("getLeaderboardData error:", error);
+    return [];
+  }
+
+  return [];
+}

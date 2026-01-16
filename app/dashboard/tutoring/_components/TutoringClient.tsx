@@ -27,6 +27,7 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import Link from "next/link";
 import { Separator } from "@/components/ui/separator";
+import { formatTimeTo12h } from "@/lib/utils";
 
 import {
   acceptTutoringRequest,
@@ -294,7 +295,20 @@ export function TutoringClient({
                                         Time
                                       </span>
                                       <span className="font-medium">
-                                        {req.bookedSlot}
+                                        {req.bookedSlot.includes("-")
+                                          ? req.bookedSlot
+                                              .split(" ")
+                                              .map((part, i) => {
+                                                if (
+                                                  part.includes(":") &&
+                                                  (i === 1 || i === 3)
+                                                ) {
+                                                  return formatTimeTo12h(part);
+                                                }
+                                                return part;
+                                              })
+                                              .join(" ")
+                                          : req.bookedSlot}
                                       </span>
                                     </div>
                                   </div>

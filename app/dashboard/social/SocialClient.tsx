@@ -10,12 +10,14 @@ import {
   IconMessage,
   IconSchool,
   IconX,
+  IconTrophy,
 } from "@tabler/icons-react";
 import { FriendsList } from "./_components/FriendsList";
 import { ChatList } from "./_components/ChatList";
 import { StudyGroups } from "./_components/StudyGroups";
 import { UserSearch } from "./_components/UserSearch";
 import { ForumsOverview } from "./_components/ForumsOverview";
+import { Leaderboards } from "./_components/Leaderboards";
 import { Card, CardContent } from "@/components/ui/card";
 
 interface Thread {
@@ -182,6 +184,13 @@ export function SocialClient({
               <IconMessage className="size-4" />
               Community Forums
             </TabsTrigger>
+            <TabsTrigger
+              value="leaderboards"
+              className="flex items-center gap-2 py-2.5 px-6 rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm transition-all"
+            >
+              <IconTrophy className="size-4" />
+              Leaderboards
+            </TabsTrigger>
           </TabsList>
         </div>
         <Separator className="mt-4" />
@@ -208,6 +217,12 @@ export function SocialClient({
           </TabsContent>
           <TabsContent value="forums" className="focus-visible:outline-none">
             <ForumsOverview categories={forumCategories} />
+          </TabsContent>
+          <TabsContent
+            value="leaderboards"
+            className="focus-visible:outline-none"
+          >
+            <Leaderboards />
           </TabsContent>
         </div>
       </Tabs>
