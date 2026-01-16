@@ -53,6 +53,7 @@ export async function getLessonContent(lessonId: string) {
           courseId: true,
           Course: {
             select: {
+              id: true,
               slug: true,
               userId: true,
               type: true,

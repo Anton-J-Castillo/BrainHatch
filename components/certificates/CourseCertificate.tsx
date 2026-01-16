@@ -71,19 +71,27 @@ export const CourseCertificate: React.FC<CourseCertificateProps> = ({
   className,
   isPreview,
 }) => {
+  const [mounted, setMounted] = React.useState(false);
   const style = categoryStyles[category] || categoryStyles.Default;
   const Icon = style.icon;
+
+  React.useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const displayUserName = useMemo(
     () => (isPreview ? "Scholar Name" : userName),
     [isPreview, userName]
   );
+
+  // Use a stable date for previews to avoid hydration mismatch
   const displayDate = useMemo(
-    () => (isPreview ? new Date() : completedAt),
+    () => (isPreview ? new Date(0) : completedAt),
     [isPreview, completedAt]
   );
 
   const certId = useMemo(() => {
+    if (!mounted && isPreview) return "BH-XXXXXX"; // Stable placeholder during hydration
     const seed = `${displayUserName}-${courseTitle}-${displayDate.getTime()}`;
     let hash = 0;
     for (let i = 0; i < seed.length; i++) {
@@ -91,7 +99,7 @@ export const CourseCertificate: React.FC<CourseCertificateProps> = ({
       hash |= 0;
     }
     return `BH-${Math.abs(hash).toString(36).toUpperCase()}`;
-  }, [displayUserName, courseTitle, displayDate]);
+  }, [displayUserName, courseTitle, displayDate, mounted, isPreview]);
 
   return (
     <div

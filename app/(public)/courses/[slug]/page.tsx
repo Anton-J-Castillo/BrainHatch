@@ -236,7 +236,7 @@ export default async function SlugPage({ params }: { params: Params }) {
                 <CourseCertificate
                   courseTitle={course.title}
                   userName={session?.user.name || "Scholar"}
-                  completedAt={enrollment?.completedAt || new Date()}
+                  completedAt={enrollment?.completedAt || new Date(0)}
                   duration={course.duration}
                   category={course.category}
                   level={course.level}
