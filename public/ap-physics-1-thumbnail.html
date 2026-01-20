@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AP Physics 1 Course Thumbnail</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            width: 1038px;
+            height: 469px;
+            overflow: hidden;
+            font-family: 'Arial Black', 'Arial Bold', Gadget, sans-serif;
+            position: relative;
+            background: linear-gradient(135deg, #0f2027 0%, #203a43 50%, #2c5364 100%);
+        }
+
+        /* Animated grid background */
+        .grid-background {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(rgba(0, 200, 255, 0.1) 2px, transparent 2px),
+                linear-gradient(90deg, rgba(0, 200, 255, 0.1) 2px, transparent 2px);
+            background-size: 50px 50px;
+            animation: gridMove 20s linear infinite;
+            opacity: 0.3;
+        }
+
+        @keyframes gridMove {
+            0% { transform: translate(0, 0); }
+            100% { transform: translate(50px, 50px); }
+        }
+
+        /* Particle effects */
+        .particle {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: rgba(0, 200, 255, 0.8);
+            border-radius: 50%;
+            box-shadow: 0 0 10px rgba(0, 200, 255, 0.8);
+            animation: float 6s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { 
+                transform: translateY(0) translateX(0);
+                opacity: 0;
+            }
+            50% { 
+                opacity: 1;
+            }
+        }
+
+        /* Physics formulas floating */
+        .formula {
+            position: absolute;
+            color: rgba(255, 255, 255, 0.15);
+            font-size: 12px;
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+            animation: formulaFloat 15s ease-in-out infinite;
+        }
+
+        @keyframes formulaFloat {
+            0%, 100% { 
+                transform: translateY(0) rotate(0deg);
+                opacity: 0.1;
+            }
+            50% { 
+                transform: translateY(-30px) rotate(5deg);
+                opacity: 0.2;
+            }
+        }
+
+        /* Orbit animation */
+        .orbit-container {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        .orbit {
+            position: absolute;
+            border: 3px solid rgba(0, 200, 255, 0.3);
+            border-radius: 50%;
+            animation: rotate 20s linear infinite;
+        }
+
+        .orbit-1 {
+            width: 200px;
+            height: 200px;
+            left: -100px;
+            top: -100px;
+        }
+
+        .orbit-2 {
+            width: 300px;
+            height: 300px;
+            left: -150px;
+            top: -150px;
+            animation-duration: 30s;
+            animation-direction: reverse;
+        }
+
+        .orbit-3 {
+            width: 400px;
+            height: 400px;
+            left: -200px;
+            top: -200px;
+            animation-duration: 40s;
+        }
+
+        @keyframes rotate {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .planet {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background: radial-gradient(circle at 30% 30%, #00d4ff, #0080ff);
+            border-radius: 50%;
+            box-shadow: 
+                0 0 10px rgba(0, 212, 255, 0.8),
+                0 0 20px rgba(0, 212, 255, 0.4),
+                inset 0 0 5px rgba(255, 255, 255, 0.3);
+        }
+
+        /* Pendulum */
+        .pendulum-container {
+            position: absolute;
+            top: 50px;
+            left: 75px;
+        }
+
+        .pendulum-string {
+            width: 2px;
+            height: 100px;
+            background: rgba(255, 255, 255, 0.3);
+            transform-origin: top center;
+            animation: pendulumSwing 3s ease-in-out infinite;
+            position: relative;
+        }
+
+        .pendulum-bob {
+            position: absolute;
+            bottom: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 20px;
+            height: 20px;
+            background: radial-gradient(circle at 30% 30%, #ff6b6b, #c92a2a);
+            border-radius: 50%;
+            box-shadow: 
+                0 0 10px rgba(255, 107, 107, 0.6),
+                inset 0 0 5px rgba(255, 255, 255, 0.3);
+        }
+
+        @keyframes pendulumSwing {
+            0%, 100% { transform: rotate(30deg); }
+            50% { transform: rotate(-30deg); }
+        }
+
+        /* Vector arrow */
+        .vector-arrow {
+            position: absolute;
+            width: 100px;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, #00ff88, #00ff88);
+            animation: vectorPulse 2s ease-in-out infinite;
+        }
+
+        .vector-arrow::after {
+            content: '';
+            position: absolute;
+            right: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 0;
+            height: 0;
+            border-left: 10px solid #00ff88;
+            border-top: 5px solid transparent;
+            border-bottom: 5px solid transparent;
+        }
+
+        @keyframes vectorPulse {
+            0%, 100% { opacity: 0.6; }
+            50% { opacity: 1; }
+        }
+
+        /* Main content container */
+        .content {
+            position: relative;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            text-align: center;
+        }
+
+        /* Brand */
+        .brand {
+            font-size: 24px;
+            font-weight: 900;
+            color: #00d4ff;
+            text-transform: uppercase;
+            letter-spacing: 4px;
+            margin-bottom: 15px;
+            text-shadow: 
+                0 0 20px rgba(0, 212, 255, 0.8),
+                0 0 40px rgba(0, 212, 255, 0.4),
+                0 0 60px rgba(0, 212, 255, 0.2);
+            animation: glow 2s ease-in-out infinite;
+        }
+
+        @keyframes glow {
+            0%, 100% { 
+                text-shadow: 
+                    0 0 20px rgba(0, 212, 255, 0.8),
+                    0 0 40px rgba(0, 212, 255, 0.4),
+                    0 0 60px rgba(0, 212, 255, 0.2);
+            }
+            50% { 
+                text-shadow: 
+                    0 0 30px rgba(0, 212, 255, 1),
+                    0 0 60px rgba(0, 212, 255, 0.6),
+                    0 0 90px rgba(0, 212, 255, 0.3);
+            }
+        }
+
+        /* Main title */
+        .main-title {
+            font-size: 90px;
+            font-weight: 900;
+            line-height: 0.9;
+            margin-bottom: 20px;
+            position: relative;
+        }
+
+        .main-title .ap {
+            color: #ffffff;
+            text-shadow: 
+                4px 4px 0 #0080ff,
+                8px 8px 0 #00d4ff,
+                -2px -2px 0 rgba(0, 0, 0, 0.5);
+            display: block;
+        }
+
+        .main-title .physics {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ffd93d 50%, #00ff88 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-shadow: 0 10px 30px rgba(255, 107, 107, 0.4);
+            display: block;
+            animation: shimmer 3s ease-in-out infinite;
+        }
+
+        @keyframes shimmer {
+            0%, 100% { filter: brightness(1); }
+            50% { filter: brightness(1.3); }
+        }
+
+        .main-title .one {
+            color: #ffd93d;
+            text-shadow: 
+                4px 4px 0 #ff9500,
+                8px 8px 0 #ff6b6b,
+                -2px -2px 0 rgba(0, 0, 0, 0.5);
+            display: block;
+        }
+
+        /* Subtitle */
+        .subtitle {
+            font-size: 28px;
+            color: #ffffff;
+            font-weight: 900;
+            letter-spacing: 3px;
+            margin-bottom: 25px;
+            text-transform: uppercase;
+            text-shadow: 
+                0 4px 8px rgba(0, 0, 0, 0.5),
+                0 0 20px rgba(0, 200, 255, 0.3);
+        }
+
+        /* Feature pills */
+        .features {
+            display: flex;
+            gap: 15px;
+            margin-top: 25px;
+        }
+
+        .feature-pill {
+            background: rgba(0, 212, 255, 0.2);
+            border: 2px solid #00d4ff;
+            padding: 10px 20px;
+            border-radius: 25px;
+            font-size: 16px;
+            font-weight: 900;
+            color: #ffffff;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            box-shadow: 
+                0 0 20px rgba(0, 212, 255, 0.4),
+                inset 0 0 20px rgba(0, 212, 255, 0.1);
+            animation: pillFloat 3s ease-in-out infinite;
+        }
+
+        .feature-pill:nth-child(1) { animation-delay: 0s; }
+        .feature-pill:nth-child(2) { animation-delay: 0.5s; }
+        .feature-pill:nth-child(3) { animation-delay: 1s; }
+
+        @keyframes pillFloat {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        /* Energy wave */
+        .energy-wave {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            opacity: 0.1;
+        }
+
+        .wave {
+            position: absolute;
+            width: 200%;
+            height: 200%;
+            left: -50%;
+            top: -50%;
+            background: radial-gradient(circle, rgba(0, 212, 255, 0.3) 0%, transparent 70%);
+            animation: waveExpand 4s ease-out infinite;
+        }
+
+        .wave:nth-child(2) { animation-delay: 1.3s; }
+        .wave:nth-child(3) { animation-delay: 2.6s; }
+
+        @keyframes waveExpand {
+            0% {
+                transform: scale(0);
+                opacity: 0.8;
+            }
+            100% {
+                transform: scale(1);
+                opacity: 0;
+            }
+        }
+
+        /* Atom symbol */
+        .atom {
+            position: absolute;
+            bottom: 50px;
+            right: 75px;
+            width: 100px;
+            height: 100px;
+        }
+
+        .atom-nucleus {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            background: radial-gradient(circle at 30% 30%, #ffd93d, #ff9500);
+            border-radius: 50%;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            box-shadow: 
+                0 0 15px rgba(255, 217, 61, 0.8),
+                0 0 30px rgba(255, 217, 61, 0.4);
+            animation: nucleusPulse 2s ease-in-out infinite;
+        }
+
+        @keyframes nucleusPulse {
+            0%, 100% { transform: translate(-50%, -50%) scale(1); }
+            50% { transform: translate(-50%, -50%) scale(1.1); }
+        }
+
+        .electron-orbit {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            left: 0;
+            top: 0;
+        }
+
+        .electron-orbit:nth-child(2) {
+            transform: rotate(60deg);
+        }
+
+        .electron-orbit:nth-child(3) {
+            transform: rotate(120deg);
+        }
+
+        .electron {
+            position: absolute;
+            width: 6px;
+            height: 6px;
+            background: radial-gradient(circle at 30% 30%, #00ff88, #00cc6a);
+            border-radius: 50%;
+            top: -3px;
+            left: 50%;
+            transform: translateX(-50%);
+            box-shadow: 0 0 8px rgba(0, 255, 136, 0.8);
+            animation: orbitElectron 3s linear infinite;
+        }
+
+        @keyframes orbitElectron {
+            0% { transform: translateX(-50%) rotate(0deg) translateX(50px) rotate(0deg); }
+            100% { transform: translateX(-50%) rotate(360deg) translateX(50px) rotate(-360deg); }
+        }
+
+        /* Corner accents */
+        .corner-accent {
+            position: absolute;
+            width: 75px;
+            height: 75px;
+            border: 3px solid #00d4ff;
+            box-shadow: 0 0 15px rgba(0, 212, 255, 0.6);
+        }
+
+        .corner-accent.top-left {
+            top: 20px;
+            left: 20px;
+            border-right: none;
+            border-bottom: none;
+        }
+
+        .corner-accent.bottom-right {
+            bottom: 20px;
+            right: 20px;
+            border-left: none;
+            border-top: none;
+        }
+
+        /* Equation decoration */
+        .equation-box {
+            position: absolute;
+            top: 50px;
+            right: 60px;
+            background: rgba(0, 0, 0, 0.5);
+            border: 2px solid #00ff88;
+            padding: 10px 15px;
+            border-radius: 8px;
+            font-size: 18px;
+            color: #00ff88;
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+            box-shadow: 
+                0 0 15px rgba(0, 255, 136, 0.4),
+                inset 0 0 10px rgba(0, 255, 136, 0.1);
+            animation: equationGlow 3s ease-in-out infinite;
+        }
+
+        @keyframes equationGlow {
+            0%, 100% { border-color: #00ff88; }
+            50% { border-color: #00d4ff; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Animated grid background -->
+    <div class="grid-background"></div>
+
+    <!-- Energy waves -->
+    <div class="energy-wave">
+        <div class="wave"></div>
+        <div class="wave"></div>
+        <div class="wave"></div>
+    </div>
+
+    <!-- Orbits -->
+    <div class="orbit-container">
+        <div class="orbit orbit-1">
+            <div class="planet" style="top: 0; left: 50%; transform: translate(-50%, -50%);"></div>
+        </div>
+        <div class="orbit orbit-2">
+            <div class="planet" style="top: 50%; right: 0; transform: translate(50%, -50%);"></div>
+        </div>
+        <div class="orbit orbit-3">
+            <div class="planet" style="bottom: 0; left: 50%; transform: translate(-50%, 50%);"></div>
+        </div>
+    </div>
+
+    <!-- Pendulum -->
+    <div class="pendulum-container">
+        <div class="pendulum-string">
+            <div class="pendulum-bob"></div>
+        </div>
+    </div>
+
+    <!-- Vector arrow -->
+    <div class="vector-arrow" style="top: 150px; left: 100px; transform: rotate(-30deg);"></div>
+    <div class="vector-arrow" style="bottom: 125px; left: 125px; transform: rotate(45deg);"></div>
+
+    <!-- Atom -->
+    <div class="atom">
+        <div class="atom-nucleus"></div>
+        <div class="electron-orbit">
+            <div class="electron"></div>
+        </div>
+        <div class="electron-orbit">
+            <div class="electron"></div>
+        </div>
+        <div class="electron-orbit">
+            <div class="electron"></div>
+        </div>
+    </div>
+
+    <!-- Equation box -->
+    <div class="equation-box">F = ma</div>
+
+    <!-- Physics formulas floating -->
+    <div class="formula" style="top: 20%; left: 10%;">v² = v₀² + 2aΔx</div>
+    <div class="formula" style="top: 60%; left: 5%;">E = ½mv²</div>
+    <div class="formula" style="top: 40%; right: 8%;">p = mv</div>
+    <div class="formula" style="bottom: 20%; right: 15%;">W = FΔx cosθ</div>
+
+    <!-- Corner accents -->
+    <div class="corner-accent top-left"></div>
+    <div class="corner-accent bottom-right"></div>
+
+    <!-- Main content -->
+    <div class="content">
+        <div class="brand">BRAINHATCH</div>
+        
+        <div class="main-title">
+            <span class="ap">AP</span>
+            <span class="physics">PHYSICS</span>
+            <span class="one">1</span>
+        </div>
+
+        <div class="subtitle">MASTER THE FUNDAMENTALS</div>
+
+        <div class="features">
+            <div class="feature-pill">College Board</div>
+            <div class="feature-pill">Score a 5</div>
+            <div class="feature-pill">Complete Course</div>
+        </div>
+    </div>
+
+    <!-- Particles -->
+    <script>
+        // Generate random floating particles
+        for (let i = 0; i < 15; i++) {
+            const particle = document.createElement('div');
+            particle.className = 'particle';
+            particle.style.left = Math.random() * 100 + '%';
+            particle.style.top = Math.random() * 100 + '%';
+            particle.style.animationDelay = Math.random() * 6 + 's';
+            particle.style.animationDuration = (Math.random() * 4 + 4) + 's';
+            document.body.appendChild(particle);
+        }
+    </script>
+</body>
+</html>

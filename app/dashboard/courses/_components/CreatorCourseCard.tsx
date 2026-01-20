@@ -20,13 +20,23 @@ export function CreatorCourseCard({ data }: CreatorCourseCardProps) {
   const thumbnailUrl = useConstructUrl(data.fileKey);
   return (
     <Card className="group relative py-0 gap-0">
-      <Image
-        src={thumbnailUrl}
-        alt="Thumbnail Url"
-        width={600}
-        height={400}
-        className="w-full rounded-t-lg aspect-video h-full object-cover"
-      />
+      {thumbnailUrl.toLowerCase().endsWith(".html") ? (
+        <iframe
+          src={thumbnailUrl}
+          className="w-full rounded-t-lg aspect-video h-full object-cover pointer-events-none border-none"
+          title="Course Thumbnail"
+          sandbox="allow-scripts allow-same-origin"
+          tabIndex={-1}
+        />
+      ) : (
+        <Image
+          src={thumbnailUrl}
+          alt="Thumbnail Url"
+          width={600}
+          height={400}
+          className="w-full rounded-t-lg aspect-video h-full object-cover"
+        />
+      )}
 
       <CardContent className="p-4">
         <h3 className="font-medium text-lg line-clamp-2">{data.title}</h3>

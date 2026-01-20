@@ -42,6 +42,7 @@ export default async function ProfilePage() {
       equippedBannerId: true,
       equippedProfileTheme: true,
       usernameEffect: true,
+      equippedPetId: true,
     },
   });
 
@@ -82,6 +83,14 @@ export default async function ProfilePage() {
         badgeConfig: equippedThemeRaw.badgeConfig as unknown as BadgeConfig,
       }
     : null;
+
+  // Fetch equipped pet
+  const equippedPetRaw = user?.equippedPetId
+    ? await prisma.shopItem.findUnique({
+        where: { id: user.equippedPetId },
+      })
+    : null;
+  const equippedPet = equippedPetRaw;
 
   // Fetch equipped username effect
   let effectIdToFetch = user?.usernameEffect;
@@ -172,6 +181,7 @@ export default async function ProfilePage() {
               equippedTheme={equippedTheme}
               usernameEffectConfig={usernameEffectConfig}
               rawUsernameEffect={user?.usernameEffect}
+              equippedPet={equippedPet}
               inventory={inventory}
             />
           </TabsContent>

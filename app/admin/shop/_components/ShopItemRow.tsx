@@ -68,7 +68,7 @@ export function ShopItemRow({ item }: { item: ShopItem }) {
       if (res && "error" in res) toast.error(res.error);
       else
         toast.success(
-          item.isFeatured ? "Removed from featured" : "Added to featured"
+          item.isFeatured ? "Removed from featured" : "Added to featured",
         );
     } catch {
       toast.error("Failed to update");
@@ -154,6 +154,13 @@ export function ShopItemRow({ item }: { item: ShopItem }) {
               <circle cx="6.5" cy="12.5" r=".5" fill="currentColor" />
               <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z" />
             </svg>
+          ) : item.type === "PET_PACK" ? (
+            // Pet Pack Preview
+            <div className="flex items-center justify-center w-full h-full p-2 bg-primary/10">
+              <span className="text-[10px] font-bold text-primary uppercase text-center leading-none">
+                Pet Pack
+              </span>
+            </div>
           ) : item.imageUrl.startsWith("#") ? (
             // Badge Color Preview
             <div

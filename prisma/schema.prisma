@@ -29,6 +29,7 @@ model User {
   equippedBadgeIds  String[]          // Array of up to 5 equipped badge IDs
   equippedBannerId  String?
   equippedBorderId  String?
+  equippedPetId     String?
   usernameEffect    String? // JSON string: { font, color, size, effect }
   equippedProfileTheme String?
   stripeCustomerId String?           @unique
@@ -738,6 +739,8 @@ enum ShopItemType {
   BADGE
   THEME
   USERNAME_EFFECT
+  PET
+  PET_PACK
 }
 
 model ShopItem {
@@ -750,6 +753,7 @@ model ShopItem {
   badgeText   String?       // Custom text for badge items
   badgeIcon   String?       // Icon name for badge items (e.g., "IconShield")
   badgeConfig Json?         // Advanced styling (colors, borders, effects)
+  packContent Json?         // For PET_PACK: Array of { itemId, chance }
   isFeatured  Boolean       @default(false)
   isVisible   Boolean       @default(true)
   createdAt   DateTime      @default(now())

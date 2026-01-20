@@ -9,7 +9,7 @@ const TWO_WEEKS_IN_MS = 14 * 24 * 60 * 60 * 1000;
 
 export async function checkNameAvailability(
   name: string,
-  currentUserId: string
+  currentUserId: string,
 ) {
   try {
     const existingUser = await prisma.user.findFirst({
@@ -84,7 +84,7 @@ export async function updateProfileName(userId: string, newName: string) {
         Date.now() - new Date(user.lastNameChange).getTime();
       if (timeSinceLastChange < TWO_WEEKS_IN_MS) {
         const daysRemaining = Math.ceil(
-          (TWO_WEEKS_IN_MS - timeSinceLastChange) / (24 * 60 * 60 * 1000)
+          (TWO_WEEKS_IN_MS - timeSinceLastChange) / (24 * 60 * 60 * 1000),
         );
         return {
           success: false,
@@ -256,6 +256,7 @@ export async function getPublicProfileData(userId: string) {
           xp: true,
           level: true,
           timeSpent: true,
+          equippedPetId: true,
         },
       }),
       prisma.tutorProfile.findUnique({
@@ -415,6 +416,19 @@ export async function getPublicProfileData(userId: string) {
         })
       : null;
 
+    // Fetch equipped pet
+    const equippedPet = user?.equippedPetId
+      ? await prisma.shopItem.findUnique({
+          where: { id: user.equippedPetId },
+          select: {
+            id: true,
+            imageUrl: true,
+            name: true,
+            type: true,
+          },
+        })
+      : null;
+
     return {
       user: {
         ...user,
@@ -430,6 +444,7 @@ export async function getPublicProfileData(userId: string) {
       equippedBorder,
       equippedTheme:
         (equippedTheme?.badgeConfig as Record<string, unknown>) || null,
+      equippedPet,
       friendshipStatus: {
         isFriend: !!friendship,
         hasSentRequest: sentRequest?.status === "PENDING",

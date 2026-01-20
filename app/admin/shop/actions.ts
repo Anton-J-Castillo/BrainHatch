@@ -11,7 +11,14 @@ const createItemSchema = z.object({
   name: z.string().min(1),
   description: z.string().optional(),
   price: z.coerce.number().min(0),
-  type: z.enum(["BANNER", "BADGE", "THEME", "USERNAME_EFFECT"]),
+  type: z.enum([
+    "BANNER",
+    "BADGE",
+    "THEME",
+    "USERNAME_EFFECT",
+    "PET",
+    "PET_PACK",
+  ]),
   imageUrl: z.string().refine(
     (val) => {
       // Allow hex colors (for badges/effects) or URLs (for banners/themes)
@@ -19,11 +26,12 @@ const createItemSchema = z.object({
         val.startsWith("#") || val.startsWith("/") || val.startsWith("http")
       );
     },
-    { message: "Must be a valid hex color or URL" }
+    { message: "Must be a valid hex color or URL" },
   ),
   badgeText: z.string().optional(),
   badgeIcon: z.string().optional(),
   badgeConfig: z.string().optional(),
+  packContent: z.string().optional(), // JSON string of pets to create
 });
 
 export async function createShopItem(formData: FormData) {
@@ -38,6 +46,7 @@ export async function createShopItem(formData: FormData) {
     // Schema has 'role' field.
   }
 
+  // Extract raw data including packContent
   const rawData = {
     name: formData.get("name"),
     description: formData.get("description"),
@@ -47,6 +56,7 @@ export async function createShopItem(formData: FormData) {
     badgeText: formData.get("badgeText") || undefined,
     badgeIcon: formData.get("badgeIcon") || undefined,
     badgeConfig: formData.get("badgeConfig") || undefined,
+    packContent: formData.get("packContent") || undefined,
   };
 
   const validatedFields = createItemSchema.safeParse(rawData);
@@ -60,6 +70,54 @@ export async function createShopItem(formData: FormData) {
   }
 
   try {
+    let finalPackContent: Prisma.InputJsonValue | undefined = undefined;
+
+    // Handle PET_PACK creation
+    if (
+      validatedFields.data.type === "PET_PACK" &&
+      validatedFields.data.packContent
+    ) {
+      try {
+        const petsToCreate = JSON.parse(validatedFields.data.packContent);
+        const createdPetsRefs: {
+          itemId: string;
+          chance: number;
+          name: string;
+          rarity: string;
+          imageUrl: string;
+        }[] = [];
+
+        if (Array.isArray(petsToCreate)) {
+          for (const pet of petsToCreate) {
+            // Create the individual pet item
+            // These are hidden from the main shop usually
+            const createdPet = await prisma.shopItem.create({
+              data: {
+                name: pet.name,
+                description: `A ${pet.rarity} pet found in packs.`,
+                price: 0, // Not sold individually usually
+                type: "PET",
+                imageUrl: pet.imageUrl,
+                badgeText: pet.rarity, // Storing rarity in badgeText
+                isVisible: false, // Hidden from shop list
+              },
+            });
+            createdPetsRefs.push({
+              itemId: createdPet.id,
+              chance: parseFloat(pet.chance) / 100,
+              name: pet.name,
+              rarity: pet.rarity,
+              imageUrl: pet.imageUrl,
+            });
+          }
+        }
+        finalPackContent = createdPetsRefs as Prisma.InputJsonValue;
+      } catch (e) {
+        console.error("Error creating pets for pack:", e);
+        return { error: "Failed to create pets for the pack" };
+      }
+    }
+
     const createData: Prisma.ShopItemCreateInput = {
       name: validatedFields.data.name,
       description: validatedFields.data.description ?? null,
@@ -67,6 +125,7 @@ export async function createShopItem(formData: FormData) {
       type: validatedFields.data.type,
       imageUrl: validatedFields.data.imageUrl,
       badgeText: validatedFields.data.badgeText ?? null,
+      packContent: finalPackContent ?? Prisma.DbNull, // Use the generated content references
     };
 
     // Only include badgeIcon/Config if it's provided
@@ -77,7 +136,7 @@ export async function createShopItem(formData: FormData) {
     if (validatedFields.data.badgeConfig) {
       try {
         createData.badgeConfig = JSON.parse(
-          validatedFields.data.badgeConfig
+          validatedFields.data.badgeConfig,
         ) as Prisma.InputJsonValue;
       } catch (e) {
         console.error("Failed to parse badgeConfig:", e);
@@ -93,6 +152,10 @@ export async function createShopItem(formData: FormData) {
     return { success: true };
   } catch (error) {
     console.error("Error creating shop item:", error);
+    if (error instanceof Prisma.PrismaClientKnownRequestError) {
+      console.error("Prisma Error Code:", error.code);
+      console.error("Prisma Error Message:", error.message);
+    }
     const errorMessage =
       error instanceof Error ? error.message : "Failed to create item";
     return { error: errorMessage };
@@ -166,7 +229,7 @@ export async function awardBrainPoints(userId: string, points: number) {
 
 export async function toggleShopItemVisibility(
   itemId: string,
-  isVisible: boolean
+  isVisible: boolean,
 ) {
   const session = await auth.api.getSession({
     headers: await headers(),
@@ -204,6 +267,7 @@ export async function updateShopItem(itemId: string, formData: FormData) {
     badgeText: formData.get("badgeText") || undefined,
     badgeIcon: formData.get("badgeIcon") || undefined,
     badgeConfig: formData.get("badgeConfig") || undefined,
+    packContent: formData.get("packContent") || undefined,
   };
 
   const validatedFields = createItemSchema.safeParse(rawData);
@@ -227,20 +291,20 @@ export async function updateShopItem(itemId: string, formData: FormData) {
       badgeIcon: validatedFields.data.badgeIcon ?? null,
     };
 
+    // If implementing pack editing, we would handle packContent logic here similar to create
+    // For now, we assume simple updates or user knows they are overwriting
+    // Realistically, editing a PET_PACK should probably be blocked or handled carefully.
+    // I will skip complex packContent logic for UPDATE for now unless requested.
+
     if (validatedFields.data.badgeConfig) {
       try {
         updateData.badgeConfig = JSON.parse(
-          validatedFields.data.badgeConfig
+          validatedFields.data.badgeConfig,
         ) as Prisma.InputJsonValue;
       } catch (e) {
         console.error("Failed to parse badgeConfig:", e);
       }
     } else {
-      // If explicitly undefined/empty in update, maybe we should clear it?
-      // Or keep existing if not provided?
-      // For now let's assume if it's not provided in the form, we might want to null it if the user intended to clear it.
-      // But since we use the same schema as create, missing might mean "don't change" or "clear".
-      // Let's assume the form sends current values. If badgeConfig is empty string, we set to null.
       if (formData.get("badgeConfig") === "") {
         updateData.badgeConfig = Prisma.DbNull;
       }

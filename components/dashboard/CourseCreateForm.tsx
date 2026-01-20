@@ -55,6 +55,15 @@ export function CourseCreateForm({
   isCommunity,
 }: CourseCreateFormProps) {
   const [pending, startTransition] = useTransition();
+  // ... (skip lines)
+  // ...
+  <FormControl>
+    <Uploader
+      fileTypeAccepted="image"
+      onChange={field.onChange}
+      value={field.value}
+    />
+  </FormControl>;
   const router = useRouter();
   const { triggerConfetti } = useConfetti();
 
@@ -78,7 +87,7 @@ export function CourseCreateForm({
   function onSubmit(values: CourseSchemaType) {
     startTransition(async () => {
       const { data: result, error } = await tryCatch(
-        createCourseAction(values)
+        createCourseAction(values),
       );
 
       if (error) {
@@ -336,7 +345,7 @@ export function CourseCreateForm({
                           type="button"
                           onClick={() => {
                             const input = document.getElementById(
-                              "prerequisite-input"
+                              "prerequisite-input",
                             ) as HTMLInputElement;
                             const value = input.value.trim();
                             if (value && !field.value?.includes(value)) {
@@ -360,8 +369,8 @@ export function CourseCreateForm({
                               onClick={() => {
                                 field.onChange(
                                   field.value?.filter(
-                                    (_: string, idx: number) => idx !== i
-                                  )
+                                    (_: string, idx: number) => idx !== i,
+                                  ),
                                 );
                               }}
                               className="hover:text-destructive transition-colors"

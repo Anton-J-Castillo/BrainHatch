@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { purchaseItem } from "../actions";
 import { equipItem, unequipItem } from "../equip-actions";
@@ -17,17 +17,8 @@ import {
   type UsernameEffect,
 } from "@/components/cosmetics/UsernameDisplay";
 
-interface ShopItem {
-  id: string;
-  name: string;
-  description: string | null;
-  price: number;
-  imageUrl: string;
-  type: "BADGE" | "BANNER" | "THEME" | "USERNAME_EFFECT";
-  badgeText?: string | null;
-  badgeIcon?: string | null;
-  badgeConfig?: BadgeConfig;
-}
+import { ShopItem } from "./ShopClient";
+import { PetPackModal } from "./PetPackModal";
 
 interface ShopItemCardProps {
   item: ShopItem;
@@ -71,7 +62,7 @@ export function ShopItemCard({
       const res = isEquipped
         ? await unequipItem(
             item.type,
-            item.type === "BADGE" ? item.id : undefined
+            item.type === "BADGE" ? item.id : undefined,
           )
         : await equipItem(item.id, item.type);
       if ("error" in res) toast.error(res.error);
@@ -86,6 +77,65 @@ export function ShopItemCard({
   const isBadge = item.type === "BADGE";
   const isNameEffect = item.type === "USERNAME_EFFECT";
 
+  if (item.type === "PET_PACK") {
+    return (
+      <PetPackModal
+        pack={item}
+        userBalance={userBalance}
+        trigger={
+          <div className="h-full cursor-pointer transition-transform hover:scale-[1.02]">
+            <Card
+              className={cn(
+                "group relative flex flex-col overflow-hidden transition-all duration-500 h-full",
+                "bg-card/30 backdrop-blur-md border-primary/5 hover:border-primary/20",
+                "rounded-3xl hover:shadow-2xl hover:shadow-primary/5 hover:-translate-y-1",
+                isFeatured && "ring-1 ring-primary/30 bg-primary/5",
+              )}
+            >
+              <CardContent className="p-0 flex flex-col h-full">
+                <div className="aspect-square relative flex items-center justify-center bg-muted/20 overflow-hidden">
+                  <div className="absolute inset-0 opacity-10 group-hover:opacity-20 transition-opacity duration-700 bg-[radial-gradient(circle_at_center,var(--primary)_0%,transparent_100%)]" />
+
+                  <div className="absolute top-3 right-3 z-20">
+                    <Badge className="bg-background/80 backdrop-blur-xl border border-primary/20 text-foreground">
+                      {item.price} BP
+                    </Badge>
+                  </div>
+
+                  <div className="relative w-3/4 h-3/4 transition-transform duration-500 group-hover:scale-110">
+                    <Image
+                      src={item.imageUrl}
+                      alt={item.name}
+                      fill
+                      className="object-contain drop-shadow-2xl"
+                    />
+                  </div>
+                </div>
+                <div className="p-5 flex-1 space-y-2">
+                  <h3 className="text-base font-black uppercase tracking-tight line-clamp-1">
+                    {item.name}
+                  </h3>
+                  <p className="text-xs text-muted-foreground line-clamp-2">
+                    {item.description}
+                  </p>
+                  <div className="pt-4 mt-auto">
+                    <Button
+                      size="sm"
+                      className="w-full font-black uppercase tracking-widest"
+                      variant="secondary"
+                    >
+                      View Pack
+                    </Button>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        }
+      />
+    );
+  }
+
   return (
     <>
       <Card
@@ -93,7 +143,7 @@ export function ShopItemCard({
           "group relative flex flex-col overflow-hidden transition-all duration-500 h-full",
           "bg-card/30 backdrop-blur-md border-primary/5 hover:border-primary/20",
           "rounded-3xl hover:shadow-2xl hover:shadow-primary/5 hover:-translate-y-1",
-          isFeatured && "ring-1 ring-primary/30 bg-primary/5"
+          isFeatured && "ring-1 ring-primary/30 bg-primary/5",
         )}
       >
         <div className="aspect-video relative flex items-center justify-center bg-muted/20 overflow-hidden">
@@ -142,6 +192,16 @@ export function ShopItemCard({
               <span className="text-[10px] text-muted-foreground uppercase tracking-widest mt-2">
                 {item.name} Style
               </span>
+            </div>
+          ) : item.type === "PET" ? (
+            <div className="relative w-full h-full p-6 transition-all duration-700 group-hover:scale-110">
+              <div className="absolute inset-0 bg-primary/5 blur-3xl rounded-full scale-75 animate-pulse" />
+              <Image
+                src={item.imageUrl}
+                alt={item.name}
+                fill
+                className="object-contain drop-shadow-2xl z-10"
+              />
             </div>
           ) : item.type === "THEME" ? (
             <div className="flex items-center justify-center w-full h-full transition-all duration-700 group-hover:scale-110">
@@ -196,7 +256,7 @@ export function ShopItemCard({
                   "flex-1 h-9 rounded-xl font-black text-[10px] uppercase tracking-widest transition-all duration-500 border-none",
                   isEquipped
                     ? "bg-secondary text-secondary-foreground hover:bg-secondary/80"
-                    : "bg-primary text-primary-foreground hover:shadow-lg hover:shadow-primary/30"
+                    : "bg-primary text-primary-foreground hover:shadow-lg hover:shadow-primary/30",
                 )}
                 onClick={handleEquip}
                 disabled={isLoading}

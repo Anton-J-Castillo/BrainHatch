@@ -153,7 +153,7 @@ export function AppSidebar({
               className="data-[slot=sidebar-menu-button]:p-1.5!"
             >
               <Link href="/">
-                <Image src={Logo} alt="Logo" className="size-8" />
+                <Image src={Logo} alt="Logo" className="size-8 rounded-md" />
                 <span className="text-base font-semibold">BrainHatch</span>
               </Link>
             </SidebarMenuButton>

@@ -5,10 +5,9 @@ import { headers } from "next/headers";
 import { prisma } from "@/lib/db";
 import { revalidatePath } from "next/cache";
 
-export async function equipItem(
-  itemId: string,
-  itemType: "BADGE" | "BANNER" | "THEME" | "USERNAME_EFFECT"
-) {
+import { ShopItemType } from "@/lib/generated/prisma";
+
+export async function equipItem(itemId: string, itemType: ShopItemType) {
   const session = await auth.api.getSession({
     headers: await headers(),
   });
@@ -78,6 +77,8 @@ export async function equipItem(
             config: item?.badgeConfig || {},
           }),
         };
+      } else if (itemType === "PET") {
+        updateData = { equippedPetId: itemId };
       }
 
       // Reset existing items of same type in inventory
@@ -110,10 +111,7 @@ export async function equipItem(
   }
 }
 
-export async function unequipItem(
-  itemType: "BADGE" | "BANNER" | "THEME" | "USERNAME_EFFECT",
-  itemId?: string
-) {
+export async function unequipItem(itemType: ShopItemType, itemId?: string) {
   const session = await auth.api.getSession({
     headers: await headers(),
   });
@@ -153,10 +151,12 @@ export async function unequipItem(
         itemType === "BANNER"
           ? { equippedBannerId: null }
           : itemType === "THEME"
-          ? { equippedProfileTheme: null }
-          : itemType === "USERNAME_EFFECT"
-          ? { usernameEffect: null }
-          : {};
+            ? { equippedProfileTheme: null }
+            : itemType === "USERNAME_EFFECT"
+              ? { usernameEffect: null }
+              : itemType === "PET"
+                ? { equippedPetId: null }
+                : {};
 
       await prisma.userInventory.updateMany({
         where: {

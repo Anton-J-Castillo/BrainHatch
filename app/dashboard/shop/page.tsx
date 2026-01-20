@@ -20,6 +20,7 @@ export default async function ShopPage() {
       equippedBannerId: true,
       equippedProfileTheme: true,
       usernameEffect: true,
+      equippedPetId: true,
     },
   });
 
@@ -89,6 +90,7 @@ export default async function ShopPage() {
           equippedBannerId: user?.equippedBannerId || null,
           equippedProfileTheme: user?.equippedProfileTheme || null,
           usernameEffect: user?.usernameEffect || null,
+          equippedPetId: user?.equippedPetId || null,
         }}
         ownedItemIds={ownedItemIds}
       />

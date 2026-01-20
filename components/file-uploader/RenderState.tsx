@@ -10,7 +10,7 @@ export function RenderEmptyState({ isDragActive }: { isDragActive: boolean }) {
         <CloudUploadIcon
           className={cn(
             "size-6 text-muted-foreground",
-            isDragActive && "text-primary"
+            isDragActive && "text-primary",
           )}
         />
       </div>
@@ -52,12 +52,22 @@ export function RenderUploadedState({
   previewUrl: string;
   isDeleting: boolean;
   handleRemoveFile: () => void;
-  fileType: "image" | "video";
+  fileType: "image" | "video" | "html";
 }) {
+  const isHtml =
+    fileType === "html" || previewUrl.toLowerCase().endsWith(".html");
+
   return (
     <div className="relative group w-full h-full flex items-center justify-center">
       {fileType === "video" ? (
         <video src={previewUrl} controls className="rounded-md w-full h-full" />
+      ) : isHtml ? (
+        <iframe
+          src={previewUrl}
+          className="w-full h-full object-contain border-none pointer-events-none"
+          title="Preview"
+          sandbox="allow-scripts allow-same-origin"
+        />
       ) : (
         <Image
           src={previewUrl}

@@ -8,6 +8,7 @@ import {
   Shield,
   Image as ImageIcon,
   LayoutGrid,
+  Gift,
 } from "lucide-react";
 import { ShopItemCard } from "./ShopItemCard";
 import { cn } from "@/lib/utils";
@@ -20,10 +21,12 @@ export interface ShopItem {
   description: string | null;
   price: number;
   imageUrl: string;
-  type: "BADGE" | "BANNER" | "THEME" | "USERNAME_EFFECT";
+  type: "BADGE" | "BANNER" | "THEME" | "USERNAME_EFFECT" | "PET" | "PET_PACK";
   badgeText?: string | null;
-  isFeatured: boolean;
+  badgeIcon?: string | null;
   badgeConfig?: BadgeConfig;
+  packContent?: unknown; // Keep as unknown or specific type if needed
+  isFeatured: boolean;
 }
 
 interface ShopClientProps {
@@ -34,6 +37,7 @@ interface ShopClientProps {
     equippedBannerId: string | null;
     equippedProfileTheme: string | null;
     usernameEffect: string | null;
+    equippedPetId: string | null;
   };
   ownedItemIds: Set<string>;
 }
@@ -43,7 +47,9 @@ const CATEGORIES = [
   { id: "BADGE", name: "Badges", icon: Shield },
   { id: "BANNER", name: "Banners", icon: ImageIcon },
   { id: "USERNAME_EFFECT", name: "Name Effects", icon: Sparkles },
+
   { id: "THEME", name: "Themes", icon: LayoutGrid },
+  { id: "PET_PACK", name: "Pets", icon: Gift },
 ];
 
 export function ShopClient({ items, user, ownedItemIds }: ShopClientProps) {
@@ -95,7 +101,7 @@ export function ShopClient({ items, user, ownedItemIds }: ShopClientProps) {
                   "flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition-all duration-300 border",
                   isActive
                     ? "bg-primary text-primary-foreground border-primary shadow-lg shadow-primary/20 scale-105"
-                    : "bg-background/50 text-muted-foreground border-primary/10 hover:border-primary/30 hover:bg-background/80"
+                    : "bg-background/50 text-muted-foreground border-primary/10 hover:border-primary/30 hover:bg-background/80",
                 )}
               >
                 <Icon className="size-4" />
@@ -130,27 +136,29 @@ export function ShopClient({ items, user, ownedItemIds }: ShopClientProps) {
                   item.type === "BADGE"
                     ? user.equippedBadgeIds.includes(item.id)
                     : item.type === "BANNER"
-                    ? user.equippedBannerId === item.id
-                    : item.type === "THEME"
-                    ? user.equippedProfileTheme === item.id
-                    : item.type === "USERNAME_EFFECT"
-                    ? (() => {
-                        if (!user.usernameEffect) return false;
-                        try {
-                          const parsed = JSON.parse(user.usernameEffect);
-                          if (
-                            parsed &&
-                            typeof parsed === "object" &&
-                            parsed.effectId
-                          ) {
-                            return parsed.effectId === item.id;
-                          }
-                          return user.usernameEffect === item.id;
-                        } catch {
-                          return user.usernameEffect === item.id;
-                        }
-                      })()
-                    : false;
+                      ? user.equippedBannerId === item.id
+                      : item.type === "THEME"
+                        ? user.equippedProfileTheme === item.id
+                        : item.type === "USERNAME_EFFECT"
+                          ? (() => {
+                              if (!user.usernameEffect) return false;
+                              try {
+                                const parsed = JSON.parse(user.usernameEffect);
+                                if (
+                                  parsed &&
+                                  typeof parsed === "object" &&
+                                  parsed.effectId
+                                ) {
+                                  return parsed.effectId === item.id;
+                                }
+                                return user.usernameEffect === item.id;
+                              } catch {
+                                return user.usernameEffect === item.id;
+                              }
+                            })()
+                          : item.type === "PET"
+                            ? user.equippedPetId === item.id
+                            : false;
 
                 return (
                   <motion.div
@@ -192,27 +200,31 @@ export function ShopClient({ items, user, ownedItemIds }: ShopClientProps) {
                     item.type === "BADGE"
                       ? user.equippedBadgeIds.includes(item.id)
                       : item.type === "BANNER"
-                      ? user.equippedBannerId === item.id
-                      : item.type === "THEME"
-                      ? user.equippedProfileTheme === item.id
-                      : item.type === "USERNAME_EFFECT"
-                      ? (() => {
-                          if (!user.usernameEffect) return false;
-                          try {
-                            const parsed = JSON.parse(user.usernameEffect);
-                            if (
-                              parsed &&
-                              typeof parsed === "object" &&
-                              parsed.effectId
-                            ) {
-                              return parsed.effectId === item.id;
-                            }
-                            return user.usernameEffect === item.id;
-                          } catch {
-                            return user.usernameEffect === item.id;
-                          }
-                        })()
-                      : false;
+                        ? user.equippedBannerId === item.id
+                        : item.type === "THEME"
+                          ? user.equippedProfileTheme === item.id
+                          : item.type === "USERNAME_EFFECT"
+                            ? (() => {
+                                if (!user.usernameEffect) return false;
+                                try {
+                                  const parsed = JSON.parse(
+                                    user.usernameEffect,
+                                  );
+                                  if (
+                                    parsed &&
+                                    typeof parsed === "object" &&
+                                    parsed.effectId
+                                  ) {
+                                    return parsed.effectId === item.id;
+                                  }
+                                  return user.usernameEffect === item.id;
+                                } catch {
+                                  return user.usernameEffect === item.id;
+                                }
+                              })()
+                            : item.type === "PET"
+                              ? user.equippedPetId === item.id
+                              : false;
 
                   return (
                     <motion.div

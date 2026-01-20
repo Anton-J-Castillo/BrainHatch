@@ -21,7 +21,7 @@ export function Navbar() {
     <header className="md:sticky md:top-0 md:z-50 w-full border-b bg-background/95 backdrop-blur-[backdrop-filter]:bg-background/60">
       <div className="container flex min-h-16 items-center mx-auto px-4 md:px-6 lg:px-8">
         <Link href="/" className="flex items-center space-x-2 mr-4">
-          <Image src={Logo} alt="Logo" className="size-9" />
+          <Image src={Logo} alt="Logo" className="size-9 rounded-md" />
           <span className="font-bold">BrainHatch Academy</span>
         </Link>
 

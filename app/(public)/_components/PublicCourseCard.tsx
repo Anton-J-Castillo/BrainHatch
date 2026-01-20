@@ -26,7 +26,7 @@ export function PublicCourseCard({ data }: iAppProps) {
             "shrink-0",
             data.type === "USER_MADE"
               ? "bg-blue-600 hover:bg-blue-700 text-white border-transparent"
-              : "bg-purple-600 hover:bg-purple-700 text-white border-transparent"
+              : "bg-purple-600 hover:bg-purple-700 text-white border-transparent",
           )}
         >
           {data.type === "USER_MADE" ? "Community" : "Original"}
@@ -39,7 +39,7 @@ export function PublicCourseCard({ data }: iAppProps) {
             data.level === "Intermediate" &&
               "bg-orange-600 hover:bg-orange-700 text-white border-transparent",
             data.level === "Advanced" &&
-              "bg-red-600 hover:bg-red-700 text-white border-transparent"
+              "bg-red-600 hover:bg-red-700 text-white border-transparent",
           )}
         >
           {data.level}
@@ -47,13 +47,23 @@ export function PublicCourseCard({ data }: iAppProps) {
       </div>
 
       <div className="relative w-full aspect-video overflow-hidden rounded-t-xl bg-muted/20">
-        <Image
-          width={600}
-          height={400}
-          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-          src={thumbnailUrl}
-          alt="Thumbnail Image of Course"
-        />
+        {thumbnailUrl.toLowerCase().endsWith(".html") ? (
+          <iframe
+            src={thumbnailUrl}
+            className="w-full h-full object-cover pointer-events-none border-none"
+            title="Course Thumbnail"
+            sandbox="allow-scripts allow-same-origin"
+            tabIndex={-1}
+          />
+        ) : (
+          <Image
+            width={600}
+            height={400}
+            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+            src={thumbnailUrl}
+            alt="Thumbnail Image of Course"
+          />
+        )}
       </div>
 
       {/* Author Badge (Top Left) - Only for Community */}

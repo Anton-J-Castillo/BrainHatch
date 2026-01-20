@@ -33,6 +33,7 @@ export default async function UserProfilePage({
     equippedTheme,
     enrolledCoursesCount,
     completedLessonsCount,
+    equippedPet,
   } = await getPublicProfileData(userId);
 
   if (!user) {
@@ -85,7 +86,7 @@ export default async function UserProfilePage({
                         "text-4xl md:text-6xl font-black tracking-tight drop-shadow-xl",
                         equippedBanner || user.equippedProfileTheme
                           ? "text-white"
-                          : "text-foreground"
+                          : "text-foreground",
                       )}
                     >
                       <UsernameDisplay
@@ -129,7 +130,7 @@ export default async function UserProfilePage({
                         "text-lg md:text-xl font-medium max-w-2xl leading-relaxed drop-shadow-md",
                         equippedBanner
                           ? "text-white/90 italic"
-                          : "text-muted-foreground italic"
+                          : "text-muted-foreground italic",
                       )}
                     >
                       &quot;{user.bio}&quot;
@@ -160,6 +161,30 @@ export default async function UserProfilePage({
             </div>
           </div>
         </UserBanner>
+
+        <div className="container mx-auto px-4 -mt-8 relative z-20 flex justify-end pointer-events-none">
+          {equippedPet && (
+            <div className="pointer-events-auto animate-bounce-slow">
+              <div className="relative size-24 md:size-32 transition-transform hover:scale-110">
+                <div className="absolute inset-0 bg-primary/20 blur-xl rounded-full scale-75 animate-pulse" />
+                <Image
+                  src={equippedPet.imageUrl}
+                  alt={equippedPet.name}
+                  fill
+                  className="object-contain drop-shadow-2xl"
+                />
+                <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 bg-background/80 backdrop-blur-md px-3 py-1 rounded-full border border-primary/20 shadow-lg whitespace-nowrap">
+                  <span className="text-[10px] font-black uppercase tracking-widest text-primary block text-center leading-none">
+                    Companion
+                  </span>
+                  <span className="text-xs font-bold block text-center leading-none mt-1">
+                    {equippedPet.name}
+                  </span>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
 
         <Tabs defaultValue="stats" className="space-y-8">
           <TabsList className="bg-muted/50 p-1 rounded-2xl border flex w-fit mx-auto md:mx-0">

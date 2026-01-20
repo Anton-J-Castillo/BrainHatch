@@ -130,14 +130,24 @@ export default async function SlugPage({ params }: { params: Params }) {
     <div className="grid grid-cols-1 gap-8 lg:grid-cols-3 mt-5">
       <div className="order-1 lg:col-span-2">
         <div className="relative aspect-video w-full overflow-hidden rounded-xl shadow-lg group">
-          <Image
-            width={600}
-            height={400}
-            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-            src={thumbnailUrl}
-            alt="Thumbnail Image of Course"
-          />
-          <div className="absolute inset-0 bg-linear-to-t from-black-20 to-transparent"></div>
+          {thumbnailUrl.toLowerCase().endsWith(".html") ? (
+            <iframe
+              src={thumbnailUrl}
+              className="w-full h-full object-cover pointer-events-none border-none"
+              title="Course Thumbnail"
+              sandbox="allow-scripts allow-same-origin"
+              tabIndex={-1}
+            />
+          ) : (
+            <Image
+              width={600}
+              height={400}
+              className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+              src={thumbnailUrl}
+              alt="Thumbnail Image of Course"
+            />
+          )}
+          <div className="absolute inset-0 bg-linear-to-t from-black-20 to-transparent pointer-events-none"></div>
         </div>
         <div className="mt-8 space-y-6">
           <div className="space-y-4">
@@ -264,7 +274,7 @@ export default async function SlugPage({ params }: { params: Params }) {
               {course.chapter.reduce(
                 (total: number, chapter: Chapter) =>
                   total + chapter.lessons.length,
-                0
+                0,
               ) || 0}{" "}
               Lessons
             </div>
@@ -319,7 +329,7 @@ export default async function SlugPage({ params }: { params: Params }) {
                                 <div
                                   className={cn(
                                     "size-10 rounded-lg border-2 flex items-center justify-center transition-transform group-hover/lesson:scale-110 shadow-xs",
-                                    color
+                                    color,
                                   )}
                                 >
                                   <Icon className="size-5" />
@@ -336,7 +346,7 @@ export default async function SlugPage({ params }: { params: Params }) {
                               </div>
                             </div>
                           );
-                        }
+                        },
                       )}
                     </div>
                   </CollapsibleContent>
@@ -417,7 +427,7 @@ export default async function SlugPage({ params }: { params: Params }) {
                         {course.chapter.reduce(
                           (total: number, chapter: Chapter) =>
                             total + chapter.lessons.length,
-                          0
+                          0,
                         ) || 0}{" "}
                         Lessons
                       </p>

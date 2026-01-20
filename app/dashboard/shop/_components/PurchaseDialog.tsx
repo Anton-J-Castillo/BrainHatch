@@ -24,7 +24,7 @@ interface PurchaseDialogProps {
     name: string;
     price: number;
     imageUrl: string;
-    type: "BADGE" | "BANNER" | "THEME" | "USERNAME_EFFECT";
+    type: "BADGE" | "BANNER" | "THEME" | "USERNAME_EFFECT" | "PET" | "PET_PACK";
     badgeText?: string | null;
     badgeConfig?: unknown;
   };

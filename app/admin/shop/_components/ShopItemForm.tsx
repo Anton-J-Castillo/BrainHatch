@@ -24,7 +24,7 @@ import { IconLoader2, IconUpload } from "@tabler/icons-react";
 import Image from "next/image";
 import { IconPicker } from "@/components/cosmetics/IconPicker";
 import { EffectPicker } from "@/components/cosmetics/EffectPicker";
-import { Crown } from "lucide-react";
+import { Crown, Trash, Plus } from "lucide-react";
 import { getBadgeIcon } from "@/lib/badge-icons";
 import { cn } from "@/lib/utils";
 import { BadgeConfig } from "@/components/cosmetics/UserBadge";
@@ -54,76 +54,88 @@ export function ShopItemForm({ initialData, onSuccess }: ShopItemFormProps) {
   // Parse initial config
   const initialConfig = initialData?.badgeConfig as BadgeConfig | undefined;
 
+  // Pet Pack State
+  const [packPets, setPackPets] = useState<
+    {
+      id: string; // for key
+      name: string;
+      rarity: string;
+      chance: string;
+      imageUrl: string;
+      previewUrl: string;
+    }[]
+  >([]);
+
   const [uploadedImageUrl, setUploadedImageUrl] = useState<string>(
     initialData?.imageUrl && !initialData.imageUrl.startsWith("#")
       ? initialData.imageUrl
-      : ""
+      : "",
   );
   const [previewUrl, setPreviewUrl] = useState<string>(
     initialData?.imageUrl && !initialData.imageUrl.startsWith("#")
       ? initialData.imageUrl
-      : ""
+      : "",
   );
 
   const [itemType, setItemType] = useState<string>(
-    initialData?.type || "BORDER"
+    initialData?.type || "BADGE",
   );
   const [badgeColor, setBadgeColor] = useState<string>(
     initialData?.imageUrl && initialData.imageUrl.startsWith("#")
       ? initialData.imageUrl
-      : "#3b82f6"
+      : "#3b82f6",
   );
   const [badgeText, setBadgeText] = useState<string>(
-    initialData?.badgeText || ""
+    initialData?.badgeText || "",
   );
   const [badgeIcon, setBadgeIcon] = useState<string>(
-    initialData?.badgeIcon || ""
+    initialData?.badgeIcon || "",
   );
 
   // Name Effect State
   const [effectType, setEffectType] = useState<string>(
-    initialConfig?.effectType || "rgb"
+    initialConfig?.effectType || "rgb",
   );
   const [fontFamily, setFontFamily] = useState<string>(
-    initialConfig?.fontFamily || "Inter"
+    initialConfig?.fontFamily || "Inter",
   );
   const [fontSize, setFontSize] = useState<string>(
-    initialConfig?.fontSize || "1rem"
+    initialConfig?.fontSize || "1rem",
   );
 
   // Theme State
   const [themeId, setThemeId] = useState<string>(
-    initialConfig?.themeId || "default"
+    initialConfig?.themeId || "default",
   );
 
   // Advanced Styles
   const [textColor, setTextColor] = useState<string>(
-    initialConfig?.textColor || "#ffffff"
+    initialConfig?.textColor || "#ffffff",
   );
   const [outlineColor, setOutlineColor] = useState<string>(
-    initialConfig?.outlineColor || "transparent"
+    initialConfig?.outlineColor || "transparent",
   );
   const [borderRadius, setBorderRadius] = useState<string>(
-    initialConfig?.borderRadius || "9999px"
+    initialConfig?.borderRadius || "9999px",
   );
   const [borderColor, setBorderColor] = useState<string>(
-    initialConfig?.borderColor || "transparent"
+    initialConfig?.borderColor || "transparent",
   );
   const [borderSize, setBorderSize] = useState<string>(
-    initialConfig?.borderSize || "0px"
+    initialConfig?.borderSize || "0px",
   );
   const [effect, setEffect] = useState<string[]>(
     Array.isArray(initialConfig?.effect)
       ? initialConfig.effect
       : initialConfig?.effect
-      ? [initialConfig.effect]
-      : ["none"]
+        ? [initialConfig.effect]
+        : ["none"],
   );
   const [bgImageUrl, setBgImageUrl] = useState<string>(
-    initialConfig?.backgroundImage || ""
+    initialConfig?.backgroundImage || "",
   );
   const [bgPreviewUrl, setBgPreviewUrl] = useState<string>(
-    initialConfig?.backgroundImage || ""
+    initialConfig?.backgroundImage || "",
   );
   const [bgIsUploading, setBgIsUploading] = useState(false);
   const glowColor = initialConfig?.glowColor || "rgba(59, 130, 246, 0.5)";
@@ -233,13 +245,16 @@ export function ShopItemForm({ initialData, onSuccess }: ShopItemFormProps) {
       toast.error(
         itemType === "BADGE"
           ? "Please select a color"
-          : "Please upload an image first"
+          : "Please upload an image first",
       );
       return;
     }
 
     setIsLoading(true);
     try {
+      // Explicitly set the type from state to ensure it's correct
+      formData.set("type", itemType);
+
       // Add the image URL (or color for badges) to formData
       formData.set("imageUrl", finalImageUrl);
 
@@ -284,6 +299,37 @@ export function ShopItemForm({ initialData, onSuccess }: ShopItemFormProps) {
         };
         formData.set("badgeConfig", JSON.stringify(themeConfig));
         // Themes might need a preview image uploaded
+      } else if (itemType === "PET_PACK") {
+        if (packPets.length === 0) {
+          toast.error("Please add at least one pet to the pack");
+          setIsLoading(false);
+          return;
+        }
+        // Validation: Ensure all pets have images and names
+        const incomplete = packPets.some((p) => !p.name || !p.imageUrl);
+        if (incomplete) {
+          toast.error("All pets must have a name and an image");
+          setIsLoading(false);
+          return;
+        }
+
+        // Pass the pet definitions to the action
+        const cleanPackPets = packPets.map(
+          ({ name, rarity, chance, imageUrl }) => ({
+            name,
+            rarity,
+            chance,
+            imageUrl,
+          }),
+        );
+        formData.set("packContent", JSON.stringify(cleanPackPets));
+
+        // Use a placeholder for the pack image if not uploaded, or require it
+        if (!uploadedImageUrl) {
+          toast.error("Please upload an image for the pack itself");
+          setIsLoading(false);
+          return;
+        }
       }
 
       let res;
@@ -299,7 +345,7 @@ export function ShopItemForm({ initialData, onSuccess }: ShopItemFormProps) {
         toast.success(
           initialData
             ? "Item updated successfully"
-            : "Item created successfully"
+            : "Item created successfully",
         );
         if (!initialData) {
           // Reset form only if creating
@@ -318,7 +364,7 @@ export function ShopItemForm({ initialData, onSuccess }: ShopItemFormProps) {
       }
     } catch {
       toast.error(
-        initialData ? "Failed to update item" : "Failed to create item"
+        initialData ? "Failed to update item" : "Failed to create item",
       );
     } finally {
       setIsLoading(false);
@@ -385,11 +431,212 @@ export function ShopItemForm({ initialData, onSuccess }: ShopItemFormProps) {
             <SelectItem value="BANNER">Profile Banner</SelectItem>
             <SelectItem value="THEME">Profile Theme</SelectItem>
             <SelectItem value="USERNAME_EFFECT">Name Effect</SelectItem>
+            <SelectItem value="PET">Pet (Single)</SelectItem>
+            <SelectItem value="PET_PACK">Pet Pack (Bundle)</SelectItem>
           </SelectContent>
         </Select>
       </div>
 
-      {itemType === "USERNAME_EFFECT" ? (
+      {itemType === "PET_PACK" ? (
+        <div className="space-y-4 border p-4 rounded-lg bg-muted/30">
+          <div className="flex items-center justify-between">
+            <h4 className="font-semibold text-sm">Pack Contents</h4>
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              onClick={() => {
+                setPackPets([
+                  ...packPets,
+                  {
+                    id: Math.random().toString(36).substring(7),
+                    name: "",
+                    rarity: "Common",
+                    chance: "10",
+                    imageUrl: "",
+                    previewUrl: "",
+                  },
+                ]);
+              }}
+            >
+              <Plus className="mr-2 size-4" /> Add Pet
+            </Button>
+          </div>
+
+          <div className="space-y-4">
+            {packPets.map((pet, index) => (
+              <div
+                key={pet.id}
+                className="grid grid-cols-12 gap-2 items-end border p-3 rounded-md bg-background"
+              >
+                <div className="col-span-12 md:col-span-2">
+                  {/* Image Upload for Pet */}
+                  <div
+                    className="relative size-16 bg-muted rounded border overflow-hidden cursor-pointer group hover:opacity-80 transition-opacity"
+                    onClick={() =>
+                      document.getElementById(`pet-upload-${pet.id}`)?.click()
+                    }
+                  >
+                    {pet.previewUrl ? (
+                      <Image
+                        src={pet.previewUrl}
+                        alt="Pet"
+                        fill
+                        className="object-cover"
+                      />
+                    ) : (
+                      <div className="flex items-center justify-center h-full w-full text-xs text-center text-muted-foreground p-1">
+                        Upload
+                      </div>
+                    )}
+                    <input
+                      id={`pet-upload-${pet.id}`}
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+
+                        // Preview
+                        const reader = new FileReader();
+                        reader.onloadend = () => {
+                          const newPets = [...packPets];
+                          newPets[index].previewUrl = reader.result as string;
+                          setPackPets(newPets);
+                        };
+                        reader.readAsDataURL(file);
+
+                        // Upload
+                        const formData = new FormData();
+                        formData.append("file", file);
+                        try {
+                          const res = await fetch("/api/upload-shop-item", {
+                            method: "POST",
+                            body: formData,
+                          });
+                          const data = await res.json();
+                          if (data.url) {
+                            const newPets = [...packPets];
+                            newPets[index].imageUrl = data.url;
+                            setPackPets(newPets);
+                            toast.success("Pet image uploaded");
+                          }
+                        } catch {
+                          toast.error("Failed to upload pet image");
+                        }
+                      }}
+                    />
+                  </div>
+                </div>
+                <div className="col-span-12 md:col-span-3">
+                  <Label className="text-xs">Name</Label>
+                  <Input
+                    placeholder="Pet Name"
+                    value={pet.name}
+                    onChange={(e) => {
+                      const newPets = [...packPets];
+                      newPets[index].name = e.target.value;
+                      setPackPets(newPets);
+                    }}
+                  />
+                </div>
+                <div className="col-span-6 md:col-span-3">
+                  <Label className="text-xs">Rarity</Label>
+                  <Select
+                    value={pet.rarity}
+                    onValueChange={(val) => {
+                      const newPets = [...packPets];
+                      newPets[index].rarity = val;
+                      setPackPets(newPets);
+                    }}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Common">Common</SelectItem>
+                      <SelectItem value="Rare">Rare</SelectItem>
+                      <SelectItem value="Epic">Epic</SelectItem>
+                      <SelectItem value="Legendary">Legendary</SelectItem>
+                      <SelectItem value="Mythic">Mythic</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="col-span-4 md:col-span-3">
+                  <Label className="text-xs">Chance (%)</Label>
+                  <Input
+                    type="number"
+                    placeholder="%"
+                    value={pet.chance}
+                    onChange={(e) => {
+                      const newPets = [...packPets];
+                      newPets[index].chance = e.target.value;
+                      setPackPets(newPets);
+                    }}
+                  />
+                </div>
+                <div className="col-span-2 md:col-span-1 flex justify-end">
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="destructive"
+                    onClick={() => {
+                      setPackPets(packPets.filter((_, i) => i !== index));
+                    }}
+                  >
+                    <Trash className="size-4" />
+                  </Button>
+                </div>
+              </div>
+            ))}
+
+            {packPets.length === 0 && (
+              <div className="text-center text-muted-foreground text-sm py-8 border-2 border-dashed rounded-lg">
+                No pets added to this pack yet.
+              </div>
+            )}
+          </div>
+
+          <div className="space-y-2 pt-4 border-t">
+            <Label>Pack Image (Cover)</Label>
+            <div className="flex flex-col gap-2">
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handleFileChange}
+                className="hidden"
+              />
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={isLoading}
+                className="w-full"
+              >
+                {isLoading ? (
+                  <IconLoader2 className="mr-2 size-4 animate-spin" />
+                ) : (
+                  <IconUpload className="mr-2 size-4" />
+                )}
+                {uploadedImageUrl ? "Change Pack Image" : "Upload Pack Image"}
+              </Button>
+
+              {previewUrl && (
+                <div className="relative w-full h-32 bg-muted rounded border overflow-hidden">
+                  <Image
+                    src={previewUrl}
+                    alt="Preview"
+                    fill
+                    className="object-contain p-2"
+                  />
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      ) : itemType === "USERNAME_EFFECT" ? (
         <div className="space-y-4 border p-4 rounded-lg bg-muted/30">
           <h4 className="font-semibold text-sm">Effect Configuration</h4>
 
@@ -466,7 +713,7 @@ export function ShopItemForm({ initialData, onSuccess }: ShopItemFormProps) {
                 effectType === "rgb" &&
                   "bg-linear-to-r from-red-500 via-green-500 to-blue-500 bg-clip-text text-transparent animate-gradient-x",
                 effectType === "glitch" &&
-                  "animate-pulse text-red-500 font-mono"
+                  "animate-pulse text-red-500 font-mono",
                 // Add more standard tailwind classes or custom classes here as needed for preview
               )}
               style={{
@@ -762,7 +1009,7 @@ export function ShopItemForm({ initialData, onSuccess }: ShopItemFormProps) {
                   effect.includes("water") && "badge-water",
                   effect.includes("ice") && "badge-ice",
                   effect.includes("lightning") && "badge-lightning",
-                  effect.includes("stripe") && "animate-stripe"
+                  effect.includes("stripe") && "animate-stripe",
                 )}
                 style={{
                   borderRadius: borderRadius,
@@ -803,7 +1050,7 @@ export function ShopItemForm({ initialData, onSuccess }: ShopItemFormProps) {
                 )}
                 <div
                   className={cn(
-                    "px-4 py-1.5 inline-flex items-center gap-2 w-full h-full relative z-1 rounded-[inherit]"
+                    "px-4 py-1.5 inline-flex items-center gap-2 w-full h-full relative z-1 rounded-[inherit]",
                   )}
                   style={{
                     backgroundColor: bgImageUrl ? "transparent" : badgeColor,
@@ -820,8 +1067,8 @@ export function ShopItemForm({ initialData, onSuccess }: ShopItemFormProps) {
                     boxShadow: effect.includes("glow")
                       ? `0 0 10px ${glowColor}`
                       : effect.includes("shadow")
-                      ? `0 4px 6px -1px rgba(0,0,0,0.5)`
-                      : undefined,
+                        ? `0 4px 6px -1px rgba(0,0,0,0.5)`
+                        : undefined,
                   }}
                 >
                   {bgImageUrl && (

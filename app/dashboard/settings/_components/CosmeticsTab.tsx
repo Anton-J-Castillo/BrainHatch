@@ -35,7 +35,7 @@ export interface InventoryItem {
   item: {
     id: string;
     name: string;
-    type: "BADGE" | "BANNER" | "THEME" | "USERNAME_EFFECT";
+    type: "BADGE" | "BANNER" | "THEME" | "USERNAME_EFFECT" | "PET";
     imageUrl: string;
     badgeText?: string | null;
     badgeIcon?: string | null;
@@ -61,6 +61,7 @@ interface CosmeticsTabProps {
   } | null;
   usernameEffectConfig?: BadgeConfig | null;
   rawUsernameEffect?: string | null;
+  equippedPet?: { id: string; name: string; imageUrl: string } | null;
   inventory: InventoryItem[];
 }
 
@@ -70,6 +71,7 @@ export function CosmeticsTab({
   equippedTheme,
   usernameEffectConfig,
   rawUsernameEffect,
+  equippedPet,
   inventory,
 }: CosmeticsTabProps) {
   const [loadingItemId, setLoadingItemId] = useState<string | null>(null);
@@ -78,7 +80,7 @@ export function CosmeticsTab({
 
   const handleEquip = async (
     itemId: string,
-    itemType: "BADGE" | "BANNER" | "THEME" | "USERNAME_EFFECT"
+    itemType: "BADGE" | "BANNER" | "THEME" | "USERNAME_EFFECT" | "PET",
   ) => {
     setLoadingItemId(itemId);
     try {
@@ -96,8 +98,8 @@ export function CosmeticsTab({
   };
 
   const handleUnequip = async (
-    itemType: "BADGE" | "BANNER" | "THEME" | "USERNAME_EFFECT",
-    itemId?: string
+    itemType: "BADGE" | "BANNER" | "THEME" | "USERNAME_EFFECT" | "PET",
+    itemId?: string,
   ) => {
     setLoadingItemId(itemId ? `unequip-${itemId}` : `unequip-${itemType}`);
     try {
@@ -171,7 +173,7 @@ export function CosmeticsTab({
                           ? isPrimary
                             ? "bg-primary/10 border-2 border-primary/30 shadow-[0_0_15px_-3px_rgba(var(--primary),0.3)]"
                             : "bg-primary/5 border border-primary/20 shadow-lg shadow-primary/5"
-                          : "bg-muted/30 border border-dashed border-muted-foreground/20"
+                          : "bg-muted/30 border border-dashed border-muted-foreground/20",
                       )}
                     >
                       {isPrimary && badge && (
@@ -185,7 +187,7 @@ export function CosmeticsTab({
                           <div
                             className={cn(
                               "transition-transform duration-300",
-                              isPrimary ? "scale-125" : "scale-105"
+                              isPrimary ? "scale-125" : "scale-105",
                             )}
                           >
                             <UserBadge
@@ -375,6 +377,47 @@ export function CosmeticsTab({
                 </div>
               </CardContent>
             </Card>
+
+            <Card className="bg-card/30 backdrop-blur-md border-primary/10 overflow-hidden">
+              <CardHeader className="p-4 pb-0">
+                <CardTitle className="text-xs font-black uppercase tracking-widest text-muted-foreground">
+                  Pet Companion
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-4 flex items-center gap-4">
+                <div className="size-16 relative bg-muted rounded-xl border border-primary/5 flex items-center justify-center overflow-hidden shrink-0">
+                  {equippedPet ? (
+                    <>
+                      <div className="absolute inset-0 bg-primary/10 blur-xl animate-pulse" />
+                      <Image
+                        src={equippedPet.imageUrl}
+                        alt="Pet"
+                        fill
+                        className="object-contain p-2"
+                      />
+                    </>
+                  ) : (
+                    <div className="size-full bg-muted/50" />
+                  )}
+                </div>
+                <div className="flex-1 truncate">
+                  <p className="font-bold text-sm truncate">
+                    {equippedPet?.name || "No Pet"}
+                  </p>
+                  {equippedPet && (
+                    <button
+                      onClick={() => handleUnequip("PET")}
+                      className="text-[10px] font-black uppercase text-destructive hover:underline mt-1"
+                      disabled={loadingItemId === "unequip-PET"}
+                    >
+                      {loadingItemId === "unequip-PET"
+                        ? "Removing..."
+                        : "Remove"}
+                    </button>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
           </div>
         </div>
       </section>
@@ -412,6 +455,7 @@ export function CosmeticsTab({
                     equippedBanner?.id === a.item.id) ||
                   (a.item.type === "THEME" &&
                     equippedTheme?.id === a.item.id) ||
+                  (a.item.type === "PET" && equippedPet?.id === a.item.id) ||
                   (a.item.type === "USERNAME_EFFECT" &&
                     (() => {
                       if (!rawUsernameEffect) return false;
@@ -437,6 +481,7 @@ export function CosmeticsTab({
                     equippedBanner?.id === b.item.id) ||
                   (b.item.type === "THEME" &&
                     equippedTheme?.id === b.item.id) ||
+                  (b.item.type === "PET" && equippedPet?.id === b.item.id) ||
                   (b.item.type === "USERNAME_EFFECT" &&
                     (() => {
                       if (!rawUsernameEffect) return false;
@@ -467,6 +512,8 @@ export function CosmeticsTab({
                     equippedBanner?.id === invItem.item.id) ||
                   (invItem.item.type === "THEME" &&
                     equippedTheme?.id === invItem.item.id) ||
+                  (invItem.item.type === "PET" &&
+                    equippedPet?.id === invItem.item.id) ||
                   (invItem.item.type === "USERNAME_EFFECT" &&
                     (() => {
                       if (!rawUsernameEffect) return false;
@@ -493,7 +540,7 @@ export function CosmeticsTab({
                     key={invItem.id}
                     className={cn(
                       "group relative overflow-hidden transition-all duration-300 border-primary/5 hover:border-primary/20 bg-card/20 hover:bg-card/40 hover:-translate-y-1",
-                      isEquipped && "ring-1 ring-primary/50 bg-primary/5"
+                      isEquipped && "ring-1 ring-primary/50 bg-primary/5",
                     )}
                   >
                     <CardContent className="p-4 flex flex-col h-full">
@@ -556,6 +603,16 @@ export function CosmeticsTab({
                               <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z" />
                             </svg>
                           </div>
+                        ) : invItem.item.type === "PET" ? (
+                          <div className="relative w-full h-full p-4 transition-all duration-700 group-hover:scale-110">
+                            <div className="absolute inset-0 bg-primary/5 blur-3xl rounded-full scale-75 animate-pulse" />
+                            <Image
+                              src={invItem.item.imageUrl}
+                              alt={invItem.item.name}
+                              fill
+                              className="object-contain drop-shadow-2xl z-10"
+                            />
+                          </div>
                         ) : (
                           <Image
                             src={invItem.item.imageUrl}
@@ -597,7 +654,7 @@ export function CosmeticsTab({
                           className={cn(
                             "w-full font-black uppercase text-[10px] tracking-widest transition-all duration-300",
                             !isEquipped &&
-                              "hover:shadow-lg hover:shadow-primary/25"
+                              "hover:shadow-lg hover:shadow-primary/25",
                           )}
                           onClick={() =>
                             isEquipped
@@ -605,7 +662,7 @@ export function CosmeticsTab({
                                   invItem.item.type,
                                   invItem.item.type === "BADGE"
                                     ? invItem.item.id
-                                    : undefined
+                                    : undefined,
                                 )
                               : handleEquip(invItem.item.id, invItem.item.type)
                           }
