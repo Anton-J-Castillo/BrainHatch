@@ -238,6 +238,7 @@ export async function getPublicProfileData(userId: string) {
       enrolledCount,
       completedCount,
       questProgress,
+      userPets,
     ] = await Promise.all([
       prisma.user.findUnique({
         where: { id: userId },
@@ -344,6 +345,24 @@ export async function getPublicProfileData(userId: string) {
       prisma.userQuestProgress.findMany({
         where: { userId },
         include: { quest: true },
+      }),
+      prisma.userInventory.findMany({
+        where: {
+          userId,
+          item: {
+            type: "PET",
+          },
+        },
+        select: {
+          item: {
+            select: {
+              id: true,
+              name: true,
+              imageUrl: true,
+              badgeText: true, // Rarity stored here
+            },
+          },
+        },
       }),
     ]);
 
@@ -456,6 +475,7 @@ export async function getPublicProfileData(userId: string) {
       enrolledCoursesCount: enrolledCount,
       completedLessonsCount: completedCount,
       questProgress: questProgress,
+      pets: userPets.map((p) => p.item),
     };
   } catch (error) {
     console.error("Failed to fetch public profile data:", error);
@@ -467,6 +487,7 @@ export async function getPublicProfileData(userId: string) {
       enrolledCoursesCount: 0,
       completedLessonsCount: 0,
       questProgress: [],
+      pets: [],
     };
   }
 }

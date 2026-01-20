@@ -55,15 +55,7 @@ export function CourseCreateForm({
   isCommunity,
 }: CourseCreateFormProps) {
   const [pending, startTransition] = useTransition();
-  // ... (skip lines)
-  // ...
-  <FormControl>
-    <Uploader
-      fileTypeAccepted="image"
-      onChange={field.onChange}
-      value={field.value}
-    />
-  </FormControl>;
+
   const router = useRouter();
   const { triggerConfetti } = useConfetti();
 

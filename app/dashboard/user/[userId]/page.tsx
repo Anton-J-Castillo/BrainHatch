@@ -34,6 +34,7 @@ export default async function UserProfilePage({
     enrolledCoursesCount,
     completedLessonsCount,
     equippedPet,
+    pets = [],
   } = await getPublicProfileData(userId);
 
   if (!user) {
@@ -162,30 +163,6 @@ export default async function UserProfilePage({
           </div>
         </UserBanner>
 
-        <div className="container mx-auto px-4 -mt-8 relative z-20 flex justify-end pointer-events-none">
-          {equippedPet && (
-            <div className="pointer-events-auto animate-bounce-slow">
-              <div className="relative size-24 md:size-32 transition-transform hover:scale-110">
-                <div className="absolute inset-0 bg-primary/20 blur-xl rounded-full scale-75 animate-pulse" />
-                <Image
-                  src={equippedPet.imageUrl}
-                  alt={equippedPet.name}
-                  fill
-                  className="object-contain drop-shadow-2xl"
-                />
-                <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 bg-background/80 backdrop-blur-md px-3 py-1 rounded-full border border-primary/20 shadow-lg whitespace-nowrap">
-                  <span className="text-[10px] font-black uppercase tracking-widest text-primary block text-center leading-none">
-                    Companion
-                  </span>
-                  <span className="text-xs font-bold block text-center leading-none mt-1">
-                    {equippedPet.name}
-                  </span>
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
-
         <Tabs defaultValue="stats" className="space-y-8">
           <TabsList className="bg-muted/50 p-1 rounded-2xl border flex w-fit mx-auto md:mx-0">
             <TabsTrigger
@@ -220,6 +197,112 @@ export default async function UserProfilePage({
               completedLessonsCount={completedLessonsCount || 0}
               theme={equippedTheme}
             />
+
+            {/* Pets Collection */}
+            {pets.length > 0 && (
+              <div className="space-y-4">
+                <h3 className="text-xl font-bold flex items-center gap-2">
+                  <Image
+                    src="/icons/paw.png" // Fallback or assume generic icon
+                    alt=""
+                    width={24}
+                    height={24}
+                    className="w-6 h-6 object-contain hidden"
+                  />
+                  <span>My Pets</span>
+                  <span className="bg-primary/10 text-primary text-xs px-2 py-0.5 rounded-full">
+                    {pets.length}
+                  </span>
+                </h3>
+                <div className="w-full overflow-x-auto pb-6 custom-scrollbar">
+                  <div className="flex w-max space-x-4 px-1">
+                    {[...pets]
+                      .sort((a, b) => {
+                        // 1. Companion always first
+                        const isAEquipped = equippedPet?.id === a.id;
+                        const isBEquipped = equippedPet?.id === b.id;
+                        if (isAEquipped && !isBEquipped) return -1;
+                        if (!isAEquipped && isBEquipped) return 1;
+
+                        // 2. Sort by Rarity
+                        const rarityScore = (r: string | null) => {
+                          switch (r) {
+                            case "Legendary":
+                              return 4;
+                            case "Epic":
+                              return 3;
+                            case "Rare":
+                              return 2;
+                            case "Common":
+                              return 1;
+                            default:
+                              return 0;
+                          }
+                        };
+                        return (
+                          rarityScore(b.badgeText) - rarityScore(a.badgeText)
+                        );
+                      })
+                      .map((pet, idx) => {
+                        const isEquipped = equippedPet?.id === pet.id;
+                        // Determine background/border based on rarity
+                        const rarityColor =
+                          pet.badgeText === "Legendary"
+                            ? "border-amber-500/50 bg-amber-500/5"
+                            : pet.badgeText === "Epic"
+                              ? "border-purple-500/50 bg-purple-500/5"
+                              : pet.badgeText === "Rare"
+                                ? "border-blue-500/50 bg-blue-500/5"
+                                : "border-primary/20 bg-muted/30";
+
+                        return (
+                          <div
+                            key={`${pet.id}-${idx}`}
+                            className={cn(
+                              "relative flex flex-col items-center p-3 rounded-2xl border-2 transition-all hover:scale-105 hover:shadow-lg w-32 shrink-0 group",
+                              rarityColor,
+                              isEquipped &&
+                                "border-primary shadow-[0_0_15px_rgba(var(--primary),0.3)] scale-105 bg-primary/10",
+                            )}
+                          >
+                            {isEquipped && (
+                              <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-primary text-primary-foreground text-[9px] font-black uppercase px-2 py-0.5 rounded-full shadow-sm whitespace-nowrap z-20">
+                                Companion
+                              </div>
+                            )}
+
+                            <div className="absolute top-2 right-2 z-10">
+                              <span
+                                className={cn(
+                                  "text-[8px] font-black uppercase px-1.5 py-0.5 rounded-sm mix-blend-plus-lighter text-foreground/80",
+                                )}
+                              >
+                                {pet.badgeText}
+                              </span>
+                            </div>
+
+                            <div className="relative size-20 mb-3 mt-2">
+                              {isEquipped && (
+                                <div className="absolute inset-0 bg-primary/20 blur-xl rounded-full animate-pulse" />
+                              )}
+                              <Image
+                                src={pet.imageUrl}
+                                alt={pet.name}
+                                fill
+                                className="object-contain drop-shadow-md z-10 transition-transform group-hover:scale-110 duration-300"
+                              />
+                            </div>
+
+                            <p className="font-bold text-xs text-center line-clamp-1 w-full">
+                              {pet.name}
+                            </p>
+                          </div>
+                        );
+                      })}
+                  </div>
+                </div>
+              </div>
+            )}
           </TabsContent>
 
           <TabsContent value="communities" className="space-y-6">
