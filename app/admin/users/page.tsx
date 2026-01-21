@@ -10,7 +10,7 @@ export default function UsersPage() {
         </p>
       </div>
 
-      <UserSearch />
+      <UserSearch roleType="creator" />
     </div>
   );
 }

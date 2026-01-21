@@ -91,6 +91,9 @@ export type TradeItem = {
   value: number;
   type: string;
   rarity?: string;
+  badgeText?: string | null;
+  badgeIcon?: string | null;
+  badgeConfig?: unknown;
 };
 
 export interface Trade {

@@ -14,7 +14,7 @@ import {
   IconBell,
 } from "@tabler/icons-react";
 import { TradeRequestCard } from "@/components/trading/TradeRequestCard";
-import { TradeModal } from "@/components/trading/TradeModal";
+import { TradeInterface } from "@/components/trading/TradeInterface";
 import { getUserInventoryForTrading } from "@/app/actions/trading";
 import { toast } from "sonner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -48,6 +48,7 @@ export function TradingTab({
     "view",
   );
   const [userItems, setUserItems] = useState<TradeItem[]>([]);
+  const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [, startTransition] = useTransition();
 
   const handleStartTrade = (friend: {
@@ -58,6 +59,7 @@ export function TradingTab({
     setTargetUser(friend);
     setModalMode("create");
     setSelectedTrade(null);
+    setIsSheetOpen(false);
 
     startTransition(async () => {
       try {
@@ -78,6 +80,7 @@ export function TradingTab({
     setTargetUser(partner);
     setModalMode("view");
     setSelectedTrade(trade);
+    setIsSheetOpen(false);
 
     startTransition(async () => {
       try {
@@ -103,7 +106,7 @@ export function TradingTab({
           </p>
         </div>
 
-        <Sheet>
+        <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
           <SheetTrigger asChild>
             <Button
               variant="outline"
@@ -261,8 +264,8 @@ export function TradingTab({
       </div>
 
       {targetUser && (
-        <TradeModal
-          isOpen={!!targetUser}
+        <TradeInterface
+          key={`${targetUser.id}-${modalMode}-${selectedTrade?.id || "new"}`}
           onClose={() => setTargetUser(null)}
           targetUser={targetUser}
           initialTrade={selectedTrade || undefined}

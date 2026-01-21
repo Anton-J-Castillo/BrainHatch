@@ -19,18 +19,28 @@ const RARITY_MULTIPLIERS: Record<string, number> = {
   Secret: 15,
 };
 
+const BASE_PET_VALUES: Record<string, number> = {
+  Common: 100,
+  Uncommon: 250,
+  Rare: 500,
+  Epic: 1000,
+  Legendary: 2500,
+  Mythic: 5000,
+  Secret: 10000,
+};
+
 export async function calculateItemValue(item: {
   price: number | null;
   type: string;
   badgeText: string | null;
 }) {
-  const basePrice = item.price || 0;
   if (item.type === "PET") {
     const rarity = item.badgeText || "Common";
     const multiplier = RARITY_MULTIPLIERS[rarity] || 1;
-    return Math.round(basePrice * multiplier);
+    const baseValue = item.price || BASE_PET_VALUES[rarity] || 100;
+    return Math.round(baseValue * multiplier);
   }
-  return basePrice;
+  return item.price || 0;
 }
 
 async function getSession() {
@@ -91,6 +101,9 @@ export async function getUserInventoryForTrading(userId?: string) {
       imageUrl: inv.item.imageUrl,
       type: inv.item.type,
       rarity: inv.item.type === "PET" ? inv.item.badgeText : undefined,
+      badgeText: inv.item.badgeText,
+      badgeIcon: inv.item.badgeIcon,
+      badgeConfig: inv.item.badgeConfig,
       value: await calculateItemValue(inv.item),
     })),
   ) as Promise<TradeItem[]>;

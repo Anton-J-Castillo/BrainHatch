@@ -4,15 +4,158 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Trade } from "@/app/dashboard/social/types";
-import { IconArrowsLeftRight, IconClock } from "@tabler/icons-react";
+import { Trade, TradeItem } from "@/app/dashboard/social/types";
+import {
+  IconArrowsLeftRight,
+  IconClock,
+  IconPalette,
+} from "@tabler/icons-react";
 import { formatDistanceToNow } from "date-fns";
 import Image from "next/image";
+import { cn } from "@/lib/utils";
 
 interface TradeRequestCardProps {
   trade: Trade;
   type: "incoming" | "outgoing";
   onView: (trade: Trade) => void;
+}
+
+const getSafeImage = (url: string | null | undefined) => {
+  if (
+    !url ||
+    typeof url !== "string" ||
+    url.trim() === "" ||
+    url === "null" ||
+    url === "undefined" ||
+    url.includes("placeholder.png")
+  ) {
+    return null;
+  }
+  const trimmed = url.trim();
+  if (
+    trimmed.startsWith("/") ||
+    trimmed.startsWith("http") ||
+    trimmed.startsWith("blob:") ||
+    trimmed.startsWith("data:")
+  ) {
+    return trimmed;
+  }
+  return `/${trimmed}`;
+};
+
+function RenderItemImage({
+  item,
+  className,
+}: {
+  item: TradeItem;
+  className?: string;
+}) {
+  if (item.type === "THEME") {
+    return (
+      <div
+        className={cn(
+          "size-full flex items-center justify-center bg-linear-to-br from-amber-500/20 to-orange-500/10 rounded-full border border-amber-500/20",
+          className,
+        )}
+      >
+        <IconPalette className="size-4 text-amber-500" />
+      </div>
+    );
+  }
+
+  if (item.type === "USERNAME_EFFECT") {
+    return (
+      <div
+        className={cn(
+          "size-full flex items-center justify-center bg-linear-to-br from-purple-500/20 to-pink-500/10 rounded-full border border-purple-500/20",
+          className,
+        )}
+      >
+        <div className="text-[5px] font-black uppercase italic text-purple-400 truncate px-0.5">
+          {item.name.split(" ")[0]}
+        </div>
+      </div>
+    );
+  }
+
+  if (item.type === "BADGE") {
+    return (
+      <div
+        className={cn(
+          "size-full flex flex-col items-center justify-center p-0.5 text-center bg-linear-to-br from-primary/20 to-primary/5 rounded-full border border-primary/20 shadow-xs",
+          className,
+        )}
+      >
+        <div className="text-[6px] font-black uppercase italic leading-tight text-primary wrap-break-word px-0.5 drop-shadow-[0_0.8px_0.8px_rgba(0,0,0,0.5)]">
+          {item.badgeText || item.name.split(" ")[0]}
+        </div>
+      </div>
+    );
+  }
+
+  if (item.type === "TITLE") {
+    return (
+      <div
+        className={cn(
+          "size-full flex items-center justify-center bg-linear-to-br from-blue-500/20 to-cyan-500/10 rounded-full border border-blue-500/20",
+          className,
+        )}
+      >
+        <div className="text-[5px] font-black uppercase italic text-blue-400 truncate px-0.5">
+          {item.name.split(" ")[0]}
+        </div>
+      </div>
+    );
+  }
+
+  if (item.type === "AVATAR_BORDER") {
+    return (
+      <div
+        className={cn(
+          "size-full flex items-center justify-center bg-linear-to-br from-indigo-500/20 to-blue-500/10 rounded-full border border-indigo-500/20",
+          className,
+        )}
+      >
+        <div className="size-4 rounded-full border border-indigo-400/30" />
+      </div>
+    );
+  }
+
+  if (item.type === "AVATAR_BANNER") {
+    return (
+      <div
+        className={cn(
+          "size-full flex items-center justify-center bg-linear-to-br from-emerald-500/20 to-teal-500/10 rounded-full border border-emerald-500/20",
+          className,
+        )}
+      >
+        <div className="w-4 h-2 bg-emerald-400/20 rounded-xs border border-emerald-400/30" />
+      </div>
+    );
+  }
+
+  const safeUrl = getSafeImage(item.imageUrl);
+
+  if (safeUrl) {
+    return (
+      <Image
+        src={safeUrl}
+        alt={item.name}
+        fill
+        className={cn("object-contain p-1", className)}
+        unoptimized={!safeUrl.startsWith("http")}
+      />
+    );
+  }
+
+  return (
+    <Image
+      src="/placeholder.png"
+      alt={item.name}
+      fill
+      className={cn("object-contain p-1 opacity-20 grayscale", className)}
+    />
+  );
 }
 
 export function TradeRequestCard({
@@ -67,12 +210,7 @@ export function TradeRequestCard({
                   className="size-8 rounded-full border-2 border-background bg-muted overflow-hidden relative"
                   title={item.name}
                 >
-                  <Image
-                    src={item.imageUrl || "/placeholder.png"}
-                    alt={item.name}
-                    fill
-                    className="object-contain p-1"
-                  />
+                  <RenderItemImage item={item} />
                 </div>
               ))}
               {partnerItems.length > 3 && (
@@ -91,12 +229,7 @@ export function TradeRequestCard({
                   className="size-8 rounded-full border-2 border-background bg-muted overflow-hidden relative"
                   title={item.name}
                 >
-                  <Image
-                    src={item.imageUrl || "/placeholder.png"}
-                    alt={item.name}
-                    fill
-                    className="object-contain p-1"
-                  />
+                  <RenderItemImage item={item} />
                 </div>
               ))}
               {yourItems.length > 3 && (
