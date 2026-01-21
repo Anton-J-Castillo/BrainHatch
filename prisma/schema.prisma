@@ -73,6 +73,10 @@ model User {
   lastQuestReset   DateTime?         @default(now())
   questProgress    UserQuestProgress[]
   siteReviews      SiteReview[]
+  
+  // Daily Rewards
+  lastDailyRewardClaim DateTime?
+  dailyRewardStreak    Int       @default(0)
 
   @@map("user")
 }

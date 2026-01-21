@@ -7,6 +7,7 @@ import { headers } from "next/headers";
 import { prisma } from "@/lib/db";
 import { redirect } from "next/navigation";
 import { cn } from "@/lib/utils";
+import { DailyRewardWrapper } from "@/components/daily-reward/DailyRewardWrapper";
 
 export default async function DashboardLayout({
   children,
@@ -65,6 +66,7 @@ export default async function DashboardLayout({
           </div>
         </div>
       </SidebarInset>
+      <DailyRewardWrapper />
     </SidebarProvider>
   );
 }

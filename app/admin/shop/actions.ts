@@ -291,10 +291,66 @@ export async function updateShopItem(itemId: string, formData: FormData) {
       badgeIcon: validatedFields.data.badgeIcon ?? null,
     };
 
-    // If implementing pack editing, we would handle packContent logic here similar to create
-    // For now, we assume simple updates or user knows they are overwriting
-    // Realistically, editing a PET_PACK should probably be blocked or handled carefully.
-    // I will skip complex packContent logic for UPDATE for now unless requested.
+    // Handle packContent updates
+    if (
+      validatedFields.data.type === "PET_PACK" &&
+      validatedFields.data.packContent
+    ) {
+      try {
+        const petsToProcess = JSON.parse(validatedFields.data.packContent);
+        const updatedPackContent: {
+          itemId: string;
+          chance: number;
+          name: string;
+          rarity: string;
+          imageUrl: string;
+        }[] = [];
+
+        if (Array.isArray(petsToProcess)) {
+          for (const pet of petsToProcess) {
+            let petId = pet.itemId;
+
+            if (petId) {
+              // Update existing pet
+              await prisma.shopItem.update({
+                where: { id: petId },
+                data: {
+                  name: pet.name,
+                  badgeText: pet.rarity, // Storing rarity in badgeText
+                  imageUrl: pet.imageUrl,
+                },
+              });
+            } else {
+              // Create new pet
+              const createdPet = await prisma.shopItem.create({
+                data: {
+                  name: pet.name,
+                  description: `A ${pet.rarity} pet found in packs.`,
+                  price: 0,
+                  type: "PET",
+                  imageUrl: pet.imageUrl,
+                  badgeText: pet.rarity,
+                  isVisible: false,
+                },
+              });
+              petId = createdPet.id;
+            }
+
+            updatedPackContent.push({
+              itemId: petId,
+              chance: parseFloat(pet.chance) / 100,
+              name: pet.name,
+              rarity: pet.rarity,
+              imageUrl: pet.imageUrl,
+            });
+          }
+        }
+        updateData.packContent = updatedPackContent as Prisma.InputJsonValue;
+      } catch (e) {
+        console.error("Error updating pets for pack:", e);
+        // Don't fail the whole update, but log error
+      }
+    }
 
     if (validatedFields.data.badgeConfig) {
       try {

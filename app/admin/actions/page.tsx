@@ -1,6 +1,6 @@
 import { AdminNotificationForm } from "@/components/admin/AdminNotificationForm";
-
-import { UserSearch } from "@/app/admin/users/_components/UserSearch";
+import { UserManagement } from "@/app/admin/users/_components/UserManagement";
+import { GivePetForm } from "@/app/admin/users/_components/GivePetForm";
 
 export default function AdminActionsPage() {
   return (
@@ -10,11 +10,16 @@ export default function AdminActionsPage() {
         <AdminNotificationForm className="flex-1 w-full max-w-md h-full" />
 
         <div className="flex-1 w-full max-w-md p-6 border rounded-lg shadow-sm bg-card h-full">
-          <h3 className="text-lg font-semibold mb-4">Manage Creators</h3>
+          <h3 className="text-lg font-semibold mb-4">Manage Users</h3>
+          <UserManagement />
+        </div>
+
+        <div className="flex-1 w-full max-w-md p-6 border rounded-lg shadow-sm bg-card h-full">
+          <h3 className="text-lg font-semibold mb-4">Give Pet</h3>
           <p className="text-sm text-muted-foreground mb-4">
-            Search for users and verify them to allow course creation.
+            Give a pet to any user by their ID.
           </p>
-          <UserSearch />
+          <GivePetForm />
         </div>
       </div>
     </div>

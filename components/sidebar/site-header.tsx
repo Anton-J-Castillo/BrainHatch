@@ -5,6 +5,7 @@ import { NotificationBell } from "../NotificationBell";
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
 import { HeaderQuestTrigger } from "../gamification/HeaderQuestTrigger";
+import { HeaderDailyRewardTrigger } from "../daily-reward/HeaderDailyRewardTrigger";
 
 export async function SiteHeader() {
   const session = await auth.api.getSession({
@@ -24,6 +25,7 @@ export async function SiteHeader() {
         <div className="ml-auto flex items-center gap-2">
           {session && (
             <>
+              <HeaderDailyRewardTrigger />
               <HeaderQuestTrigger />
               <NotificationBell userId={session.user.id} />
             </>

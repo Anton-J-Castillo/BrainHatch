@@ -1,10 +1,19 @@
 "use client";
 
-import { toggleCreatorStatus } from "@/app/actions/admin-users";
+import {
+  toggleCreatorStatus,
+  toggleTutorStatus,
+} from "@/app/actions/admin-users";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Loader2, ShieldCheck, ShieldX } from "lucide-react";
+import {
+  Loader2,
+  ShieldCheck,
+  ShieldX,
+  GraduationCap,
+  UserX,
+} from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -15,28 +24,47 @@ interface User {
   image: string | null;
   canCreateCourses: boolean;
   role: string | null;
+  tutorProfile: { id: string } | null;
 }
 
-export function UserCard({ user }: { user: User }) {
+interface UserCardProps {
+  user: User;
+  roleType: "creator" | "tutor";
+}
+
+export function UserCard({ user, roleType }: UserCardProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [isCreator, setIsCreator] = useState(user.canCreateCourses);
+  const [isTutor, setIsTutor] = useState(!!user.tutorProfile);
 
   const handleToggle = async () => {
     setIsLoading(true);
     try {
-      const result = await toggleCreatorStatus(user.id);
-      if (result.success) {
-        setIsCreator(result.newStatus);
-        toast.success(
-          `User ${result.newStatus ? "verified" : "unverified"} as creator`
-        );
+      if (roleType === "creator") {
+        const result = await toggleCreatorStatus(user.id);
+        if (result.success) {
+          setIsCreator(result.newStatus);
+          toast.success(
+            `User ${result.newStatus ? "verified" : "unverified"} as creator`,
+          );
+        }
+      } else {
+        const result = await toggleTutorStatus(user.id);
+        if (result.success) {
+          setIsTutor(result.newStatus);
+          toast.success(
+            `User ${result.newStatus ? "verified" : "removed"} as tutor`,
+          );
+        }
       }
-    } catch (error) {
+    } catch {
       toast.error("Failed to update user status");
     } finally {
       setIsLoading(false);
     }
   };
+
+  const isActive = roleType === "creator" ? isCreator : isTutor;
 
   return (
     <Card>
@@ -53,22 +81,30 @@ export function UserCard({ user }: { user: User }) {
         </div>
 
         <Button
-          variant={isCreator ? "destructive" : "default"}
+          variant={isActive ? "destructive" : "default"}
           size="sm"
           onClick={handleToggle}
           disabled={isLoading}
         >
           {isLoading ? (
             <Loader2 className="h-4 w-4 animate-spin" />
-          ) : isCreator ? (
+          ) : isActive ? (
             <>
-              <ShieldX className="h-4 w-4 mr-2" />
+              {roleType === "creator" ? (
+                <ShieldX className="h-4 w-4 mr-2" />
+              ) : (
+                <UserX className="h-4 w-4 mr-2" />
+              )}
               Revoke Access
             </>
           ) : (
             <>
-              <ShieldCheck className="h-4 w-4 mr-2" />
-              Verify Creator
+              {roleType === "creator" ? (
+                <ShieldCheck className="h-4 w-4 mr-2" />
+              ) : (
+                <GraduationCap className="h-4 w-4 mr-2" />
+              )}
+              {roleType === "creator" ? "Verify Creator" : "Verify Tutor"}
             </>
           )}
         </Button>

@@ -23,6 +23,11 @@ export async function searchUsers(query: string) {
       image: true,
       canCreateCourses: true,
       role: true,
+      tutorProfile: {
+        select: {
+          id: true,
+        },
+      },
     },
     take: 10,
   });
@@ -48,5 +53,98 @@ export async function toggleCreatorStatus(userId: string) {
   });
 
   revalidatePath("/admin/users");
+  revalidatePath("/admin/actions");
   return { success: true, newStatus };
+}
+
+export async function toggleTutorStatus(userId: string) {
+  await requireAdmin();
+
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: {
+      tutorProfile: {
+        select: { id: true },
+      },
+    },
+  });
+
+  if (!user) throw new Error("User not found");
+
+  const hasTutorProfile = !!user.tutorProfile;
+  const newStatus = !hasTutorProfile;
+
+  if (hasTutorProfile) {
+    // Remove tutor profile
+    await prisma.tutorProfile.delete({
+      where: { userId },
+    });
+  } else {
+    // Create tutor profile
+    await prisma.tutorProfile.create({
+      data: {
+        userId,
+        bio: "New tutor",
+        hourlyRate: 0,
+        subjects: [],
+      },
+    });
+  }
+
+  revalidatePath("/admin/users");
+  revalidatePath("/admin/actions");
+  return { success: true, newStatus };
+}
+
+export async function getAllPets() {
+  await requireAdmin();
+
+  const pets = await prisma.shopItem.findMany({
+    where: {
+      type: "PET",
+    },
+    select: {
+      id: true,
+      name: true,
+      imageUrl: true,
+    },
+    orderBy: {
+      name: "asc",
+    },
+  });
+
+  return { pets };
+}
+
+export async function givePetToUser(userId: string, petId: string) {
+  await requireAdmin();
+
+  // Verify user exists
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+  });
+
+  if (!user) {
+    return { error: "User not found" };
+  }
+
+  // Verify pet exists
+  const pet = await prisma.shopItem.findUnique({
+    where: { id: petId },
+  });
+
+  if (!pet || pet.type !== "PET") {
+    return { error: "Invalid pet" };
+  }
+
+  // Add pet to user's inventory
+  await prisma.userInventory.create({
+    data: {
+      userId,
+      itemId: petId,
+    },
+  });
+
+  revalidatePath("/admin/actions");
+  return { success: true };
 }

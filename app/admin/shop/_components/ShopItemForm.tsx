@@ -41,12 +41,21 @@ interface ShopItem {
   badgeText?: string | null;
   badgeIcon?: string | null;
   badgeConfig?: unknown;
+  packContent?: unknown;
 }
 
 interface ShopItemFormProps {
   initialData?: ShopItem;
   onSuccess?: () => void;
 }
+
+// Helper to safely parse pack content
+const parsePackContent = (content: unknown) => {
+  if (!content) return [];
+  if (Array.isArray(content)) return content;
+  // If it's a Prisma JsonValue that's not an array (unlikely for this field but possible), return empty
+  return [];
+};
 
 export function ShopItemForm({ initialData, onSuccess }: ShopItemFormProps) {
   const [isLoading, setIsLoading] = useState(false);
@@ -58,13 +67,30 @@ export function ShopItemForm({ initialData, onSuccess }: ShopItemFormProps) {
   const [packPets, setPackPets] = useState<
     {
       id: string; // for key
+      itemId?: string; // actual DB id if exists
       name: string;
       rarity: string;
       chance: string;
       imageUrl: string;
       previewUrl: string;
     }[]
-  >([]);
+  >(() => {
+    const rawContent = initialData?.packContent;
+    const content = parsePackContent(rawContent);
+
+    // Map existing content to state format
+    // expects content to be array of { itemId, chance, name, rarity, imageUrl }
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return content.map((pet: any) => ({
+      id: Math.random().toString(36).substring(7), // temporary UI key
+      itemId: pet.itemId,
+      name: pet.name || "",
+      rarity: pet.rarity || "Common",
+      chance: (pet.chance * 100).toString(), // convert decimal back to percentage string
+      imageUrl: pet.imageUrl || "",
+      previewUrl: pet.imageUrl || "",
+    }));
+  });
 
   const [uploadedImageUrl, setUploadedImageUrl] = useState<string>(
     initialData?.imageUrl && !initialData.imageUrl.startsWith("#")
@@ -314,8 +340,10 @@ export function ShopItemForm({ initialData, onSuccess }: ShopItemFormProps) {
         }
 
         // Pass the pet definitions to the action
+        // Include itemId if it exists to preserve the reference
         const cleanPackPets = packPets.map(
-          ({ name, rarity, chance, imageUrl }) => ({
+          ({ itemId, name, rarity, chance, imageUrl }) => ({
+            itemId, // Pass this back to backend
             name,
             rarity,
             chance,
@@ -548,6 +576,17 @@ export function ShopItemForm({ initialData, onSuccess }: ShopItemFormProps) {
                     onValueChange={(val) => {
                       const newPets = [...packPets];
                       newPets[index].rarity = val;
+                      // Auto-fill chance based on rarity
+                      const rarityChances: Record<string, string> = {
+                        Common: "40",
+                        Uncommon: "25",
+                        Rare: "15",
+                        Epic: "10",
+                        Legendary: "5",
+                        Mythic: "3",
+                        Secret: "0.1",
+                      };
+                      newPets[index].chance = rarityChances[val] || "10";
                       setPackPets(newPets);
                     }}
                   >
@@ -556,10 +595,12 @@ export function ShopItemForm({ initialData, onSuccess }: ShopItemFormProps) {
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="Common">Common</SelectItem>
+                      <SelectItem value="Uncommon">Uncommon</SelectItem>
                       <SelectItem value="Rare">Rare</SelectItem>
                       <SelectItem value="Epic">Epic</SelectItem>
                       <SelectItem value="Legendary">Legendary</SelectItem>
                       <SelectItem value="Mythic">Mythic</SelectItem>
+                      <SelectItem value="Secret">Secret ✨</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>

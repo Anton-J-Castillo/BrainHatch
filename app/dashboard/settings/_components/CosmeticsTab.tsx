@@ -446,252 +446,298 @@ export function CosmeticsTab({
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-            {[...inventory]
-              .sort((a, b) => {
-                const aIsEquipped =
-                  (a.item.type === "BADGE" &&
-                    equippedBadges.some((badge) => badge.id === a.item.id)) ||
-                  (a.item.type === "BANNER" &&
-                    equippedBanner?.id === a.item.id) ||
-                  (a.item.type === "THEME" &&
-                    equippedTheme?.id === a.item.id) ||
-                  (a.item.type === "PET" && equippedPet?.id === a.item.id) ||
-                  (a.item.type === "USERNAME_EFFECT" &&
-                    (() => {
-                      if (!rawUsernameEffect) return false;
-                      try {
-                        const parsed = JSON.parse(rawUsernameEffect);
-                        if (
-                          parsed &&
-                          typeof parsed === "object" &&
-                          parsed.effectId
-                        ) {
-                          return parsed.effectId === a.item.id;
-                        }
-                        return rawUsernameEffect === a.item.id;
-                      } catch {
-                        return rawUsernameEffect === a.item.id;
-                      }
-                    })());
+            {(() => {
+              // Group pets by itemId to show quantity
+              const groupedInventory = inventory.reduce(
+                (acc, invItem) => {
+                  if (invItem.item.type === "PET") {
+                    const existing = acc.find(
+                      (item) => item.item.id === invItem.item.id,
+                    );
+                    if (existing) {
+                      existing.quantity += 1;
+                      existing.inventoryIds.push(invItem.id);
+                    } else {
+                      acc.push({
+                        ...invItem,
+                        quantity: 1,
+                        inventoryIds: [invItem.id],
+                      });
+                    }
+                  } else {
+                    acc.push({
+                      ...invItem,
+                      quantity: 1,
+                      inventoryIds: [invItem.id],
+                    });
+                  }
+                  return acc;
+                },
+                [] as Array<
+                  InventoryItem & { quantity: number; inventoryIds: string[] }
+                >,
+              );
 
-                const bIsEquipped =
-                  (b.item.type === "BADGE" &&
-                    equippedBadges.some((badge) => badge.id === b.item.id)) ||
-                  (b.item.type === "BANNER" &&
-                    equippedBanner?.id === b.item.id) ||
-                  (b.item.type === "THEME" &&
-                    equippedTheme?.id === b.item.id) ||
-                  (b.item.type === "PET" && equippedPet?.id === b.item.id) ||
-                  (b.item.type === "USERNAME_EFFECT" &&
-                    (() => {
-                      if (!rawUsernameEffect) return false;
-                      try {
-                        const parsed = JSON.parse(rawUsernameEffect);
-                        if (
-                          parsed &&
-                          typeof parsed === "object" &&
-                          parsed.effectId
-                        ) {
-                          return parsed.effectId === b.item.id;
+              return [...groupedInventory]
+                .sort((a, b) => {
+                  const aIsEquipped =
+                    (a.item.type === "BADGE" &&
+                      equippedBadges.some((badge) => badge.id === a.item.id)) ||
+                    (a.item.type === "BANNER" &&
+                      equippedBanner?.id === a.item.id) ||
+                    (a.item.type === "THEME" &&
+                      equippedTheme?.id === a.item.id) ||
+                    (a.item.type === "PET" && equippedPet?.id === a.item.id) ||
+                    (a.item.type === "USERNAME_EFFECT" &&
+                      (() => {
+                        if (!rawUsernameEffect) return false;
+                        try {
+                          const parsed = JSON.parse(rawUsernameEffect);
+                          if (
+                            parsed &&
+                            typeof parsed === "object" &&
+                            parsed.effectId
+                          ) {
+                            return parsed.effectId === a.item.id;
+                          }
+                          return rawUsernameEffect === a.item.id;
+                        } catch {
+                          return rawUsernameEffect === a.item.id;
                         }
-                        return rawUsernameEffect === b.item.id;
-                      } catch {
-                        return rawUsernameEffect === b.item.id;
-                      }
-                    })());
+                      })());
 
-                if (aIsEquipped && !bIsEquipped) return -1;
-                if (!aIsEquipped && bIsEquipped) return 1;
-                return 0;
-              })
-              .map((invItem) => {
-                const isEquipped =
-                  (invItem.item.type === "BADGE" &&
-                    equippedBadges.some((b) => b.id === invItem.item.id)) ||
-                  (invItem.item.type === "BANNER" &&
-                    equippedBanner?.id === invItem.item.id) ||
-                  (invItem.item.type === "THEME" &&
-                    equippedTheme?.id === invItem.item.id) ||
-                  (invItem.item.type === "PET" &&
-                    equippedPet?.id === invItem.item.id) ||
-                  (invItem.item.type === "USERNAME_EFFECT" &&
-                    (() => {
-                      if (!rawUsernameEffect) return false;
-                      try {
-                        const parsed = JSON.parse(rawUsernameEffect);
-                        // Check new format: { effectId, config }
-                        if (
-                          parsed &&
-                          typeof parsed === "object" &&
-                          parsed.effectId
-                        ) {
-                          return parsed.effectId === invItem.item.id;
+                  const bIsEquipped =
+                    (b.item.type === "BADGE" &&
+                      equippedBadges.some((badge) => badge.id === b.item.id)) ||
+                    (b.item.type === "BANNER" &&
+                      equippedBanner?.id === b.item.id) ||
+                    (b.item.type === "THEME" &&
+                      equippedTheme?.id === b.item.id) ||
+                    (b.item.type === "PET" && equippedPet?.id === b.item.id) ||
+                    (b.item.type === "USERNAME_EFFECT" &&
+                      (() => {
+                        if (!rawUsernameEffect) return false;
+                        try {
+                          const parsed = JSON.parse(rawUsernameEffect);
+                          if (
+                            parsed &&
+                            typeof parsed === "object" &&
+                            parsed.effectId
+                          ) {
+                            return parsed.effectId === b.item.id;
+                          }
+                          return rawUsernameEffect === b.item.id;
+                        } catch {
+                          return rawUsernameEffect === b.item.id;
                         }
-                        // Fallback for legacy format (raw item ID string)
-                        return rawUsernameEffect === invItem.item.id;
-                      } catch {
-                        // If it's not JSON, it's a raw ID
-                        return rawUsernameEffect === invItem.item.id;
-                      }
-                    })());
+                      })());
 
-                return (
-                  <Card
-                    key={invItem.id}
-                    className={cn(
-                      "group relative overflow-hidden transition-all duration-300 border-primary/5 hover:border-primary/20 bg-card/20 hover:bg-card/40 hover:-translate-y-1",
-                      isEquipped && "ring-1 ring-primary/50 bg-primary/5",
-                    )}
-                  >
-                    <CardContent className="p-4 flex flex-col h-full">
-                      <div className="aspect-16/10 relative bg-muted/50 rounded-xl flex items-center justify-center mb-4 overflow-hidden">
-                        {invItem.item.type === "BADGE" ? (
-                          <div className="scale-125 transform group-hover:scale-150 transition-transform duration-500">
-                            <UserBadge
-                              badgeUrl={invItem.item.imageUrl}
-                              badgeText={invItem.item.badgeText || undefined}
-                              badgeConfig={invItem.item.badgeConfig}
-                              badgeIcon={invItem.item.badgeIcon}
-                            />
-                          </div>
-                        ) : invItem.item.type === "USERNAME_EFFECT" ? (
-                          <div className="flex flex-col items-center justify-center p-4 text-center w-full h-full group-hover:scale-110 transition-transform duration-500">
-                            <UsernameDisplay
-                              name="User Name"
-                              effect={
-                                invItem.item.badgeConfig as UsernameEffect
-                              }
-                              className="text-lg font-bold px-2 py-1"
-                            />
-                          </div>
-                        ) : invItem.item.type === "THEME" ? (
-                          <div className="flex items-center justify-center w-full h-full group-hover:scale-110 transition-transform duration-500">
-                            <svg
-                              xmlns="http://www.w3.org/2000/svg"
-                              viewBox="0 0 24 24"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="2"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              className="size-12 text-primary"
-                            >
-                              <circle
-                                cx="13.5"
-                                cy="6.5"
-                                r=".5"
-                                fill="currentColor"
+                  if (aIsEquipped && !bIsEquipped) return -1;
+                  if (!aIsEquipped && bIsEquipped) return 1;
+                  return 0;
+                })
+                .map((invItem) => {
+                  const isEquipped =
+                    (invItem.item.type === "BADGE" &&
+                      equippedBadges.some((b) => b.id === invItem.item.id)) ||
+                    (invItem.item.type === "BANNER" &&
+                      equippedBanner?.id === invItem.item.id) ||
+                    (invItem.item.type === "THEME" &&
+                      equippedTheme?.id === invItem.item.id) ||
+                    (invItem.item.type === "PET" &&
+                      equippedPet?.id === invItem.item.id) ||
+                    (invItem.item.type === "USERNAME_EFFECT" &&
+                      (() => {
+                        if (!rawUsernameEffect) return false;
+                        try {
+                          const parsed = JSON.parse(rawUsernameEffect);
+                          // Check new format: { effectId, config }
+                          if (
+                            parsed &&
+                            typeof parsed === "object" &&
+                            parsed.effectId
+                          ) {
+                            return parsed.effectId === invItem.item.id;
+                          }
+                          // Fallback for legacy format (raw item ID string)
+                          return rawUsernameEffect === invItem.item.id;
+                        } catch {
+                          // If it's not JSON, it's a raw ID
+                          return rawUsernameEffect === invItem.item.id;
+                        }
+                      })());
+
+                  return (
+                    <Card
+                      key={invItem.id}
+                      className={cn(
+                        "group relative overflow-hidden transition-all duration-300 border-primary/5 hover:border-primary/20 bg-card/20 hover:bg-card/40 hover:-translate-y-1",
+                        isEquipped && "ring-1 ring-primary/50 bg-primary/5",
+                      )}
+                    >
+                      <CardContent className="p-4 flex flex-col h-full">
+                        <div className="aspect-16/10 relative bg-muted/50 rounded-xl flex items-center justify-center mb-4 overflow-hidden">
+                          {invItem.item.type === "BADGE" ? (
+                            <div className="scale-125 transform group-hover:scale-150 transition-transform duration-500">
+                              <UserBadge
+                                badgeUrl={invItem.item.imageUrl}
+                                badgeText={invItem.item.badgeText || undefined}
+                                badgeConfig={invItem.item.badgeConfig}
+                                badgeIcon={invItem.item.badgeIcon}
                               />
-                              <circle
-                                cx="17.5"
-                                cy="10.5"
-                                r=".5"
-                                fill="currentColor"
+                            </div>
+                          ) : invItem.item.type === "USERNAME_EFFECT" ? (
+                            <div className="flex flex-col items-center justify-center p-4 text-center w-full h-full group-hover:scale-110 transition-transform duration-500">
+                              <UsernameDisplay
+                                name="User Name"
+                                effect={
+                                  invItem.item.badgeConfig as UsernameEffect
+                                }
+                                className="text-lg font-bold px-2 py-1"
                               />
-                              <circle
-                                cx="8.5"
-                                cy="7.5"
-                                r=".5"
-                                fill="currentColor"
+                            </div>
+                          ) : invItem.item.type === "THEME" ? (
+                            <div className="flex items-center justify-center w-full h-full group-hover:scale-110 transition-transform duration-500">
+                              <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="2"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                className="size-12 text-primary"
+                              >
+                                <circle
+                                  cx="13.5"
+                                  cy="6.5"
+                                  r=".5"
+                                  fill="currentColor"
+                                />
+                                <circle
+                                  cx="17.5"
+                                  cy="10.5"
+                                  r=".5"
+                                  fill="currentColor"
+                                />
+                                <circle
+                                  cx="8.5"
+                                  cy="7.5"
+                                  r=".5"
+                                  fill="currentColor"
+                                />
+                                <circle
+                                  cx="6.5"
+                                  cy="12.5"
+                                  r=".5"
+                                  fill="currentColor"
+                                />
+                                <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z" />
+                              </svg>
+                            </div>
+                          ) : invItem.item.type === "PET" ? (
+                            <div className="relative w-full h-full p-4 transition-all duration-700 group-hover:scale-110">
+                              <div className="absolute inset-0 bg-primary/5 blur-3xl rounded-full scale-75 animate-pulse" />
+                              <Image
+                                src={invItem.item.imageUrl}
+                                alt={invItem.item.name}
+                                fill
+                                className="object-contain drop-shadow-2xl z-10"
                               />
-                              <circle
-                                cx="6.5"
-                                cy="12.5"
-                                r=".5"
-                                fill="currentColor"
-                              />
-                              <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z" />
-                            </svg>
-                          </div>
-                        ) : invItem.item.type === "PET" ? (
-                          <div className="relative w-full h-full p-4 transition-all duration-700 group-hover:scale-110">
-                            <div className="absolute inset-0 bg-primary/5 blur-3xl rounded-full scale-75 animate-pulse" />
+                            </div>
+                          ) : (
                             <Image
                               src={invItem.item.imageUrl}
                               alt={invItem.item.name}
                               fill
-                              className="object-contain drop-shadow-2xl z-10"
+                              className="object-contain p-4 group-hover:scale-110 transition-transform duration-500"
                             />
-                          </div>
-                        ) : (
-                          <Image
-                            src={invItem.item.imageUrl}
-                            alt={invItem.item.name}
-                            fill
-                            className="object-contain p-4 group-hover:scale-110 transition-transform duration-500"
-                          />
-                        )}
+                          )}
 
-                        {isEquipped && (
-                          <div className="absolute inset-0 bg-primary/10 backdrop-blur-[2px] flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                            <Badge className="bg-primary text-primary-foreground font-black px-4 py-1.5 shadow-xl">
-                              EQUIPPED
-                            </Badge>
-                          </div>
-                        )}
-                      </div>
-
-                      <div className="flex-1 space-y-4">
-                        <div className="flex justify-between items-start gap-2">
-                          <div>
-                            <p className="text-xs font-black uppercase tracking-tighter text-primary/60">
-                              {invItem.item.type}
-                            </p>
-                            <h4 className="font-bold text-base leading-none mt-0.5">
-                              {invItem.item.name}
-                            </h4>
-                          </div>
                           {isEquipped && (
-                            <div className="size-6 rounded-full bg-primary/20 flex items-center justify-center border border-primary/20">
-                              <IconCheck className="size-3 text-primary" />
+                            <div className="absolute inset-0 bg-primary/10 backdrop-blur-[2px] flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                              <Badge className="bg-primary text-primary-foreground font-black px-4 py-1.5 shadow-xl">
+                                EQUIPPED
+                              </Badge>
                             </div>
                           )}
+
+                          {/* Quantity Badge for Pets */}
+                          {invItem.item.type === "PET" &&
+                            invItem.quantity > 1 && (
+                              <div className="absolute top-2 right-2 bg-primary text-primary-foreground text-xs font-black px-2 py-1 rounded-full shadow-lg border-2 border-background">
+                                x{invItem.quantity}
+                              </div>
+                            )}
                         </div>
 
-                        <Button
-                          size="sm"
-                          variant={isEquipped ? "secondary" : "default"}
-                          className={cn(
-                            "w-full font-black uppercase text-[10px] tracking-widest transition-all duration-300",
-                            !isEquipped &&
-                              "hover:shadow-lg hover:shadow-primary/25",
-                          )}
-                          onClick={() =>
-                            isEquipped
-                              ? handleUnequip(
-                                  invItem.item.type,
-                                  invItem.item.type === "BADGE"
-                                    ? invItem.item.id
-                                    : undefined,
-                                )
-                              : handleEquip(invItem.item.id, invItem.item.type)
-                          }
-                          disabled={
-                            loadingItemId === invItem.item.id ||
+                        <div className="flex-1 space-y-4">
+                          <div className="flex justify-between items-start gap-2">
+                            <div>
+                              <p className="text-xs font-black uppercase tracking-tighter text-primary/60">
+                                {invItem.item.type}
+                              </p>
+                              <h4 className="font-bold text-base leading-none mt-0.5">
+                                {invItem.item.name}
+                              </h4>
+                            </div>
+                            {isEquipped && (
+                              <div className="size-6 rounded-full bg-primary/20 flex items-center justify-center border border-primary/20">
+                                <IconCheck className="size-3 text-primary" />
+                              </div>
+                            )}
+                          </div>
+
+                          <Button
+                            size="sm"
+                            variant={isEquipped ? "secondary" : "default"}
+                            className={cn(
+                              "w-full font-black uppercase text-[10px] tracking-widest transition-all duration-300",
+                              !isEquipped &&
+                                "hover:shadow-lg hover:shadow-primary/25",
+                            )}
+                            onClick={() =>
+                              isEquipped
+                                ? handleUnequip(
+                                    invItem.item.type,
+                                    invItem.item.type === "BADGE"
+                                      ? invItem.item.id
+                                      : undefined,
+                                  )
+                                : handleEquip(
+                                    invItem.item.id,
+                                    invItem.item.type,
+                                  )
+                            }
+                            disabled={
+                              loadingItemId === invItem.item.id ||
+                              (invItem.item.type === "BADGE" &&
+                                loadingItemId ===
+                                  `unequip-${invItem.item.id}`) ||
+                              (invItem.item.type !== "BADGE" &&
+                                loadingItemId ===
+                                  `unequip-${invItem.item.type}`)
+                            }
+                          >
+                            {loadingItemId === invItem.item.id ||
                             (invItem.item.type === "BADGE" &&
                               loadingItemId === `unequip-${invItem.item.id}`) ||
                             (invItem.item.type !== "BADGE" &&
-                              loadingItemId === `unequip-${invItem.item.type}`)
-                          }
-                        >
-                          {loadingItemId === invItem.item.id ||
-                          (invItem.item.type === "BADGE" &&
-                            loadingItemId === `unequip-${invItem.item.id}`) ||
-                          (invItem.item.type !== "BADGE" &&
-                            loadingItemId ===
-                              `unequip-${invItem.item.type}`) ? (
-                            <IconLoader2 className="mr-2 size-3 animate-spin" />
-                          ) : isEquipped ? (
-                            "Unequip"
-                          ) : (
-                            "Equip"
-                          )}
-                        </Button>
-                      </div>
-                    </CardContent>
-                  </Card>
-                );
-              })}
+                              loadingItemId ===
+                                `unequip-${invItem.item.type}`) ? (
+                              <IconLoader2 className="mr-2 size-3 animate-spin" />
+                            ) : isEquipped ? (
+                              "Unequip"
+                            ) : (
+                              "Equip"
+                            )}
+                          </Button>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  );
+                });
+            })()}
           </div>
         )}
       </section>

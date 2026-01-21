@@ -1,9 +1,10 @@
 "use client";
 
+import { useState } from "react";
 import { searchUsers } from "@/app/actions/admin-users";
 import { Input } from "@/components/ui/input";
 import { Search } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { UserCard } from "./UserCard";
 
 interface User {
@@ -13,9 +14,14 @@ interface User {
   image: string | null;
   canCreateCourses: boolean;
   role: string | null;
+  tutorProfile: { id: string } | null;
 }
 
-export function UserSearch() {
+interface UserSearchProps {
+  roleType: "creator" | "tutor";
+}
+
+export function UserSearch({ roleType }: UserSearchProps) {
   const [query, setQuery] = useState("");
   const [users, setUsers] = useState<User[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -26,7 +32,6 @@ export function UserSearch() {
         setIsLoading(true);
         try {
           const results = await searchUsers(query);
-          // Manually cast cause searchUsers returns a Prisma type compatible structure
           setUsers(results as unknown as User[]);
         } catch (error) {
           console.error(error);
@@ -65,7 +70,7 @@ export function UserSearch() {
 
         <div className="grid gap-4">
           {users.map((user) => (
-            <UserCard key={user.id} user={user} />
+            <UserCard key={user.id} user={user} roleType={roleType} />
           ))}
         </div>
       </div>

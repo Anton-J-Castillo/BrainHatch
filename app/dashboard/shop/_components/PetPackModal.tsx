@@ -170,16 +170,28 @@ export function PetPackModal({
                           <span
                             className={cn(
                               "text-[9px] font-black uppercase px-1.5 py-0.5 rounded-sm text-white shadow-sm",
-                              item.rarity === "Legendary"
-                                ? "bg-amber-500"
-                                : item.rarity === "Epic"
-                                  ? "bg-purple-500"
-                                  : item.rarity === "Rare"
-                                    ? "bg-blue-500"
-                                    : "bg-slate-500",
+                              item.rarity === "Secret"
+                                ? "bg-linear-to-r from-red-500 via-yellow-500 to-purple-500 animate-pulse"
+                                : item.rarity === "Legendary"
+                                  ? "bg-amber-500"
+                                  : item.rarity === "Mythic"
+                                    ? "bg-pink-500"
+                                    : item.rarity === "Epic"
+                                      ? "bg-purple-500"
+                                      : item.rarity === "Rare"
+                                        ? "bg-blue-500"
+                                        : item.rarity === "Uncommon"
+                                          ? "bg-green-500"
+                                          : "bg-slate-500",
                             )}
                           >
-                            {(item.chance * 100).toFixed(0)}%
+                            {(() => {
+                              const percentage = item.chance * 100;
+                              return percentage < 1
+                                ? percentage.toFixed(1)
+                                : percentage.toFixed(0);
+                            })()}
+                            %
                           </span>
                         </div>
 
