@@ -49,7 +49,7 @@ interface iAppProps {
 export function LessonForm({ chapterId, data, courseId }: iAppProps) {
   const [pending, startTransition] = useTransition();
   const [lessonType, setLessonType] = useState<"VIDEO" | "QUIZ" | "READING">(
-    (data.type as "VIDEO" | "QUIZ" | "READING") || "VIDEO"
+    (data.type as "VIDEO" | "QUIZ" | "READING") || "VIDEO",
   );
 
   const [quizQuestions, setQuizQuestions] = useState<QuizQuestion[]>([]);
@@ -169,7 +169,7 @@ export function LessonForm({ chapterId, data, courseId }: iAppProps) {
     startTransition(async () => {
       // Save lesson
       const { data: result, error } = await tryCatch(
-        updateLesson(values, data.id)
+        updateLesson(values, data.id),
       );
 
       if (error || result?.status === "error") {
@@ -194,8 +194,8 @@ export function LessonForm({ chapterId, data, courseId }: iAppProps) {
                 matchText: o.matchText, // Pass matchText
                 isCorrect: o.isCorrect,
               })),
-            }))
-          )
+            })),
+          ),
         );
 
         if (quizError || quizResult?.status === "error") {
@@ -250,14 +250,14 @@ export function LessonForm({ chapterId, data, courseId }: iAppProps) {
                     <FormLabel>
                       Lesson Number
                       <span className="text-muted-foreground text-sm ml-2 font-normal">
-                        e.g., 1.1, 1.5, 2.3
+                        e.g., 1.1, 1.2.1
                       </span>
                     </FormLabel>
                     <FormControl>
                       <Input
-                        placeholder="1.1"
+                        placeholder="1.1 or 1.1.1"
                         {...field}
-                        pattern="^\d+\.\d+$"
+                        pattern="^\d+\.\d+(\.\d+)?$"
                       />
                     </FormControl>
                     <p className="text-xs text-muted-foreground">
@@ -319,7 +319,7 @@ export function LessonForm({ chapterId, data, courseId }: iAppProps) {
                           field.onChange(
                             e.target.value === ""
                               ? undefined
-                              : parseInt(e.target.value)
+                              : parseInt(e.target.value),
                           )
                         }
                       />

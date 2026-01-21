@@ -98,7 +98,7 @@ export const richQuestionSchema = z.object({
         text: z.string().min(1, "Option text is required"),
         matchText: z.string().optional(),
         isCorrect: z.boolean(),
-      })
+      }),
     )
     .min(2, "At least 2 options required"),
 });
@@ -110,7 +110,7 @@ export const quizQuestionSchema = z.object({
       z.object({
         text: z.string().min(1, "Option text is required"),
         isCorrect: z.boolean(),
-      })
+      }),
     )
     .min(2, "At least 2 options required")
     .max(6, "Maximum 6 options"),
@@ -135,8 +135,11 @@ export const lessonSchema = z.object({
     .optional(),
   lessonNumber: z
     .string()
-    .regex(/^\d+\.\d+$/, "Format must be X.X (e.g., 1.1)")
-    .optional(), // Add this line
+    .regex(
+      /^\d+\.\d+(\.\d+)?$/,
+      "Format must be X.X or X.X.X (e.g., 1.1, 1.2.1)",
+    )
+    .optional(),
 
   type: z.enum(["VIDEO", "QUIZ", "READING"]),
   thumbnailKey: z.string().optional(),
@@ -150,7 +153,7 @@ export const lessonSchema = z.object({
         videoKey: z.string().optional(),
         videoUrl: z.string().url().or(z.literal("")).optional(),
         title: z.string().optional(),
-      })
+      }),
     )
     .optional(),
   readingQuestions: z.array(richQuestionSchema).optional(),
@@ -160,7 +163,7 @@ export const lessonSchema = z.object({
       z.object({
         question: z.string().min(1, "Question is required"),
         answer: z.string().min(1, "Answer is required"),
-      })
+      }),
     )
     .optional(),
 });
