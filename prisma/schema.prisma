@@ -74,6 +74,10 @@ model User {
   questProgress    UserQuestProgress[]
   siteReviews      SiteReview[]
   
+  // Trading
+  sentTrades     Trade[] @relation("SentTrades")
+  receivedTrades Trade[] @relation("ReceivedTrades")
+
   // Daily Rewards
   lastDailyRewardClaim DateTime?
   dailyRewardStreak    Int       @default(0)
@@ -825,4 +829,35 @@ model SiteReview {
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+}
+
+model Trade {
+  id                String      @id @default(cuid())
+  senderId          String
+  receiverId        String
+  status            TradeStatus @default(PENDING)
+  senderItems       Json        // Array of { inventoryId, itemId, name, imageUrl, value, type }
+  receiverItems     Json        // Array of { inventoryId, itemId, name, imageUrl, value, type }
+  senderValue       Int         // Total value of sender's items
+  receiverValue     Int         // Total value of receiver's items
+  isCounterOffer    Boolean     @default(false)
+  originalTradeId   String?     // Reference to original trade if this is a counter
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+  expiresAt         DateTime    // Auto-expire after 7 days
+  
+  sender            User        @relation("SentTrades", fields: [senderId], references: [id], onDelete: Cascade)
+  receiver          User        @relation("ReceivedTrades", fields: [receiverId], references: [id], onDelete: Cascade)
+  
+  @@index([senderId])
+  @@index([receiverId])
+  @@index([status])
+}
+
+enum TradeStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  CANCELLED
+  EXPIRED
 }

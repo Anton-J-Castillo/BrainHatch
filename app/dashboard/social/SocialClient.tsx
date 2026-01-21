@@ -18,7 +18,9 @@ import { StudyGroups } from "./_components/StudyGroups";
 import { UserSearch } from "./_components/UserSearch";
 import { ForumsOverview } from "./_components/ForumsOverview";
 import { Leaderboards } from "./_components/Leaderboards";
+import { TradingTab } from "./_components/TradingTab";
 import { Card, CardContent } from "@/components/ui/card";
+import { IconArrowsLeftRight } from "@tabler/icons-react";
 
 interface Thread {
   id: string;
@@ -46,7 +48,13 @@ interface Category {
 import { motion, AnimatePresence } from "framer-motion";
 import { useSearchParams, useRouter } from "next/navigation";
 
-import { Friend, IncomingRequest, StudyGroup, Conversation } from "./types";
+import {
+  Friend,
+  IncomingRequest,
+  StudyGroup,
+  Conversation,
+  Trade,
+} from "./types";
 
 interface SocialClientProps {
   socialData: {
@@ -55,6 +63,8 @@ interface SocialClientProps {
     sentRequests: unknown[];
     conversations: Conversation[];
     studyGroups: StudyGroup[];
+    incomingTrades: Trade[];
+    outgoingTrades: Trade[];
   } | null;
   publicGroups: StudyGroup[];
   forumCategories: Category[];
@@ -73,7 +83,7 @@ export function SocialClient({
   const searchParams = useSearchParams();
   const router = useRouter();
   const [activeTab, setActiveTab] = useState(
-    searchParams.get("tab") || "friends"
+    searchParams.get("tab") || "friends",
   );
 
   const handleTabChange = (value: string) => {
@@ -191,6 +201,18 @@ export function SocialClient({
               <IconTrophy className="size-4" />
               Leaderboards
             </TabsTrigger>
+            <TabsTrigger
+              value="trading"
+              className="flex items-center gap-2 py-2.5 px-6 rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm transition-all"
+            >
+              <IconArrowsLeftRight className="size-4" />
+              Trading
+              {socialData?.incomingTrades?.length ? (
+                <span className="ml-1 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[10px] text-primary-foreground">
+                  {socialData.incomingTrades.length}
+                </span>
+              ) : null}
+            </TabsTrigger>
           </TabsList>
         </div>
         <Separator className="mt-4" />
@@ -223,6 +245,13 @@ export function SocialClient({
             className="focus-visible:outline-none"
           >
             <Leaderboards />
+          </TabsContent>
+          <TabsContent value="trading" className="focus-visible:outline-none">
+            <TradingTab
+              friends={socialData?.friends || []}
+              incomingTrades={socialData?.incomingTrades || []}
+              outgoingTrades={socialData?.outgoingTrades || []}
+            />
           </TabsContent>
         </div>
       </Tabs>

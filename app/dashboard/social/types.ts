@@ -83,10 +83,47 @@ export interface Conversation {
   hasUnread?: boolean;
 }
 
+export type TradeItem = {
+  inventoryId: string;
+  itemId: string;
+  name: string;
+  imageUrl: string;
+  value: number;
+  type: string;
+  rarity?: string;
+};
+
+export interface Trade {
+  id: string;
+  senderId: string;
+  receiverId: string;
+  status: string;
+  senderItems: TradeItem[];
+  receiverItems: TradeItem[];
+  senderValue: number;
+  receiverValue: number;
+  isCounterOffer: boolean;
+  originalTradeId: string | null;
+  createdAt: Date;
+  expiresAt: Date;
+  sender?: {
+    id: string;
+    name: string | null;
+    image: string | null;
+  };
+  receiver?: {
+    id: string;
+    name: string | null;
+    image: string | null;
+  };
+}
+
 export interface SocialData {
   friends: Friend[];
   incomingRequests: IncomingRequest[];
   sentRequests: unknown[];
   conversations: Conversation[];
   studyGroups: StudyGroup[];
+  incomingTrades: Trade[];
+  outgoingTrades: Trade[];
 }

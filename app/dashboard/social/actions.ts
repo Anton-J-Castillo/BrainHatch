@@ -136,6 +136,8 @@ export async function getSocialData() {
     studyGroupsForSync,
     conversations,
     studyGroups,
+    incomingTrades,
+    outgoingTrades,
   ] = await Promise.all([
     // 0: Friends
     prisma.friendship.findMany({
@@ -241,6 +243,34 @@ export async function getSocialData() {
       },
       orderBy: { updatedAt: "desc" },
     }),
+    // 6: Incoming Trades
+    prisma.trade.findMany({
+      where: {
+        receiverId: session.user.id,
+        status: "PENDING",
+        expiresAt: { gt: new Date() },
+      },
+      include: {
+        sender: {
+          select: { id: true, name: true, image: true },
+        },
+      },
+      orderBy: { createdAt: "desc" },
+    }),
+    // 7: Outgoing Trades
+    prisma.trade.findMany({
+      where: {
+        senderId: session.user.id,
+        status: "PENDING",
+        expiresAt: { gt: new Date() },
+      },
+      include: {
+        receiver: {
+          select: { id: true, name: true, image: true },
+        },
+      },
+      orderBy: { createdAt: "desc" },
+    }),
   ]);
 
   // Add unread check
@@ -290,6 +320,8 @@ export async function getSocialData() {
     sentRequests: sentRequests as unknown[],
     conversations: conversationsWithUnread as unknown as Conversation[],
     studyGroups: typedStudyGroups as StudyGroup[],
+    incomingTrades: incomingTrades as any[],
+    outgoingTrades: outgoingTrades as any[],
   } as SocialData;
 }
 
@@ -412,7 +444,7 @@ export async function getConversation(chatId: string) {
 
     // Security check
     const isMember = conversation.members.some(
-      (m) => m.userId === session.user.id
+      (m) => m.userId === session.user.id,
     );
     if (!isMember) {
       console.log(
@@ -420,7 +452,7 @@ export async function getConversation(chatId: string) {
           session.user.id
         } is NOT a member of conversation ${chatId}. Members IDs: ${conversation.members
           .map((m) => m.userId)
-          .join(", ")}`
+          .join(", ")}`,
       );
       return null;
     }
@@ -639,7 +671,7 @@ export async function updateGroupSettings(
     isPublic?: boolean;
     events?: { title: string; date: string; description: string }[];
     resources?: { name: string; url: string; category: string }[];
-  }
+  },
 ) {
   const session = await auth.api.getSession({
     headers: await headers(),
@@ -680,7 +712,7 @@ export async function updateGroupSettings(
 export async function updateMemberRole(
   groupId: string,
   targetUserId: string,
-  roleId: string
+  roleId: string,
 ) {
   const session = await auth.api.getSession({
     headers: await headers(),
@@ -1166,7 +1198,7 @@ export async function deleteGroupRole(groupId: string, roleId: string) {
 
 export async function updateRoleOrder(
   groupId: string,
-  orderedRoleIds: string[]
+  orderedRoleIds: string[],
 ) {
   const session = await auth.api.getSession({
     headers: await headers(),
@@ -1188,8 +1220,8 @@ export async function updateRoleOrder(
         prisma.groupRole.update({
           where: { id },
           data: { order: index },
-        })
-      )
+        }),
+      ),
     );
 
     revalidatePath(`/dashboard/social/group/${groupId}/settings`);
@@ -1202,7 +1234,7 @@ export async function updateRoleOrder(
 
 export async function getLeaderboardData(
   category: "lessons" | "hours" | "social" | "tutors" | "level",
-  timeRange: "weekly" | "monthly" | "all"
+  timeRange: "weekly" | "monthly" | "all",
 ) {
   const session = await auth.api.getSession({
     headers: await headers(),
