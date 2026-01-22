@@ -32,9 +32,10 @@ interface ExistingQuizQuestion {
 interface QuizBuilderProps {
   lessonId: string;
   onChange?: (questions: QuizQuestion[]) => void;
+  onBlur?: () => void;
 }
 
-export function QuizBuilder({ lessonId, onChange }: QuizBuilderProps) {
+export function QuizBuilder({ lessonId, onChange, onBlur }: QuizBuilderProps) {
   const [questions, setQuestions] = useState<QuizQuestion[]>([
     {
       id: crypto.randomUUID(),
@@ -66,7 +67,7 @@ export function QuizBuilder({ lessonId, onChange }: QuizBuilderProps) {
               matchText: opt.matchText ?? undefined,
               isCorrect: opt.isCorrect,
             })),
-          }))
+          })),
         );
       }
       setIsLoading(false);
@@ -74,12 +75,27 @@ export function QuizBuilder({ lessonId, onChange }: QuizBuilderProps) {
     loadQuiz();
   }, [lessonId]);
 
-  // Lift state up to parent
+  // Debounced effect to lift state up to parent to prevent typing lag
   useEffect(() => {
-    if (onChange) onChange(questions);
+    const timer = setTimeout(() => {
+      if (onChange) onChange(questions);
+    }, 1000); // Wait 1s after typing stops to sync with parent
+    return () => clearTimeout(timer);
   }, [questions, onChange]);
+
+  // Handle manual sync on blur to ensure parent has latest data before saving
+  const handleBlur = () => {
+    if (onChange) onChange(questions);
+    if (onBlur) onBlur();
+  };
 
   if (isLoading) return <div className="text-center py-8">Loading quiz...</div>;
 
-  return <QuestionsListEditor questions={questions} onChange={setQuestions} />;
+  return (
+    <QuestionsListEditor
+      questions={questions}
+      onChange={setQuestions}
+      onBlur={handleBlur}
+    />
+  );
 }

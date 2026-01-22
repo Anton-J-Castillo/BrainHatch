@@ -27,9 +27,22 @@ export async function POST(request: NextRequest) {
     // Generate unique filename
     const timestamp = Date.now();
     const filename = `${timestamp}-${file.name.replace(/\s/g, "-")}`;
-    const filepath = join(process.cwd(), "public", "shop-items", filename);
+    const uploadDir = join(process.cwd(), "public", "shop-items");
+    const filepath = join(uploadDir, filename);
 
-    await writeFile(filepath, buffer);
+    // Ensure directory exists
+    try {
+      const { mkdir } = await import("fs/promises");
+      await mkdir(uploadDir, { recursive: true });
+      await writeFile(filepath, buffer);
+    } catch (e: unknown) {
+      const error = e as Error;
+      console.error("File write error:", error);
+      return NextResponse.json(
+        { error: `Failed to write file: ${error.message}` },
+        { status: 500 },
+      );
+    }
 
     return NextResponse.json({
       success: true,
@@ -39,7 +52,7 @@ export async function POST(request: NextRequest) {
     console.error("Upload error:", error);
     return NextResponse.json(
       { error: "Failed to upload file" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

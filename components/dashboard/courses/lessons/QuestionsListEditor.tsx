@@ -43,11 +43,13 @@ export interface QuizQuestion {
 interface QuestionsListEditorProps {
   questions: QuizQuestion[];
   onChange: (questions: QuizQuestion[]) => void;
+  onBlur?: () => void;
 }
 
 export function QuestionsListEditor({
   questions,
   onChange,
+  onBlur,
 }: QuestionsListEditorProps) {
   // Helpers
   const addQuestion = () => {
@@ -71,14 +73,16 @@ export function QuestionsListEditor({
 
   const updateQuestion = (questionId: string, text: string) =>
     onChange(
-      questions.map((q) => (q.id === questionId ? { ...q, question: text } : q))
+      questions.map((q) =>
+        q.id === questionId ? { ...q, question: text } : q,
+      ),
     );
 
   const updateExplanation = (questionId: string, text: string) =>
     onChange(
       questions.map((q) =>
-        q.id === questionId ? { ...q, explanation: text } : q
-      )
+        q.id === questionId ? { ...q, explanation: text } : q,
+      ),
     );
 
   const updateQuestionType = (questionId: string, type: QuestionType) =>
@@ -113,19 +117,19 @@ export function QuestionsListEditor({
           newOptions = q.options.map((o) => ({ ...o, matchText: undefined }));
         }
         return { ...q, type, options: newOptions };
-      })
+      }),
     );
 
   const updateQuestionImage = (questionId: string, imageKey?: string) =>
     onChange(
-      questions.map((q) => (q.id === questionId ? { ...q, imageKey } : q))
+      questions.map((q) => (q.id === questionId ? { ...q, imageKey } : q)),
     );
 
   const removeQuestionImage = (questionId: string) =>
     onChange(
       questions.map((q) =>
-        q.id === questionId ? { ...q, imageKey: undefined } : q
-      )
+        q.id === questionId ? { ...q, imageKey: undefined } : q,
+      ),
     );
 
   const addOption = (questionId: string) => {
@@ -150,8 +154,8 @@ export function QuestionsListEditor({
                 },
               ],
             }
-          : q
-      )
+          : q,
+      ),
     );
   };
 
@@ -160,14 +164,14 @@ export function QuestionsListEditor({
       questions.map((q) =>
         q.id === questionId
           ? { ...q, options: q.options.filter((o) => o.id !== optionId) }
-          : q
-      )
+          : q,
+      ),
     );
 
   const updateOptionText = (
     questionId: string,
     optionId: string,
-    text: string
+    text: string,
   ) =>
     onChange(
       questions.map((q) =>
@@ -175,17 +179,17 @@ export function QuestionsListEditor({
           ? {
               ...q,
               options: q.options.map((o) =>
-                o.id === optionId ? { ...o, text } : o
+                o.id === optionId ? { ...o, text } : o,
               ),
             }
-          : q
-      )
+          : q,
+      ),
     );
 
   const updateOptionMatchText = (
     questionId: string,
     optionId: string,
-    matchText: string
+    matchText: string,
   ) =>
     onChange(
       questions.map((q) =>
@@ -193,11 +197,11 @@ export function QuestionsListEditor({
           ? {
               ...q,
               options: q.options.map((o) =>
-                o.id === optionId ? { ...o, matchText } : o
+                o.id === optionId ? { ...o, matchText } : o,
               ),
             }
-          : q
-      )
+          : q,
+      ),
     );
 
   const toggleCorrect = (questionId: string, optionId: string) =>
@@ -216,8 +220,8 @@ export function QuestionsListEditor({
                   : o;
               }),
             }
-          : q
-      )
+          : q,
+      ),
     );
 
   return (
@@ -272,6 +276,7 @@ export function QuestionsListEditor({
               <Input
                 value={question.question}
                 onChange={(e) => updateQuestion(question.id, e.target.value)}
+                onBlur={onBlur}
                 placeholder="Enter your question..."
               />
             </div>
@@ -300,10 +305,10 @@ export function QuestionsListEditor({
                   {question.type === "MATCHING"
                     ? "Matching Pairs"
                     : question.type === "ORDER"
-                    ? "Steps (In Correct Order)"
-                    : question.type === "LIST_IT"
-                    ? "Accepted Answers"
-                    : "Answer Options"}
+                      ? "Steps (In Correct Order)"
+                      : question.type === "LIST_IT"
+                        ? "Accepted Answers"
+                        : "Answer Options"}
                 </Label>
                 <Button
                   type="button"
@@ -315,8 +320,8 @@ export function QuestionsListEditor({
                   {question.type === "MATCHING"
                     ? "Add Pair"
                     : question.type === "ORDER"
-                    ? "Add Step"
-                    : "Add Option"}
+                      ? "Add Step"
+                      : "Add Option"}
                 </Button>
               </div>
 
@@ -363,7 +368,7 @@ export function QuestionsListEditor({
                           updateOptionText(
                             question.id,
                             option.id,
-                            e.target.value
+                            e.target.value,
                           )
                         }
                         placeholder={
@@ -371,6 +376,7 @@ export function QuestionsListEditor({
                             ? "Left Item (Key)"
                             : "Option Text"
                         }
+                        onBlur={onBlur}
                       />
                       {question.type === "MATCHING" && (
                         <Input
@@ -379,7 +385,7 @@ export function QuestionsListEditor({
                             updateOptionMatchText(
                               question.id,
                               option.id,
-                              e.target.value
+                              e.target.value,
                             )
                           }
                           placeholder="Right Item (Match)"
@@ -420,6 +426,7 @@ export function QuestionsListEditor({
                 placeholder="Explain why the correct answer is correct..."
                 value={question.explanation || ""}
                 onChange={(e) => updateExplanation(question.id, e.target.value)}
+                onBlur={onBlur}
               />
               <p className="text-xs text-muted-foreground mt-1">
                 This will be shown to users after they submit a wrong answer

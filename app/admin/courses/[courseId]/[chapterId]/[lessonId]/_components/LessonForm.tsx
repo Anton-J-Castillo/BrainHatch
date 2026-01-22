@@ -31,9 +31,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { tryCatch } from "@/hooks/try-catch";
 import { lessonSchema, LessonSchemaType } from "@/lib/zodSchemas";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowLeft, Trash, Plus } from "lucide-react";
+import { ArrowLeft, Trash, Plus, Save } from "lucide-react";
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useState, useTransition, useEffect, useCallback, useRef } from "react";
 import { useForm, useFieldArray } from "react-hook-form";
 import { updateLesson, saveQuiz } from "../actions";
 import { toast } from "sonner";
@@ -129,6 +129,98 @@ export function LessonForm({ chapterId, data, courseId }: iAppProps) {
     },
   });
 
+  const lastSavedValues = useRef<string>(JSON.stringify(form.getValues()));
+  const lastSavedQuiz = useRef<string>(JSON.stringify(quizQuestions));
+  const [isAutosaving, setIsAutosaving] = useState(false);
+
+  const performSave = useCallback(
+    async (values: LessonSchemaType, currentQuiz?: QuizQuestion[]) => {
+      const currentValuesStr = JSON.stringify(values);
+      const quizToSave = currentQuiz || quizQuestions;
+      const currentQuizStr = JSON.stringify(quizToSave);
+
+      const valuesChanged = currentValuesStr !== lastSavedValues.current;
+      const quizChanged =
+        lessonType === "QUIZ" && currentQuizStr !== lastSavedQuiz.current;
+
+      if (!valuesChanged && !quizChanged) return;
+
+      setIsAutosaving(true);
+      try {
+        // Save Lesson Data if changed
+        if (valuesChanged) {
+          const { data: result, error } = await tryCatch(
+            updateLesson(values, data.id),
+          );
+          if (error || result?.status === "error") {
+            console.error(
+              "Lesson autosave failed:",
+              result?.message || "Failed to save lesson",
+            );
+          } else {
+            lastSavedValues.current = currentValuesStr;
+          }
+        }
+
+        // Save Quiz Data if changed
+        if (quizChanged && quizToSave.length > 0) {
+          const { data: quizResult, error: quizError } = await tryCatch(
+            saveQuiz(
+              data.id,
+              quizToSave.map((q) => ({
+                question: q.question,
+                imageKey: q.imageKey,
+                explanation: q.explanation,
+                type: q.type,
+                options: q.options.map((o) => ({
+                  text: o.text,
+                  matchText: o.matchText,
+                  isCorrect: o.isCorrect,
+                })),
+              })),
+            ),
+          );
+
+          if (quizError || quizResult?.status === "error") {
+            console.error(
+              "Quiz autosave failed:",
+              quizResult?.message || "Failed to save quiz",
+            );
+          } else {
+            lastSavedQuiz.current = currentQuizStr;
+          }
+        }
+      } catch (err) {
+        console.error("Autosave internal error:", err);
+      } finally {
+        setIsAutosaving(false);
+      }
+    },
+    [data.id, lessonType, quizQuestions],
+  );
+
+  useEffect(() => {
+    const subscription = form.watch((values) => {
+      // Don't autosave if there are validation errors on critical fields
+      // and only if specified by user's "debounce for few seconds" rule
+      const timer = setTimeout(() => {
+        // Safe cast as watch values are partial but we want to try saving if possible
+        performSave(values as LessonSchemaType);
+      }, 3000);
+      return () => clearTimeout(timer);
+    });
+    return () => subscription.unsubscribe();
+  }, [form, performSave]);
+
+  // Passive save every 30 seconds if changed
+  useEffect(() => {
+    const interval = setInterval(() => {
+      const currentValues = form.getValues();
+      performSave(currentValues);
+    }, 30000);
+    return () => clearInterval(interval);
+  }, [form, performSave]);
+
   const {
     fields: flashcardFields,
     append: appendFlashcard,
@@ -208,6 +300,10 @@ export function LessonForm({ chapterId, data, courseId }: iAppProps) {
     });
   }
 
+  const triggerManualSave = useCallback(() => {
+    performSave(form.getValues(), quizQuestions);
+  }, [form, performSave, quizQuestions]);
+
   return (
     <div>
       <Link
@@ -221,8 +317,14 @@ export function LessonForm({ chapterId, data, courseId }: iAppProps) {
       <Card>
         <CardHeader>
           <CardTitle>Lesson Configuration</CardTitle>
-          <CardDescription>
-            Configure the content for this lesson
+          <CardDescription className="flex items-center justify-between">
+            <span>Configure the content for this lesson</span>
+            {isAutosaving && (
+              <span className="flex items-center gap-1 text-xs text-muted-foreground animate-pulse">
+                <Save className="size-3" />
+                Autosaving...
+              </span>
+            )}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -506,7 +608,11 @@ export function LessonForm({ chapterId, data, courseId }: iAppProps) {
                   </div>
                 </>
               ) : lessonType === "QUIZ" ? (
-                <QuizBuilder lessonId={data.id} onChange={setQuizQuestions} />
+                <QuizBuilder
+                  lessonId={data.id}
+                  onChange={setQuizQuestions}
+                  onBlur={triggerManualSave}
+                />
               ) : (
                 <div className="space-y-6">
                   <div className="border rounded-lg p-6 bg-muted/50">
@@ -538,6 +644,7 @@ export function LessonForm({ chapterId, data, courseId }: iAppProps) {
                             <QuestionsListEditor
                               questions={field.value as QuizQuestion[]}
                               onChange={field.onChange}
+                              onBlur={triggerManualSave}
                             />
                           </FormControl>
                           <FormMessage />

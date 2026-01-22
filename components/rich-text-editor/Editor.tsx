@@ -49,10 +49,17 @@ export function RichTextEditor({ field }: RichTextEditorProps) {
       },
     },
     onUpdate: ({ editor }) => {
-      field.onChange(JSON.stringify(editor.getJSON()));
+      const content = JSON.stringify(editor.getJSON());
+      field.onChange(content);
     },
     content: field.value ? JSON.parse(field.value) : "<p>Hello World</p>",
   });
+
+  // Passive save timer (optional enhancement, but user asked for "every few seconds passively as well")
+  // Actually, since this is part of a form, the parent LessonForm will handle the actual "save" call.
+  // We just need to make sure field.onChange is called.
+  // TipTap's onUpdate is already pretty good, but for "after u stop typing for a few seconds",
+  // we might want to signal the parent form to save.
 
   return (
     <div className="w-full border border-input rounded-lg overflow-hidden dark:bg-input/30 flex flex-col h-[600px]">

@@ -194,13 +194,14 @@ export function ShopItemForm({ initialData, onSuccess }: ShopItemFormProps) {
 
       const data = await res.json();
       if (data.error) {
-        toast.error(data.error);
+        toast.error(`Upload failed: ${data.error}`);
       } else {
         setUploadedImageUrl(data.url);
         toast.success("Image uploaded!");
       }
-    } catch {
-      toast.error("Failed to upload image");
+    } catch (error: unknown) {
+      const err = error as Error;
+      toast.error(`Failed to upload image: ${err.message}`);
     } finally {
       setIsLoading(false);
     }
@@ -230,13 +231,14 @@ export function ShopItemForm({ initialData, onSuccess }: ShopItemFormProps) {
 
       const data = await res.json();
       if (data.error) {
-        toast.error(data.error);
+        toast.error(`Upload failed: ${data.error}`);
       } else {
         setBgImageUrl(data.url);
         toast.success("Background image uploaded!");
       }
-    } catch {
-      toast.error("Failed to upload background image");
+    } catch (error: unknown) {
+      const err = error as Error;
+      toast.error(`Failed to upload background image: ${err.message}`);
     } finally {
       setBgIsUploading(false);
     }
@@ -549,9 +551,14 @@ export function ShopItemForm({ initialData, onSuccess }: ShopItemFormProps) {
                             newPets[index].imageUrl = data.url;
                             setPackPets(newPets);
                             toast.success("Pet image uploaded");
+                          } else if (data.error) {
+                            toast.error(`Upload failed: ${data.error}`);
                           }
-                        } catch {
-                          toast.error("Failed to upload pet image");
+                        } catch (error: unknown) {
+                          const err = error as Error;
+                          toast.error(
+                            `Failed to upload pet image: ${err.message}`,
+                          );
                         }
                       }}
                     />
