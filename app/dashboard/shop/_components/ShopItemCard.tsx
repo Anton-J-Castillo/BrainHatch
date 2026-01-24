@@ -11,7 +11,7 @@ import Image from "next/image";
 import { IconLoader2, IconCheck } from "@tabler/icons-react";
 import { PurchaseDialog } from "./PurchaseDialog";
 import { cn } from "@/lib/utils";
-import { UserBadge, type BadgeConfig } from "@/components/cosmetics/UserBadge";
+import { UserBadge } from "@/components/cosmetics/UserBadge";
 import {
   UsernameDisplay,
   type UsernameEffect,

@@ -486,3 +486,97 @@ export async function deleteTutor(tutorId: string, message: string) {
     return { success: false, error: "Failed to delete tutor" };
   }
 }
+export async function submitTutorReview(data: {
+  tutorId: string;
+  studentId: string;
+  rating: number;
+  comment: string;
+}) {
+  try {
+    const review = await prisma.tutorReview.create({
+      data: {
+        tutorId: data.tutorId,
+        studentId: data.studentId,
+        rating: data.rating,
+        comment: data.comment,
+      },
+    });
+
+    revalidatePath(`/tutoring/${data.tutorId}`);
+    return { success: true, review };
+  } catch (error) {
+    console.error("Failed to submit review:", error);
+    return { success: false, error: "Failed to submit review" };
+  }
+}
+
+export async function getTutorReviews(tutorId: string) {
+  try {
+    const reviews = await prisma.tutorReview.findMany({
+      where: { tutorId },
+      include: {
+        student: {
+          select: {
+            id: true,
+            name: true,
+            image: true,
+          },
+        },
+      },
+      orderBy: { createdAt: "desc" },
+    });
+    return reviews;
+  } catch (error) {
+    console.error("Failed to fetch reviews:", error);
+    return [];
+  }
+}
+
+export async function markTutoringSuccess(requestId: string) {
+  try {
+    const request = await prisma.tutoringRequest.update({
+      where: { id: requestId },
+      data: { status: "COMPLETED" },
+      include: { tutor: true },
+    });
+
+    // Mark as certified client
+    await prisma.certifiedStudent.upsert({
+      where: {
+        tutorId_studentId: {
+          tutorId: request.tutorId,
+          studentId: request.studentId,
+        },
+      },
+      create: {
+        tutorId: request.tutorId,
+        studentId: request.studentId,
+      },
+      update: {},
+    });
+
+    revalidatePath("/dashboard/tutoring");
+    revalidatePath(`/tutoring/${request.tutorId}`);
+
+    return { success: true };
+  } catch (error) {
+    console.error("Failed to mark tutoring as success:", error);
+    return { success: false, error: "Failed to mark tutoring as success" };
+  }
+}
+
+export async function isCertifiedClient(tutorId: string, studentId: string) {
+  try {
+    const certified = await prisma.certifiedStudent.findUnique({
+      where: {
+        tutorId_studentId: {
+          tutorId,
+          studentId,
+        },
+      },
+    });
+    return !!certified;
+  } catch {
+    return false;
+  }
+}

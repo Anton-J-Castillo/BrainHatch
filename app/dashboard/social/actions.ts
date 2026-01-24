@@ -14,6 +14,7 @@ import {
   Conversation,
   StudyGroup,
   SocialData,
+  Trade,
 } from "./types";
 
 export async function searchUsers(query: string) {
@@ -320,8 +321,8 @@ export async function getSocialData() {
     sentRequests: sentRequests as unknown[],
     conversations: conversationsWithUnread as unknown as Conversation[],
     studyGroups: typedStudyGroups as StudyGroup[],
-    incomingTrades: incomingTrades as any[],
-    outgoingTrades: outgoingTrades as any[],
+    incomingTrades: incomingTrades as unknown as Trade[],
+    outgoingTrades: outgoingTrades as unknown as Trade[],
   } as SocialData;
 }
 

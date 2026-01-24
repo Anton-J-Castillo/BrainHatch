@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TutoringRequestForm } from "../_components/TutoringRequestForm";
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
@@ -12,6 +13,7 @@ import Link from "next/link";
 import { Availability, TimeSlot } from "@/lib/types";
 import { formatTimeTo12h } from "@/lib/utils";
 import { User as IconUser } from "lucide-react";
+import { TutorReviewSection } from "../_components/TutorReviewSection";
 
 export async function generateMetadata({
   params,
@@ -80,47 +82,66 @@ export default async function TutorProfilePage({
 
           <Separator />
 
-          <div>
-            <h2 className="text-xl font-semibold mb-3">About Me</h2>
-            <p className="text-muted-foreground whitespace-pre-wrap leading-relaxed">
-              {tutor.bio}
-            </p>
-          </div>
+          <Tabs defaultValue="info" className="w-full">
+            <TabsList className="grid w-full grid-cols-2 max-w-[400px] mb-8">
+              <TabsTrigger value="info">Info</TabsTrigger>
+              <TabsTrigger value="reviews">Reviews</TabsTrigger>
+            </TabsList>
 
-          {tutor.qualifications && (
-            <div>
-              <h2 className="text-xl font-semibold mb-3">Qualifications</h2>
-              <p className="text-muted-foreground whitespace-pre-wrap leading-relaxed">
-                {tutor.qualifications}
-              </p>
-            </div>
-          )}
-
-          {availability && Object.keys(availability).length > 0 && (
-            <div>
-              <h2 className="text-xl font-semibold mb-3">Availability</h2>
-              <div className="space-y-2">
-                {Object.entries(availability).map(([day, slots]) => (
-                  <div key={day} className="flex items-start gap-2">
-                    <span className="font-medium capitalize min-w-[100px]">
-                      {day}:
-                    </span>
-                    <div className="flex flex-wrap gap-2">
-                      {slots.map((slot: TimeSlot, index: number) => (
-                        <span
-                          key={index}
-                          className="text-sm bg-muted px-2 py-1 rounded"
-                        >
-                          {formatTimeTo12h(slot.start)} -{" "}
-                          {formatTimeTo12h(slot.end)}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                ))}
+            <TabsContent
+              value="info"
+              className="space-y-8 focus-visible:outline-none"
+            >
+              <div>
+                <h2 className="text-xl font-semibold mb-3">About Me</h2>
+                <p className="text-muted-foreground whitespace-pre-wrap leading-relaxed">
+                  {tutor.bio}
+                </p>
               </div>
-            </div>
-          )}
+
+              {tutor.qualifications && (
+                <div>
+                  <h2 className="text-xl font-semibold mb-3">Qualifications</h2>
+                  <p className="text-muted-foreground whitespace-pre-wrap leading-relaxed">
+                    {tutor.qualifications}
+                  </p>
+                </div>
+              )}
+
+              {availability && Object.keys(availability).length > 0 && (
+                <div>
+                  <h2 className="text-xl font-semibold mb-3">Availability</h2>
+                  <div className="space-y-2">
+                    {Object.entries(availability).map(([day, slots]) => (
+                      <div key={day} className="flex items-start gap-2">
+                        <span className="font-medium capitalize min-w-[100px]">
+                          {day}:
+                        </span>
+                        <div className="flex flex-wrap gap-2">
+                          {slots.map((slot: TimeSlot, index: number) => (
+                            <span
+                              key={index}
+                              className="text-sm bg-muted px-2 py-1 rounded"
+                            >
+                              {formatTimeTo12h(slot.start)} -{" "}
+                              {formatTimeTo12h(slot.end)}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </TabsContent>
+
+            <TabsContent value="reviews" className="focus-visible:outline-none">
+              <TutorReviewSection
+                tutorId={tutor.id}
+                currentUserId={session?.user.id}
+              />
+            </TabsContent>
+          </Tabs>
         </div>
 
         {/* Right Column: Action Card */}

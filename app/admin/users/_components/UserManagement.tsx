@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { UserSearch } from "./UserSearch";
-import { GivePetForm } from "./GivePetForm";
 
 type RoleTab = "creator" | "tutor";
 

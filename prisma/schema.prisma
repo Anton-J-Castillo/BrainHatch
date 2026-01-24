@@ -65,6 +65,8 @@ model User {
   createdGroups          StudyGroup[]    @relation("GroupCreator")
   flashcardSets          FlashcardSet[]
   flashcardFavorites     FlashcardFavorite[]
+  tutorReviews           TutorReview[]     @relation("Reviewer")
+  certifiedBy            CertifiedStudent[] @relation("CertifiedStudent")
 
   // Gamification
   xp               Int               @default(0)
@@ -614,6 +616,8 @@ model TutorProfile {
   updatedAt      DateTime          @updatedAt
   user           User              @relation(fields: [userId], references: [id], onDelete: Cascade)
   requests       TutoringRequest[]
+  reviews        TutorReview[]
+  certifiedClients CertifiedStudent[]
 }
 
 model TutoringRequest {
@@ -860,4 +864,36 @@ enum TradeStatus {
   DECLINED
   CANCELLED
   EXPIRED
+}
+
+model TutorReview {
+  id        String   @id @default(cuid())
+  rating    Int
+  comment   String   @db.Text
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  tutorId   String
+  studentId String
+  
+  tutor     TutorProfile @relation(fields: [tutorId], references: [id], onDelete: Cascade)
+  student   User         @relation("Reviewer", fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([tutorId, studentId])
+  @@index([tutorId])
+  @@index([studentId])
+}
+
+model CertifiedStudent {
+  id           String   @id @default(cuid())
+  tutorId      String
+  studentId    String
+  createdAt    DateTime @default(now())
+  
+  tutor        TutorProfile @relation(fields: [tutorId], references: [id], onDelete: Cascade)
+  student      User         @relation("CertifiedStudent", fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([tutorId, studentId])
+  @@index([tutorId])
+  @@index([studentId])
 }

@@ -27,13 +27,18 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import Link from "next/link";
 import { Separator } from "@/components/ui/separator";
-import { formatTimeTo12h } from "@/lib/utils";
+import { formatTimeTo12h, cn } from "@/lib/utils";
 
 import {
   acceptTutoringRequest,
   declineTutoringRequest,
   deleteTutoringRequest,
+  markTutoringSuccess,
 } from "@/app/actions/tutoring";
+import { getOrCreateConversation } from "@/app/dashboard/social/actions";
+import { useRouter } from "next/navigation";
+import { MessageSquare, Award, Star } from "lucide-react";
+import { toast } from "sonner";
 
 interface Tutor {
   id: string;
@@ -76,8 +81,22 @@ export function TutoringClient({
   requests,
 }: TutoringClientProps) {
   const [activeTab, setActiveTab] = useState("browse");
+  const router = useRouter();
 
   const isApprovedTutor = userTutorProfile?.status === "APPROVED";
+
+  const handleStartChat = async (studentId: string) => {
+    try {
+      const res = await getOrCreateConversation(studentId);
+      if ("error" in res) {
+        toast.error(res.error);
+        return;
+      }
+      router.push(`/dashboard/social/chat?id=${res.conversationId}`);
+    } catch {
+      toast.error("Failed to start chat");
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -273,12 +292,20 @@ export function TutoringClient({
                                           req.status === "PENDING"
                                             ? "secondary"
                                             : req.status === "ACCEPTED"
-                                            ? "default"
-                                            : "destructive"
+                                              ? "default"
+                                              : req.status === "COMPLETED"
+                                                ? "outline"
+                                                : "destructive"
                                         }
-                                        className="text-xs"
+                                        className={cn(
+                                          "text-xs",
+                                          req.status === "COMPLETED" &&
+                                            "bg-green-500/10 text-green-600 border-green-500/20",
+                                        )}
                                       >
-                                        {req.status}
+                                        {req.status === "COMPLETED"
+                                          ? "SUCCESSFUL"
+                                          : req.status}
                                       </Badge>
                                     </div>
                                     <p className="text-sm text-primary font-medium">
@@ -351,6 +378,16 @@ export function TutoringClient({
                               <div className="flex flex-row md:flex-col gap-3 min-w-[150px]">
                                 {req.status === "PENDING" && (
                                   <>
+                                    <Button
+                                      className="w-full bg-blue-600 hover:bg-blue-700 rounded-xl"
+                                      size="sm"
+                                      onClick={() =>
+                                        handleStartChat(req.studentId)
+                                      }
+                                    >
+                                      <MessageSquare className="w-4 h-4 mr-2" />{" "}
+                                      Chat
+                                    </Button>
                                     <form
                                       action={async () => {
                                         await acceptTutoringRequest(req.id);
@@ -383,8 +420,57 @@ export function TutoringClient({
                                     </form>
                                   </>
                                 )}
+                                {req.status === "ACCEPTED" && (
+                                  <>
+                                    <Button
+                                      className="w-full bg-blue-600 hover:bg-blue-700 rounded-xl"
+                                      size="sm"
+                                      onClick={() =>
+                                        handleStartChat(req.studentId)
+                                      }
+                                    >
+                                      <MessageSquare className="w-4 h-4 mr-2" />{" "}
+                                      Chat
+                                    </Button>
+                                    <form
+                                      action={async () => {
+                                        const res = await markTutoringSuccess(
+                                          req.id,
+                                        );
+                                        if (res.success) {
+                                          toast.success(
+                                            "Session marked as successful!",
+                                          );
+                                        } else {
+                                          toast.error(
+                                            res.error ||
+                                              "Failed to mark success",
+                                          );
+                                        }
+                                      }}
+                                    >
+                                      <Button
+                                        className="w-full bg-linear-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white rounded-xl shadow-lg shadow-green-500/20"
+                                        size="sm"
+                                        type="submit"
+                                      >
+                                        <Award className="w-4 h-4 mr-2" />{" "}
+                                        Success
+                                      </Button>
+                                    </form>
+                                  </>
+                                )}
+                                {req.status === "COMPLETED" && (
+                                  <div className="flex flex-col items-center justify-center p-2 rounded-xl bg-green-500/5 border border-green-500/10 text-green-600">
+                                    <Star className="size-5 mb-1 fill-green-500" />
+                                    <span className="text-[10px] font-black uppercase tracking-widest">
+                                      Certified Session
+                                    </span>
+                                  </div>
+                                )}
                                 {(req.status === "ACCEPTED" ||
-                                  req.status === "DECLINED") && (
+                                  req.status === "DECLINED" ||
+                                  req.status === "COMPLETED") && (
                                   <form
                                     action={async () => {
                                       await deleteTutoringRequest(req.id);
