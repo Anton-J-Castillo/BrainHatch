@@ -2,15 +2,10 @@
 
 import * as React from "react";
 import {
-  IconCamera,
-  IconDashboard,
+  IconHome,
+  IconSchool,
   IconFileAi,
-  IconFileDescription,
-  IconHelp,
-  IconSearch,
   IconSettings,
-  IconUsers,
-  IconShoppingBag,
 } from "@tabler/icons-react";
 import Logo from "@/public/BrainHatchLogo2.png";
 
@@ -29,119 +24,34 @@ import {
 import Link from "next/link";
 import Image from "next/image";
 
-const data = {
-  navMain: [
+export function AppSidebar({
+  ...props
+}: React.ComponentProps<typeof Sidebar> & { canCreateCourses?: boolean }) {
+  const navMain = [
     {
-      title: "Dashboard",
-      url: "/dashboard",
-      icon: IconDashboard,
+      title: "Community Home",
+      url: "/",
+      icon: IconHome,
+    },
+    {
+      title: "Study Groups",
+      url: "/study-groups",
+      icon: IconSchool,
     },
     {
       title: "Tutoring",
-      url: "/dashboard/tutoring",
+      url: "/tutoring",
       icon: IconFileAi,
     },
-  ],
-  navClouds: [
-    {
-      title: "Capture",
-      icon: IconCamera,
-      isActive: true,
-      url: "#",
-      items: [
-        {
-          title: "Active Proposals",
-          url: "#",
-        },
-        {
-          title: "Archived",
-          url: "#",
-        },
-      ],
-    },
-    {
-      title: "Proposal",
-      icon: IconFileDescription,
-      url: "#",
-      items: [
-        {
-          title: "Active Proposals",
-          url: "#",
-        },
-        {
-          title: "Archived",
-          url: "#",
-        },
-      ],
-    },
-    {
-      title: "Prompts",
-      icon: IconFileAi,
-      url: "#",
-      items: [
-        {
-          title: "Active Proposals",
-          url: "#",
-        },
-        {
-          title: "Archived",
-          url: "#",
-        },
-      ],
-    },
-  ],
-  navSecondary: [
+  ];
+
+  const navSecondary = [
     {
       title: "Settings",
       url: "/dashboard/settings",
       icon: IconSettings,
     },
-    {
-      title: "Get Help",
-      url: "#",
-      icon: IconHelp,
-    },
-    {
-      title: "Search",
-      url: "#",
-      icon: IconSearch,
-    },
-  ],
-};
-
-export function AppSidebar({
-  canCreateCourses,
-  ...props
-}: React.ComponentProps<typeof Sidebar> & { canCreateCourses?: boolean }) {
-  const navMain = [
-    {
-      title: "Dashboard",
-      url: "/dashboard",
-      icon: IconDashboard,
-    },
-    {
-      title: "Social",
-      url: "/dashboard/social",
-      icon: IconUsers,
-    },
-    {
-      title: "Tutoring",
-      url: "/dashboard/tutoring",
-      icon: IconFileAi,
-    },
   ];
-
-  navMain.push({
-    title: canCreateCourses ? "Course Creation" : "Apply as a Creator",
-    url: "/dashboard/courses",
-    icon: IconFileDescription,
-  });
-
-  navMain.push({
-    title: "Shop",
-    url: "/dashboard/shop",
-    icon: IconShoppingBag,
-  });
 
   return (
     <Sidebar collapsible="offcanvas" {...props}>
@@ -162,7 +72,7 @@ export function AppSidebar({
       </SidebarHeader>
       <SidebarContent>
         <NavMain items={navMain} />
-        <NavSecondary items={data.navSecondary} className="mt-auto" />
+        <NavSecondary items={navSecondary} className="mt-auto" />
       </SidebarContent>
       <SidebarFooter>
         <NavUser />

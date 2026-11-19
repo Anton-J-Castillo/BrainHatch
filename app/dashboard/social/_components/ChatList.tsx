@@ -217,9 +217,9 @@ export function ChatList({
                   (conv.studyGroupId || conv.studyGroup?.id)
                 ) {
                   router.push(
-                    `/dashboard/social/group/${
+                    `/study-groups/${
                       conv.studyGroupId || conv.studyGroup?.id
-                    }/chat`
+                    }?tab=chat`
                   );
                 } else {
                   router.push(`/dashboard/social/chat/${conv.id}`);

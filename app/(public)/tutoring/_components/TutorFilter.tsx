@@ -29,7 +29,7 @@ const SUBJECT_OPTIONS = [
   "Art",
 ];
 
-export function TutorFilter() {
+export function TutorFilter({ basePath = "/tutoring" }: { basePath?: string }) {
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -49,9 +49,9 @@ export function TutorFilter() {
           params.set(key, value);
         }
       });
-      router.push(`/dashboard/tutoring?${params.toString()}`);
+      router.push(`${basePath}?${params.toString()}`);
     },
-    [router, searchParams]
+    [router, searchParams, basePath]
   );
 
   // Debounce Search
@@ -73,7 +73,7 @@ export function TutorFilter() {
   const handleClear = () => {
     setSubject("All Subjects");
     setSearchQuery("");
-    router.push("/dashboard/tutoring");
+    router.push(basePath);
   };
 
   return (

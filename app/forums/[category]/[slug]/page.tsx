@@ -8,6 +8,7 @@ import { notFound } from "next/navigation";
 //import { Separator } from "@/components/ui/separator";
 import { PostCard } from "./_components/PostCard";
 import { ReplyForm } from "./_components/ReplyForm";
+import { CommunityLeaderboard } from "@/app/(public)/_components/community/CommunityLeaderboard";
 
 export const dynamic = 'force-dynamic';
 
@@ -126,6 +127,15 @@ export default async function ThreadPage({ params }: { params: Params }) {
           </CardContent>
         </Card>
       )}
+
+      {/* Community Leaderboard */}
+      <div className="mt-10">
+        <CommunityLeaderboard
+          title="Community Leaderboards"
+          description="Most messages, resources uploaded, and study time"
+          maxHeight="max-h-[320px]"
+        />
+      </div>
     </div>
   );
 }

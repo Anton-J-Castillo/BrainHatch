@@ -1,15 +1,10 @@
-import { getGroupData } from "../../actions";
-import GroupHomeClient from "./_components/GroupHomeClient";
+import { redirect } from "next/navigation";
 
-export default async function GroupHomePage({
+export default async function LegacyGroupHomePage({
   params,
 }: {
   params: Promise<{ groupId: string }>;
 }) {
   const { groupId } = await params;
-  const group = (await getGroupData(groupId)) as any;
-
-  if (!group) return null;
-
-  return <GroupHomeClient group={group} />;
+  redirect(`/study-groups/${groupId}`);
 }

@@ -98,7 +98,7 @@ export function StudyGroups({ initialGroups, publicGroups }: StudyGroupsProps) {
       key={group.id}
       className="flex flex-col hover:border-primary/50 transition-colors group cursor-pointer"
       onClick={() =>
-        !showJoinButton && router.push(`/dashboard/social/group/${group.id}`)
+        !showJoinButton && router.push(`/study-groups/${group.id}`)
       }
     >
       <CardHeader className="pb-2">

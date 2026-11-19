@@ -3,7 +3,6 @@
 import { useState, useEffect } from "react";
 
 import {
-  IconDashboard,
   IconDotsVertical,
   IconLogout,
   IconSettings,
@@ -28,7 +27,7 @@ import {
 } from "@/components/ui/sidebar";
 import { authClient } from "@/lib/auth-client";
 import Link from "next/link";
-import { HomeIcon, Tv2 } from "lucide-react";
+import { HomeIcon } from "lucide-react";
 import { useSignOut } from "@/hooks/use-signout";
 
 export function NavUser() {
@@ -152,21 +151,9 @@ export function NavUser() {
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuItem asChild>
-                <Link href="/profile">
+                <Link href="/dashboard/settings">
                   <IconSettings />
-                  Customize Profile
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild>
-                <Link href="/admin">
-                  <IconDashboard />
-                  Dashboard
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild>
-                <Link href="/admin/courses">
-                  <Tv2 />
-                  Courses
+                  Settings
                 </Link>
               </DropdownMenuItem>
             </DropdownMenuGroup>

@@ -1,0 +1,38 @@
+[
+  {
+    "id": "res-1",
+    "title": "Calculus & Limits Quick Reference",
+    "description": "A compact 2-page cheat sheet summarizing limit laws, derivatives, and integral formulas.",
+    "url": "https://tutorial.math.lamar.edu/pdf/Calculus_Cheat_Sheet_All.pdf",
+    "category": "Cheat Sheet",
+    "authorName": "BrainHatch Team",
+    "createdAt": "2026-11-19T03:48:31.330Z"
+  },
+  {
+    "id": "res-2",
+    "title": "Active Recall & Spaced Repetition Guide",
+    "description": "How to master exams in half the study time using flashcard algorithms and blurting methods.",
+    "url": "https://en.wikipedia.org/wiki/Spaced_repetition",
+    "category": "Study Guide",
+    "authorName": "Alex (Tutor)",
+    "createdAt": "2026-11-19T03:48:31.330Z"
+  },
+  {
+    "id": "res-3",
+    "title": "Organic Chemistry Reaction Maps",
+    "description": "Visual roadmap of SN1, SN2, E1, and E2 reaction mechanisms with tips and pitfalls.",
+    "url": "https://www.masterorganicchemistry.com/reactions-map/",
+    "category": "Notes",
+    "authorName": "Elena",
+    "createdAt": "2026-11-19T03:48:31.330Z"
+  },
+  {
+    "id": "res-4",
+    "title": "Python Data Structures & Algorithms Kit",
+    "description": "Curated collection of must-know coding patterns, Big-O complexities, and sample solutions.",
+    "url": "https://github.com/trekhleb/javascript-algorithms",
+    "category": "Tool",
+    "authorName": "Dev Team",
+    "createdAt": "2026-11-19T03:48:31.330Z"
+  }
+]

@@ -1,10 +1,8 @@
 import {
-  BookOpen,
   ChevronDownIcon,
   Home,
-  LayoutDashboard,
   LogOutIcon,
-  User,
+  Settings,
 } from "lucide-react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -63,25 +61,9 @@ export function UserDropdown({ email, name, image }: iAppProps) {
             </Link>
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
-            <Link href="/courses">
-              <BookOpen size={16} className="opacity-60" aria-hidden="true" />
-              <span>Courses</span>
-            </Link>
-          </DropdownMenuItem>
-          <DropdownMenuItem asChild>
-            <Link href="/dashboard">
-              <LayoutDashboard
-                size={16}
-                className="opacity-60"
-                aria-hidden="true"
-              />
-              <span>Dashboard</span>
-            </Link>
-          </DropdownMenuItem>
-          <DropdownMenuItem asChild>
-            <Link href="/profile">
-              <User size={16} className="opacity-60" aria-hidden="true" />
-              <span>Profile</span>
+            <Link href="/dashboard/settings">
+              <Settings size={16} className="opacity-60" aria-hidden="true" />
+              <span>Settings</span>
             </Link>
           </DropdownMenuItem>
         </DropdownMenuGroup>

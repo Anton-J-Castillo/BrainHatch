@@ -8,6 +8,7 @@ import { notFound } from "next/navigation";
 import { NewThreadButton } from "./_components/NewThreadButton";
 import { DeleteThreadButton } from "./_components/DeleteThreadButton";
 import { requireUser } from "@/app/data/user/require-user";
+import { CommunityLeaderboard } from "@/app/(public)/_components/community/CommunityLeaderboard";
 
 export const dynamic = 'force-dynamic';
 
@@ -154,6 +155,15 @@ export default async function CategoryPage({ params }: { params: Params }) {
             </CardContent>
           </Card>
         )}
+      </div>
+
+      {/* Forum Leaderboard */}
+      <div className="mt-10">
+        <CommunityLeaderboard
+          title="Forum Leaderboards"
+          description="Top community contributors: messages, resources, and time spent"
+          maxHeight="max-h-[340px]"
+        />
       </div>
     </div>
   );
