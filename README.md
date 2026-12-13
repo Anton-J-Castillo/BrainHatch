@@ -38,7 +38,7 @@ BrainHatch was built around the idea that educational support should extend beyo
 - **Next.js** – Full-stack web application framework.
 - **JavaScript / React** – Frontend development and interactive components.
 - **Git & GitHub** – Version control and project management.
-- **Netlify** – Deployment and hosting.
+- **Vercel** – Deployment and hosting.
 
 ## 📸 Platform Showcase
 
